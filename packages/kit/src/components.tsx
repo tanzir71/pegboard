@@ -230,9 +230,9 @@ export function Cell(props: { selected?: boolean; title?: string; onClick?: () =
 }
 
 /** The live preview area for a tool that makes something. */
-export function Stage(props: { height?: number; checker?: boolean; tag?: string; svg?: string; children?: ComponentChildren }) {
+export function Stage(props: { height?: number; checker?: boolean; background?: string; tag?: string; svg?: string; children?: ComponentChildren }) {
   return (
-    <div class={cx('k-preview', props.checker && 'is-checker')} style={{ height: `${props.height ?? 168}px` }}>
+    <div class={cx('k-preview', props.checker && 'is-checker')} style={{ height: `${props.height ?? 168}px`, background: props.background }}>
       {props.svg !== undefined && <div class="k-preview-svg" dangerouslySetInnerHTML={{ __html: props.svg }} />}
       {props.children}
       {props.tag && <span class="k-preview-tag">{props.tag}</span>}

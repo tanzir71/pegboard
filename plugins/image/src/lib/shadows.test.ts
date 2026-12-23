@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SHADOW_PRESETS, buildShadows, cleanSettings, combinedAlpha, cssShadows, ease, matchShadowPreset, previewScale, toCss, toEffects, type Easing, type ShadowSettings } from './shadows';
+import { DEFAULT_SHADOW, buildShadows, cleanSettings, combinedAlpha, cssShadows, ease, previewScale, tileScale, toCss, toEffects, type Easing, type ShadowSettings } from './shadows';
 
-const settings = (o: Partial<ShadowSettings> = {}): ShadowSettings => ({ layers: 4, distance: 40, blur: 60, spread: 0, opacity: 20, angle: 0, color: '#000000', easing: 'linear', inner: false, ...o });
+const settings = (o: Partial<ShadowSettings> = {}): ShadowSettings => ({ layers: 4, distance: 40, blur: 60, spread: 0, opacity: 20, angle: 0, color: '#000000', easing: 'linear', inner: false, highlight: 0, edge: 0, ...o });
 
 describe('ease', () => {
   it('starts at 0, ends at 1 and bends the middle', () => {
@@ -114,24 +114,45 @@ describe('toEffects', () => {
     expect(effects).toEqual([{ type: 'DROP_SHADOW', color: { r: 1, g: 128 / 255, b: 0, a: 0.5 }, offset: { x: 1, y: 2 }, radius: 3, spread: 4, visible: true, blendMode: 'NORMAL' }]);
   });
   it('builds inner shadow effects', () => {
-    expect(toEffects(buildShadows(SHADOW_PRESETS.inner), '#000000').every((e) => e.type === 'INNER_SHADOW')).toBe(true);
+    expect(toEffects(buildShadows(settings({ inner: true })), '#000000').every((e) => e.type === 'INNER_SHADOW')).toBe(true);
   });
 });
 
-describe('presets and stored settings', () => {
-  it('has the five presets and recognises them', () => {
-    expect(Object.keys(SHADOW_PRESETS)).toEqual(['soft', 'crisp', 'floating', 'long', 'inner']);
-    expect(matchShadowPreset(SHADOW_PRESETS.long)).toBe('long');
-    expect(matchShadowPreset({ ...SHADOW_PRESETS.long, blur: 61 })).toBe('custom');
-    expect(SHADOW_PRESETS.inner.inner).toBe(true);
-    for (const name of Object.keys(SHADOW_PRESETS) as Array<keyof typeof SHADOW_PRESETS>) {
-      const layers = buildShadows(SHADOW_PRESETS[name]);
-      expect(layers.length).toBe(SHADOW_PRESETS[name].layers);
-      expect(combinedAlpha(layers)).toBeCloseTo(SHADOW_PRESETS[name].opacity / 100, 2);
-    }
+describe('white side, outline and even falloff', () => {
+  it('mirrors the stack in white at the chosen strength', () => {
+    const layers = buildShadows(settings({ layers: 2, angle: 315, highlight: 70 }));
+    expect(layers.length).toBe(4);
+    const [dark, light] = [layers.slice(0, 2), layers.slice(2)];
+    light.forEach((l, i) => {
+      expect(l).toMatchObject({ x: -dark[i].x, y: -dark[i].y, blur: dark[i].blur, light: true });
+    });
+    expect(Math.max(...light.map((l) => l.alpha))).toBeCloseTo(0.7, 3);
+    expect(cssShadows(layers, '#102030')[3]).toContain('rgba(255, 255, 255');
+    expect(toEffects(layers, '#102030')[3].color).toMatchObject({ r: 1, g: 1, b: 1 });
   });
+  it('puts one thin shadow all the way round first', () => {
+    const layers = buildShadows(settings({ edge: 12 }));
+    expect(layers.length).toBe(5);
+    expect(layers[0]).toEqual({ x: 0, y: 0, blur: 2, spread: 0, alpha: 0.12, inner: false });
+  });
+  it('never asks Figma for more than eight', () => {
+    for (const o of [{ edge: 10 }, { highlight: 50 }, { edge: 10, highlight: 50 }]) expect(buildShadows(settings({ layers: 8, ...o })).length).toBeLessThanOrEqual(8);
+  });
+  it('gives every shadow of a block the full strength', () => {
+    const layers = buildShadows(settings({ layers: 8, blur: 0, distance: 8, opacity: 100, easing: 'even' }));
+    expect(layers.map((l) => l.alpha)).toEqual(Array(8).fill(1));
+    expect(layers.map((l) => l.y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  it('fits a shadow to its tile, enlarging small ones a little', () => {
+    expect(tileScale(settings({ distance: 1, blur: 1 }))).toBe(2);
+    expect(tileScale(settings({ distance: 60, blur: 100 }))).toBe(0.1);
+    expect(tileScale(settings({ distance: 0, blur: 0 }))).toBe(1);
+  });
+});
+
+describe('stored settings', () => {
   it('cleans stored settings', () => {
-    expect(cleanSettings(null)).toEqual(SHADOW_PRESETS.soft);
+    expect(cleanSettings(null)).toEqual(DEFAULT_SHADOW);
     expect(cleanSettings({ layers: 99, distance: -5, blur: 'x', spread: 500, opacity: 50, angle: 400, color: 'blue', easing: 'bounce', inner: 1 })).toEqual({
       layers: 8,
       distance: 0,
@@ -142,8 +163,10 @@ describe('presets and stored settings', () => {
       color: '#12181F',
       easing: 'in',
       inner: false,
+      highlight: 0,
+      edge: 0,
     });
-    expect(cleanSettings(SHADOW_PRESETS.floating)).toEqual(SHADOW_PRESETS.floating);
+    expect(cleanSettings(settings({ highlight: 40, edge: 12, easing: 'even' }))).toEqual(settings({ highlight: 40, edge: 12, easing: 'even' }));
   });
   it('shrinks the preview only when the shadow does not fit', () => {
     expect(previewScale(settings({ distance: 10, blur: 20 }), 60)).toBe(1);

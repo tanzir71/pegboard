@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILTER_SPECS, applyFilter, applyStack, cleanStack, contrastSlope, createFilter, createPass, hueMatrix, moveFilter, numberOf, summarise, textOf, type Filter, type FilterKind, type ParamValue } from './filters';
+import { FILTER_SPECS, applyFilter, applyStack, cleanStack, contrastSlope, createFilter, createPass, hueMatrix, moveFilter, numberOf, paramsOf, summarise, textOf, type Filter, type FilterKind, type ParamValue } from './filters';
 import { linearToByte, byteToLinear, luma } from './raster';
 
 /** RGBA bytes from a list of [r, g, b] or [r, g, b, a] pixels. */
@@ -13,15 +13,15 @@ const one = (kind: FilterKind, values: Record<string, ParamValue>, pixel: number
 describe('filter list', () => {
   it('offers every adjustment and effect once', () => {
     const kinds = FILTER_SPECS.map((s) => s.kind);
-    expect(kinds).toEqual(['brightness', 'contrast', 'saturation', 'hue', 'exposure', 'temperature', 'greyscale', 'sepia', 'invert', 'threshold', 'posterise', 'pixelate', 'blur', 'sharpen', 'duotone', 'dither', 'halftone']);
+    expect(kinds).toEqual(['brightness', 'contrast', 'saturation', 'hue', 'exposure', 'temperature', 'greyscale', 'sepia', 'invert', 'threshold', 'posterise', 'pixelate', 'blur', 'sharpen', 'duotone', 'gradientmap', 'dither', 'halftone', 'grain', 'vignette', 'shift', 'scanlines']);
     expect(FILTER_SPECS.filter((s) => s.group === 'adjust').length).toBe(6);
   });
   it('creates a filter with its defaults', () => {
     expect(createFilter('pixelate', 7)).toEqual({ id: 7, kind: 'pixelate', on: true, values: { size: 8 } });
-    expect(createFilter('duotone', 1).values).toEqual({ dark: '#2B1C27', light: '#EBCE87' });
+    expect(createFilter('duotone', 1).values).toEqual({ amount: 100, dark: '#2B1C27', light: '#EBCE87' });
   });
   it('reads settings safely', () => {
-    expect(numberOf(make('blur', { radius: 500 }), 'radius')).toBe(32);
+    expect(numberOf(make('blur', { radius: 500 }), 'radius')).toBe(96);
     expect(numberOf(make('blur', { radius: 'x' }), 'radius')).toBe(4);
     expect(textOf(make('dither', { method: 'nope' }), 'method')).toBe('floyd');
     expect(textOf(make('duotone', { dark: 'red' }), 'dark')).toBe('#2B1C27');
@@ -49,10 +49,66 @@ describe('filter list', () => {
   it('cleans a stored stack', () => {
     const cleaned = cleanStack([{ id: 9, kind: 'blur', on: false, values: { radius: 99 } }, { kind: 'gone' }, null, { id: 9, kind: 'invert' }]);
     expect(cleaned).toEqual([
-      { id: 1, kind: 'blur', on: false, values: { radius: 32 } },
+      { id: 1, kind: 'blur', on: false, values: { radius: 96 } },
       { id: 2, kind: 'invert', on: true, values: {} },
     ]);
     expect(cleanStack('nope')).toEqual([]);
+  });
+});
+
+describe('later effects', () => {
+  const ramp = grey([0, 64, 128, 191, 255]);
+  it('mixes a duotone in by its amount', () => {
+    const at = (amount: number) => one('duotone', { amount, dark: '#000080', light: '#FFFF00' }, [255, 255, 255]);
+    expect(at(0)).toEqual([255, 255, 255, 255]);
+    expect(at(100)).toEqual([255, 255, 0, 255]);
+    expect(at(50)[2]).toBeGreaterThan(120);
+    expect(at(50)[2]).toBeLessThan(135);
+  });
+  it('maps greys onto a ramp of colours, end to end', () => {
+    const out = applyFilter(ramp, 5, 1, make('gradientmap', { count: 3, c1: '#000000', c2: '#FF0000', c3: '#FFFFFF' }));
+    expect(Array.from(out.slice(0, 3))).toEqual([0, 0, 0]);
+    expect(Array.from(out.slice(16, 19))).toEqual([255, 255, 255]);
+    expect(out[8]).toBeGreaterThan(245);
+    expect(out[9]).toBeLessThan(10);
+  });
+  it('sees colours through a lens: red light passes a red one and not a blue one', () => {
+    const through = (lens: string) => one('greyscale', { amount: 100, lens }, [220, 40, 40])[0];
+    expect(through('red')).toBeGreaterThan(through('none') + 40);
+    expect(through('blue')).toBeLessThan(through('none'));
+  });
+  it('adds the same grain every time, about the same brightness', () => {
+    const flat = grey(Array(4096).fill(128));
+    const a = applyFilter(flat, 64, 64, make('grain', { amount: 50, size: 1 }));
+    expect(Array.from(a)).toEqual(Array.from(applyFilter(flat, 64, 64, make('grain', { amount: 50, size: 1 }))));
+    const r = reds(a);
+    expect(Math.abs(r.reduce((s, v) => s + v, 0) / r.length - 128)).toBeLessThan(3);
+    expect(new Set(r).size).toBeGreaterThan(20);
+    expect(Array.from(applyFilter(flat, 64, 64, make('grain', { amount: 0 })))).toEqual(Array.from(flat));
+  });
+  it('darkens the corners and leaves the middle', () => {
+    const out = applyFilter(grey(Array(33 * 33).fill(200)), 33, 33, make('vignette', { amount: 60, start: 40 }));
+    expect(out[(16 * 33 + 16) * 4]).toBe(200);
+    expect(out[0]).toBeLessThan(120);
+  });
+  it('pulls red and blue apart and keeps green', () => {
+    const line = grey([0, 0, 0, 0, 255, 0, 0, 0, 0]);
+    const out = applyFilter(line, 9, 1, make('shift', { distance: 2 }));
+    const at = (c: number) => Array.from({ length: 9 }, (_v, x) => out[x * 4 + c]).indexOf(255);
+    expect(at(1)).toBe(4);
+    expect([at(0), at(2)].sort()).toEqual([2, 6]);
+  });
+  it('darkens every other band for scan lines', () => {
+    const r = reds(applyFilter(grey(Array(8).fill(200)), 1, 8, make('scanlines', { amount: 50, size: 4 })));
+    expect(Math.max(...r)).toBe(200);
+    expect(Math.min(...r)).toBeLessThan(140);
+    expect(r.slice(0, 4)).toEqual(r.slice(4));
+  });
+  it('shows only the settings that are in use', () => {
+    const keys = (f: Filter) => paramsOf(f).map((p) => p.key);
+    expect(keys(make('gradientmap', { count: 3 }))).not.toContain('c4');
+    expect(keys(make('gradientmap', { count: 5 }))).toContain('c5');
+    expect(keys(make('halftone', { inks: 'cmyk' }))).not.toContain('ink');
   });
 });
 

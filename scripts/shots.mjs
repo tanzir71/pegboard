@@ -14,9 +14,15 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // One entry per landing-page screenshot: plugins/<plugin>, the tool id to open ('' is the tool list),
-// and the file name under docs/shots.
+// and the file name under docs/shots. `press` is the label of a button to press before the picture is taken.
 const SHOTS = [
-  { plugin: 'tokens', tool: '', name: 'tokens-home' },
+  { plugin: 'image', tool: '', name: 'image-home' },
+  { plugin: 'image', tool: 'trace', name: 'image-trace' },
+  { plugin: 'image', tool: 'filters', name: 'image-filters' },
+  { plugin: 'image', tool: 'filters', name: 'image-looks', press: 'Show all looks' },
+  { plugin: 'image', tool: 'noise', name: 'image-noise' },
+  { plugin: 'image', tool: 'mesh', name: 'image-mesh' },
+  { plugin: 'image', tool: 'shadows', name: 'image-shadows' },
   { plugin: 'tokens', tool: 'export', name: 'tokens-export' },
   { plugin: 'audit', tool: 'contrast', name: 'audit-contrast' },
   { plugin: 'copy', tool: 'find', name: 'copy-find' },
@@ -24,8 +30,8 @@ const SHOTS = [
   { plugin: 'handoff', tool: 'code', name: 'handoff-code' },
   { plugin: 'export', tool: 'compress', name: 'export-compress' },
   { plugin: 'assets', tool: 'icons', name: 'assets-icons' },
+  { plugin: 'assets', tool: 'mockups', name: 'assets-mockups' },
   { plugin: 'draw', tool: 'charts', name: 'draw-charts' },
-  { plugin: 'image', tool: 'filters', name: 'image-filters' },
 ];
 
 const CANDIDATES = [
@@ -114,7 +120,7 @@ let failed = 0;
 function capture(profile, { shot, theme }) {
   const name = theme === 'dark' ? `${shot.name}-dark.png` : `${shot.name}.png`;
   const file = join(out, name);
-  const url = `http://localhost:${port}/preview/index.html?plugin=${shot.plugin}&tool=${shot.tool}&theme=${theme}&bare=1&settle=1`;
+  const url = `http://localhost:${port}/preview/index.html?plugin=${shot.plugin}&tool=${shot.tool}&theme=${theme}&bare=1&settle=1${shot.press ? `&press=${encodeURIComponent(shot.press)}` : ''}`;
   const started = Date.now();
   return new Promise((done) => {
     const run = spawn(

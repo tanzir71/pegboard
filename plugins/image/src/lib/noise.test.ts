@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_NOISE, baseCells, baseForBlend, cleanNoise, contrastGain, lattice, noiseField, renderNoise, sampleLattice, tileOptions, type NoiseOptions } from './noise';
+import { DEFAULT_NOISE, baseCells, baseForBlend, cleanNoise, contrastGain, lattice, noiseField, pivotFor, renderNoise, sampleLattice, tileOptions, type NoiseOptions } from './noise';
 
-const options = (o: Partial<NoiseOptions> = {}): NoiseOptions => ({ kind: 'uniform', size: 128, colour: false, intensity: 100, scale: 1, contrast: 0, octaves: 4, seed: 1, base: 'mid', ...o });
+const options = (o: Partial<NoiseOptions> = {}): NoiseOptions => ({ kind: 'uniform', size: 128, colour: 0, intensity: 100, scale: 1, contrast: 0, octaves: 4, coverage: 50, stretch: 1, warp: 0, direction: 'x', tint: '', seed: 1, base: 'mid', ...o });
 const mean = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a + b, 0) / values.length;
 
 describe('settings', () => {
@@ -121,10 +121,41 @@ describe('renderNoise', () => {
   it('is grey when mono and differs per channel in colour', () => {
     const mono = renderNoise(options());
     for (let i = 0; i < mono.length; i += 4) expect(mono[i] === mono[i + 1] && mono[i] === mono[i + 2]).toBe(true);
-    const colour = renderNoise(options({ colour: true }));
+    const colour = renderNoise(options({ colour: 100 }));
     let different = 0;
     for (let i = 0; i < colour.length; i += 4) if (colour[i] !== colour[i + 1]) different++;
     expect(different).toBeGreaterThan(colour.length / 4 / 2);
+  });
+  it('mixes grey and colour in between, at the same strength', () => {
+    const spreadOf = (colour: number) => {
+      const tile = renderNoise(options({ kind: 'gaussian', colour, intensity: 60 }));
+      let apart = 0;
+      let away = 0;
+      for (let i = 0; i < tile.length; i += 4) {
+        apart += Math.abs(tile[i] - tile[i + 1]);
+        away += Math.pow(tile[i] - 127.5, 2);
+      }
+      return { apart: apart / (tile.length / 4), strength: Math.sqrt(away / (tile.length / 4)) };
+    };
+    const [grey, some, half, full] = [0, 30, 50, 100].map(spreadOf);
+    expect(grey.apart).toBe(0);
+    expect(some.apart).toBeGreaterThan(1);
+    expect(half.apart).toBeGreaterThan(some.apart);
+    expect(full.apart).toBeGreaterThan(half.apart);
+    for (const mix of [some, half, full]) expect(mix.strength / grey.strength).toBeCloseTo(1, 1);
+  });
+  it('still repeats without a seam when warped, and only bends clouds and ridges', () => {
+    const bent = options({ kind: 'ridges', scale: 2, octaves: 1, warp: 100 });
+    const field = noiseField(bent, 0);
+    expect(Array.from(field)).not.toEqual(Array.from(noiseField({ ...bent, warp: 0 }, 0)));
+    let seam = 0;
+    let inside = 0;
+    for (let y = 0; y < 128; y++) {
+      seam += Math.abs(field[y * 128] - field[y * 128 + 127]);
+      inside += Math.abs(field[y * 128 + 64] - field[y * 128 + 63]);
+    }
+    expect(seam).toBeLessThan(inside * 2 + 1);
+    expect(Array.from(noiseField(options({ warp: 100 }), 0))).toEqual(Array.from(noiseField(options(), 0)));
   });
   it('centres on the grey that the blend mode ignores', () => {
     const reds = (tile: Uint8ClampedArray) => Array.from(tile).filter((_v, i) => i % 4 === 0);
@@ -169,29 +200,98 @@ describe('renderNoise', () => {
   });
 });
 
+describe('ridges, lines, stretch and coverage', () => {
+  const size = 128;
+  const steps = (field: Float32Array, dx: number, dy: number) => {
+    let sum = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) sum += Math.abs(field[y * size + x] - field[((y + dy) % size) * size + ((x + dx) % size)]);
+    return sum;
+  };
+  it('draws lines that repeat across the tile edge', () => {
+    for (const scale of [1, 3, 4, 16]) {
+      const field = noiseField(options({ kind: 'lines', scale }), 0);
+      expect(mean(field)).toBe(0.5);
+      expect(steps(field, 1, 0)).toBe(0);
+    }
+    expect(steps(noiseField(options({ kind: 'lines', scale: 4, direction: 'y' }), 0), 0, 1)).toBe(0);
+  });
+  it('stretches grain along one direction', () => {
+    for (const kind of ['gaussian', 'uniform', 'clouds'] as const) {
+      const across = noiseField(options({ kind, stretch: 16, direction: 'x' }), 0);
+      const down = noiseField(options({ kind, stretch: 16, direction: 'y' }), 0);
+      expect(steps(across, 1, 0)).toBeLessThan(steps(across, 0, 1) / 2);
+      expect(steps(down, 0, 1)).toBeLessThan(steps(down, 1, 0) / 2);
+    }
+  });
+  it('weaves both directions evenly', () => {
+    const woven = noiseField(options({ kind: 'gaussian', stretch: 16, direction: 'both' }), 0);
+    expect(steps(woven, 1, 0) / steps(woven, 0, 1)).toBeCloseTo(1, 0);
+    expect(mean(woven)).toBeCloseTo(0.5, 1);
+  });
+  it('covers about as much of the tile as asked', () => {
+    for (const coverage of [5, 20, 80]) {
+      const field = noiseField(options({ kind: 'gaussian' }), 0);
+      const pivot = pivotFor(field, coverage);
+      expect(Array.from(field).filter((v) => v > pivot).length / field.length).toBeCloseTo(coverage / 100, 1);
+    }
+    expect(pivotFor(new Float32Array(4), 50)).toBe(0.5);
+  });
+  it('tints the marks and leaves the paper alone', () => {
+    const tile = renderNoise(options({ base: 'light', contrast: 100, coverage: 20, tint: '#FF8000' }));
+    const seen = new Set<string>();
+    for (let i = 0; i < tile.length; i += 4) seen.add(`${tile[i]},${tile[i + 1]},${tile[i + 2]}`);
+    expect(seen.has('255,255,255')).toBe(true);
+    expect(seen.has('255,128,0')).toBe(true);
+    // Overlay has no paper to tint: its grey has to stay neutral.
+    const mid = renderNoise(options({ base: 'mid', tint: '#FF8000' }));
+    for (let i = 0; i < 400; i += 4) expect(mid[i]).toBe(mid[i + 1]);
+  });
+  it('is still smooth and seamless for ridges', () => {
+    const field = noiseField(options({ kind: 'ridges', scale: 2, octaves: 2 }), 0);
+    let inside = 0;
+    let seam = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 1; x < size; x++) inside = Math.max(inside, Math.abs(field[y * size + x] - field[y * size + x - 1]));
+      seam = Math.max(seam, Math.abs(field[y * size] - field[y * size + size - 1]));
+    }
+    expect(inside).toBeLessThan(0.2);
+    expect(seam).toBeLessThanOrEqual(inside * 1.25);
+  });
+});
+
 describe('panel settings', () => {
   it('falls back to the defaults', () => {
     expect(cleanNoise(null)).toEqual(DEFAULT_NOISE);
     expect(cleanNoise(DEFAULT_NOISE)).toEqual(DEFAULT_NOISE);
   });
   it('holds stored values inside their ranges', () => {
-    expect(cleanNoise({ kind: 'perlin', size: 300, colour: 1, intensity: 140, scale: 0, contrast: -500, octaves: 9, seed: 12.6, blend: 'DARKEN', opacity: '5', mode: 'fill', density: 2 })).toEqual({
+    expect(cleanNoise({ kind: 'perlin', size: 300, colour: -4, intensity: 140, scale: 0, contrast: -500, octaves: 9, seed: 12.6, blend: 'DARKEN', opacity: '5', mode: 'fill', density: 2 })).toEqual({
       kind: 'gaussian',
-      size: 256,
-      colour: false,
+      size: 512,
+      colour: 0,
       intensity: 100,
       scale: 1,
       contrast: -100,
       octaves: 6,
+      coverage: 50,
+      stretch: 1,
+      warp: 0,
+      direction: 'x',
+      tint: '',
       seed: 13,
       blend: 'OVERLAY',
-      opacity: 40,
+      opacity: 45,
       mode: 'fill',
       density: 2,
     });
   });
+  it('reads the colour switch of earlier versions', () => {
+    expect(cleanNoise({ ...DEFAULT_NOISE, colour: true }).colour).toBe(100);
+    expect(cleanNoise({ ...DEFAULT_NOISE, colour: false }).colour).toBe(0);
+    expect(cleanNoise({ ...DEFAULT_NOISE, colour: 40 }).colour).toBe(40);
+  });
   it('builds tile options with the grey the blend mode ignores', () => {
-    expect(tileOptions({ ...DEFAULT_NOISE, blend: 'MULTIPLY', kind: 'clouds', size: 512, seed: 7 })).toEqual({ kind: 'clouds', size: 512, colour: false, intensity: 60, scale: 1, contrast: 0, octaves: 4, seed: 7, base: 'light' });
+    expect(tileOptions({ ...DEFAULT_NOISE, blend: 'MULTIPLY', kind: 'clouds', size: 512, seed: 7 })).toEqual({ kind: 'clouds', size: 512, colour: 0, intensity: 60, scale: 2, contrast: 0, octaves: 4, coverage: 50, stretch: 1, warp: 0, direction: 'x', tint: '', seed: 7, base: 'light' });
     expect(tileOptions({ ...DEFAULT_NOISE, blend: 'SCREEN' }).base).toBe('dark');
     expect(tileOptions(DEFAULT_NOISE).base).toBe('mid');
   });

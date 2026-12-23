@@ -20,9 +20,14 @@ export async function decode(raw: unknown): Promise<{ canvas: HTMLCanvasElement;
   }
 }
 
-/** The pixels of `source`, shrunk so no side passes `maxSide`. */
-export function pixelsAt(source: HTMLCanvasElement, maxSide: number): ImageData {
+/** The pixels of `source`, shrunk so no side passes `maxSide`, or enlarged by a whole number when the long side is under `minSide`. */
+export function pixelsAt(source: HTMLCanvasElement, maxSide: number, minSide = 0): ImageData {
   const fit = fitWithin(source.width, source.height, maxSide);
+  const times = Math.min(8, Math.ceil(minSide / Math.max(1, fit.width, fit.height)));
+  if (times > 1) {
+    fit.width *= times;
+    fit.height *= times;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = fit.width;
   canvas.height = fit.height;
@@ -61,4 +66,56 @@ export async function runSliced(pass: Pass, slice: number, tick: (share: number)
     if (stale()) return false;
   }
   return true;
+}
+
+/** Lay a repeating tile over what a canvas already shows, the way the tile will sit on a layer in Figma. */
+export function toBlend(ctx: CanvasRenderingContext2D, tile: HTMLCanvasElement, blend: 'OVERLAY' | 'SOFT_LIGHT' | 'MULTIPLY' | 'SCREEN', opacity: number, zoom = 1): void {
+  const pattern = ctx.createPattern(tile, 'repeat');
+  if (!pattern) return;
+  ctx.save();
+  ctx.globalCompositeOperation = blend.toLowerCase().replace('_', '-') as GlobalCompositeOperation;
+  ctx.globalAlpha = opacity;
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(zoom, zoom);
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, ctx.canvas.width / zoom, ctx.canvas.height / zoom);
+  ctx.restore();
+}
+
+/** Fill a canvas with a picture, cropping what does not fit. Kept a little above the middle: what matters is rarely at the foot. */
+export function cover(canvas: HTMLCanvasElement, source: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  const scale = Math.max(canvas.width / source.width, canvas.height / source.height);
+  const w = source.width * scale;
+  const h = source.height * scale;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, (canvas.width - w) / 2, (canvas.height - h) * 0.35, w, h);
+  return ctx;
+}
+
+/** Draw an SVG over a canvas, from `left` to its right edge. */
+export function drawSvg(canvas: HTMLCanvasElement, svg: string, left = 0): Promise<void> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const image = new Image();
+    const finish = () => {
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    image.onload = () => {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, 0, canvas.width - left, canvas.height);
+        ctx.clip();
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+      finish();
+    };
+    image.onerror = finish;
+    image.src = url;
+  });
 }

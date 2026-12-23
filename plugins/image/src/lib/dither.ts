@@ -1,9 +1,10 @@
 // Dithering: fewer colours, with the missing tones suggested by patterns of dots.
-// Floyd–Steinberg pushes each pixel's rounding error onto its neighbours; ordered dithering compares against a fixed Bayer map.
+// Floyd–Steinberg and Atkinson push each pixel's rounding error onto its neighbours, Atkinson only three quarters of it,
+// which keeps blacks and whites clean; ordered dithering compares against a fixed Bayer map.
 import type { Pass } from './pass';
 import { luma } from './raster';
 
-export type DitherMethod = 'floyd' | 'bayer4' | 'bayer8';
+export type DitherMethod = 'floyd' | 'atkinson' | 'bayer4' | 'bayer8';
 
 export interface DitherOptions {
   method: DitherMethod;
@@ -52,11 +53,12 @@ export function createDitherPass(data: Uint8ClampedArray, width: number, height:
   const rows = Math.ceil(height / cell);
   const channels = options.mono ? 1 : 3;
   const size = options.method === 'bayer8' ? 8 : 4;
-  const map = options.method === 'floyd' ? null : bayerMatrix(size);
+  const map = options.method === 'floyd' || options.method === 'atkinson' ? null : bayerMatrix(size);
   const spread = 255 / (levels - 1);
-  // Rounding error waiting for the current and the next row of cells, with one spare slot at each end.
-  let errorNow = new Float32Array((cols + 2) * channels);
-  let errorNext = new Float32Array((cols + 2) * channels);
+  // Rounding error waiting for the current row of cells and the two after it, with two spare slots at each end.
+  let errorNow = new Float32Array((cols + 4) * channels);
+  let errorNext = new Float32Array((cols + 4) * channels);
+  let errorAfter = new Float32Array((cols + 4) * channels);
   const colour = [0, 0, 0];
 
   return {
@@ -91,14 +93,24 @@ export function createDitherPass(data: Uint8ClampedArray, width: number, height:
               const threshold = (map[(gy % size) * size + (gx % size)] + 0.5) / (size * size);
               colour[c] = nearestLevel(colour[c] + (threshold - 0.5) * spread, levels);
             } else {
-              const slot = (gx + 1) * channels + c;
+              const slot = (gx + 2) * channels + c;
               const wanted = colour[c] + errorNow[slot];
               const chosen = nearestLevel(wanted, levels);
               const error = wanted - chosen;
-              errorNow[slot + channels] += (error * 7) / 16;
-              errorNext[slot - channels] += (error * 3) / 16;
-              errorNext[slot] += (error * 5) / 16;
-              errorNext[slot + channels] += error / 16;
+              if (options.method === 'atkinson') {
+                const part = error / 8;
+                errorNow[slot + channels] += part;
+                errorNow[slot + 2 * channels] += part;
+                errorNext[slot - channels] += part;
+                errorNext[slot] += part;
+                errorNext[slot + channels] += part;
+                errorAfter[slot] += part;
+              } else {
+                errorNow[slot + channels] += (error * 7) / 16;
+                errorNext[slot - channels] += (error * 3) / 16;
+                errorNext[slot] += (error * 5) / 16;
+                errorNext[slot + channels] += error / 16;
+              }
               colour[c] = chosen;
             }
           }
@@ -114,10 +126,11 @@ export function createDitherPass(data: Uint8ClampedArray, width: number, height:
           }
         }
         if (!map) {
-          const swap = errorNow;
+          const spent = errorNow;
           errorNow = errorNext;
-          errorNext = swap;
-          errorNext.fill(0);
+          errorNext = errorAfter;
+          errorAfter = spent;
+          errorAfter.fill(0);
         }
       }
     },

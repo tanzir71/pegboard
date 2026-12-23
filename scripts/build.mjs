@@ -90,7 +90,7 @@ for (const name of plugins) {
     jsx: 'automatic',
     jsxImportSource: 'preact',
     minify: !watch,
-    loader: { '.woff2': 'dataurl', '.svg': 'text', '.png': 'dataurl' },
+    loader: { '.woff2': 'dataurl', '.svg': 'text', '.png': 'dataurl', '.jpg': 'dataurl' },
     plugins: [uiHtmlPlugin(dir, manifest.name)],
   };
   try {

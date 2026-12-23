@@ -5,6 +5,8 @@ export interface FinishOptions {
   height: number;
   /** Keep the thin stroke in each shape's own colour that hides hairline gaps between neighbours. */
   stroke: boolean;
+  /** Leave the shapes empty and show only their stroke. */
+  outline?: boolean;
 }
 
 /**
@@ -16,6 +18,7 @@ export function finishSvg(svg: string, options: FinishOptions): string {
     .replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" width="${options.width}" height="${options.height}" viewBox="0 0 ${options.width} ${options.height}">`)
     .replace(/<path [^>]*opacity="0" [^>]*\/>/g, '')
     .replace(/ opacity="1" /g, ' ');
+  if (options.outline) out = out.replace(/ fill="[^"]*"/g, ' fill="none"');
   if (!options.stroke) out = out.replace(/ stroke="[^"]*" stroke-width="[^"]*"/g, '');
   return out.replace(/-?\d+\.\d{3,}/g, (match) => String(Math.round(parseFloat(match) * 100) / 100)).replace(/ Z "/g, ' Z"');
 }

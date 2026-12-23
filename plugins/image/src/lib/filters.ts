@@ -3,6 +3,7 @@
 import { createDitherPass, ditherColours, type DitherMethod } from './dither';
 import { createHalftonePass } from './halftone';
 import { EMPTY_PASS, rowsPass, runPass, type Pass } from './pass';
+import { cellValue } from './random';
 import { byteToLinear, hexToBytes, linearToByte, luma } from './raster';
 
 export type FilterKind =
@@ -21,8 +22,13 @@ export type FilterKind =
   | 'blur'
   | 'sharpen'
   | 'duotone'
+  | 'gradientmap'
   | 'dither'
-  | 'halftone';
+  | 'halftone'
+  | 'grain'
+  | 'vignette'
+  | 'shift'
+  | 'scanlines';
 
 export type ParamValue = number | string;
 
@@ -63,6 +69,7 @@ export interface FilterSpec {
 
 const range = (key: string, label: string, min: number, max: number, initial: number, suffix = '', step = 1): RangeParam => ({ type: 'range', key, label, min, max, step, initial, suffix });
 const colour = (key: string, label: string, initial: string): ColourParam => ({ type: 'colour', key, label, initial });
+const choice = (key: string, label: string, options: Array<[string, string]>): ChoiceParam => ({ type: 'choice', key, label, initial: options[0][0], options: options.map(([value, text]) => ({ value, label: text })) });
 
 /** Every filter, in the order the panel lists them. */
 export const FILTER_SPECS: FilterSpec[] = [
@@ -72,51 +79,77 @@ export const FILTER_SPECS: FilterSpec[] = [
   { kind: 'hue', label: 'Hue rotate', group: 'adjust', params: [range('degrees', 'Degrees', -180, 180, 0, '°')] },
   { kind: 'exposure', label: 'Exposure', group: 'adjust', params: [range('stops', 'Stops', -2, 2, 0, ' EV', 0.1)] },
   { kind: 'temperature', label: 'Temperature', group: 'adjust', params: [range('amount', 'Amount', -100, 100, 0)] },
-  { kind: 'greyscale', label: 'Greyscale', group: 'effect', params: [range('amount', 'Amount', 0, 100, 100, '%')] },
+  {
+    kind: 'greyscale',
+    label: 'Greyscale',
+    group: 'effect',
+    params: [
+      range('amount', 'Amount', 0, 100, 100, '%'),
+      choice('lens', 'Lens filter', [
+        ['none', 'None'],
+        ['red', 'Red, darkens sky'],
+        ['yellow', 'Yellow'],
+        ['green', 'Green, lifts leaves'],
+        ['blue', 'Blue'],
+      ]),
+    ],
+  },
   { kind: 'sepia', label: 'Sepia', group: 'effect', params: [range('amount', 'Amount', 0, 100, 100, '%')] },
   { kind: 'invert', label: 'Invert', group: 'effect', params: [] },
   { kind: 'threshold', label: 'Threshold', group: 'effect', params: [range('level', 'Level', 0, 100, 50, '%')] },
   { kind: 'posterise', label: 'Posterise', group: 'effect', params: [range('levels', 'Levels', 2, 16, 4)] },
-  { kind: 'pixelate', label: 'Pixelate', group: 'effect', params: [range('size', 'Block', 2, 64, 8, ' px')] },
-  { kind: 'blur', label: 'Box blur', group: 'effect', params: [range('radius', 'Radius', 1, 32, 4, ' px')] },
+  { kind: 'pixelate', label: 'Pixelate', group: 'effect', params: [range('size', 'Block', 2, 128, 8, ' px')] },
+  { kind: 'blur', label: 'Box blur', group: 'effect', params: [range('radius', 'Radius', 1, 96, 4, ' px')] },
   { kind: 'sharpen', label: 'Sharpen', group: 'effect', params: [range('amount', 'Amount', 0, 200, 60, '%')] },
-  { kind: 'duotone', label: 'Duotone', group: 'effect', params: [colour('dark', 'Shadows', '#2B1C27'), colour('light', 'Highlights', '#EBCE87')] },
+  { kind: 'duotone', label: 'Duotone', group: 'effect', params: [range('amount', 'Amount', 0, 100, 100, '%'), colour('dark', 'Shadows', '#2B1C27'), colour('light', 'Highlights', '#EBCE87')] },
+  {
+    kind: 'gradientmap',
+    label: 'Gradient map',
+    group: 'effect',
+    params: [range('count', 'Colours', 3, 5, 3), colour('c1', 'Darkest', '#05051E'), colour('c2', 'Colour 2', '#D9306B'), colour('c3', 'Colour 3', '#FFF7C2'), colour('c4', 'Colour 4', '#FFFFFF'), colour('c5', 'Colour 5', '#FFFFFF')],
+  },
   {
     kind: 'dither',
     label: 'Dither',
     group: 'effect',
     params: [
-      {
-        type: 'choice',
-        key: 'method',
-        label: 'Method',
-        initial: 'floyd',
-        options: [
-          { value: 'floyd', label: 'Floyd–Steinberg' },
-          { value: 'bayer4', label: 'Bayer 4 × 4' },
-          { value: 'bayer8', label: 'Bayer 8 × 8' },
-        ],
-      },
-      {
-        type: 'choice',
-        key: 'tones',
-        label: 'Tones',
-        initial: 'mono',
-        options: [
-          { value: 'mono', label: 'Greys' },
-          { value: 'colour', label: 'Colour' },
-        ],
-      },
+      choice('method', 'Method', [
+        ['floyd', 'Floyd–Steinberg'],
+        ['atkinson', 'Atkinson'],
+        ['bayer4', 'Bayer 4 × 4'],
+        ['bayer8', 'Bayer 8 × 8'],
+      ]),
+      choice('tones', 'Tones', [
+        ['mono', 'Greys'],
+        ['colour', 'Colour'],
+      ]),
       range('levels', 'Levels per channel', 2, 8, 2),
-      range('size', 'Dot', 1, 8, 2, ' px'),
+      range('size', 'Dot', 1, 24, 2, ' px'),
     ],
   },
   {
     kind: 'halftone',
     label: 'Halftone',
     group: 'effect',
-    params: [range('size', 'Grid', 3, 48, 8, ' px'), range('angle', 'Angle', 0, 90, 45, '°'), colour('ink', 'Ink', '#12181F'), colour('paper', 'Paper', '#FFFFFF')],
+    params: [
+      range('size', 'Grid', 3, 96, 8, ' px'),
+      range('angle', 'Angle', 0, 90, 45, '°'),
+      choice('shape', 'Shape', [
+        ['dot', 'Dots'],
+        ['line', 'Lines'],
+      ]),
+      choice('inks', 'Inks', [
+        ['one', 'One ink'],
+        ['cmyk', 'CMYK'],
+      ]),
+      colour('ink', 'Ink', '#12181F'),
+      colour('paper', 'Paper', '#FFFFFF'),
+    ],
   },
+  { kind: 'grain', label: 'Grain', group: 'effect', params: [range('amount', 'Amount', 0, 100, 25, '%'), range('size', 'Size', 1, 16, 1, ' px')] },
+  { kind: 'vignette', label: 'Vignette', group: 'effect', params: [range('amount', 'Amount', 0, 100, 40, '%'), range('start', 'Starts at', 0, 95, 55, '%')] },
+  { kind: 'shift', label: 'Colour shift', group: 'effect', params: [range('distance', 'Distance', 0, 64, 8, ' px')] },
+  { kind: 'scanlines', label: 'Scan lines', group: 'effect', params: [range('amount', 'Amount', 0, 100, 30, '%'), range('size', 'Spacing', 2, 48, 4, ' px')] },
 ];
 
 export function specOf(kind: FilterKind): FilterSpec {
@@ -160,6 +193,14 @@ export function textOf(filter: Filter, key: string): string {
   return '';
 }
 
+/** The settings that matter right now: a gradient map hides the colours it does not use, a CMYK halftone its single ink. */
+export function paramsOf(filter: Filter): ParamSpec[] {
+  const { params } = specOf(filter.kind);
+  if (filter.kind === 'gradientmap') return params.slice(0, 1 + numberOf(filter, 'count'));
+  if (filter.kind === 'halftone' && textOf(filter, 'inks') === 'cmyk') return params.filter((p) => p.key !== 'ink');
+  return params;
+}
+
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** The short readout shown beside a filter's name. */
@@ -178,6 +219,10 @@ export function summarise(filter: Filter): string {
     case 'greyscale':
     case 'sepia':
     case 'sharpen':
+    case 'duotone':
+    case 'grain':
+    case 'vignette':
+    case 'scanlines':
       return `${n('amount')}%`;
     case 'invert':
       return '';
@@ -189,8 +234,10 @@ export function summarise(filter: Filter): string {
       return `${n('size')} px`;
     case 'blur':
       return `${n('radius')} px`;
-    case 'duotone':
-      return '2 colours';
+    case 'gradientmap':
+      return `${n('count')} colours`;
+    case 'shift':
+      return `${n('distance')} px`;
     case 'dither': {
       const mono = textOf(filter, 'tones') === 'mono';
       return `${ditherColours(mono, n('levels'))} ${mono ? 'greys' : 'colours'}`;
@@ -265,6 +312,8 @@ const LG = 0.7152;
 const LB = 0.0722;
 const IDENTITY3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const GREY3 = [LR, LG, LB, LR, LG, LB, LR, LG, LB];
+/** What a coloured filter in front of the lens lets through to black and white film. */
+const LENSES: Record<string, number[]> = { none: [LR, LG, LB], red: [0.9, 0.1, 0], yellow: [0.4, 0.55, 0.05], green: [0.15, 0.75, 0.1], blue: [0, 0.2, 0.8] };
 const SEPIA3 = [0.393, 0.769, 0.189, 0.349, 0.686, 0.168, 0.272, 0.534, 0.131];
 
 const mix3 = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
@@ -305,15 +354,83 @@ function thresholdPass(data: Uint8ClampedArray, width: number, height: number, l
   });
 }
 
-function duotonePass(data: Uint8ClampedArray, width: number, height: number, dark: number[], light: number[]): Pass {
-  const tables = [0, 1, 2].map((c) => table((l) => dark[c] + ((light[c] - dark[c]) * l) / 255));
+/** Swap each brightness for a colour from a ramp of evenly spaced colours, then mix that with the picture. */
+function rampPass(data: Uint8ClampedArray, width: number, height: number, ramp: number[][], amount: number): Pass {
+  const last = ramp.length - 1;
+  const tables = [0, 1, 2].map((c) =>
+    table((l) => {
+      const at = (l / 255) * last;
+      const k = Math.min(last - 1, Math.floor(at));
+      return ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * (at - k);
+    }),
+  );
   return rowsPass(height, (y) => {
     const end = (y + 1) * width * 4;
     for (let i = y * width * 4; i < end; i += 4) {
       const l = Math.round(luma(data[i], data[i + 1], data[i + 2]));
-      data[i] = tables[0][l];
-      data[i + 1] = tables[1][l];
-      data[i + 2] = tables[2][l];
+      for (let c = 0; c < 3; c++) data[i + c] += (tables[c][l] - data[i + c]) * amount;
+    }
+  });
+}
+
+/** Film grain: strongest in the middle tones, faint in pure black and white. The same image always gets the same grain. */
+function grainPass(data: Uint8ClampedArray, width: number, height: number, amount: number, size: number): Pass {
+  return rowsPass(height, (y) => {
+    const cy = Math.floor(y / size);
+    let cx = -1;
+    let speck = 0;
+    for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
+      const column = Math.floor(x / size);
+      if (column !== cx) {
+        cx = column;
+        // The sum of two even draws crowds around zero, close enough to a bell curve and much cheaper.
+        speck = (cellValue(cx, cy, 0, 11) + cellValue(cx, cy, 1, 11) - 1) * 150 * amount;
+      }
+      const l = luma(data[i], data[i + 1], data[i + 2]) / 255;
+      const v = speck * (0.35 + 2.6 * l * (1 - l));
+      data[i] += v;
+      data[i + 1] += v;
+      data[i + 2] += v;
+    }
+  });
+}
+
+/** Darken towards the corners. `start` is where it begins: 0 the centre, 1 the corner. */
+function vignettePass(data: Uint8ClampedArray, width: number, height: number, amount: number, start: number): Pass {
+  return rowsPass(height, (y) => {
+    const dy = ((y + 0.5) / height) * 2 - 1;
+    for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
+      const dx = ((x + 0.5) / width) * 2 - 1;
+      const t = Math.min(1, Math.max(0, (Math.sqrt((dx * dx + dy * dy) / 2) - start) / (1 - start)));
+      const keep = 1 - amount * t * t * (3 - 2 * t);
+      data[i] *= keep;
+      data[i + 1] *= keep;
+      data[i + 2] *= keep;
+    }
+  });
+}
+
+/** Slide red to the right and blue to the left, like a badly tuned screen. */
+function shiftPass(data: Uint8ClampedArray, width: number, height: number, distance: number): Pass {
+  const line = new Uint8ClampedArray(width * 4);
+  return rowsPass(height, (y) => {
+    const start = y * width * 4;
+    line.set(data.subarray(start, start + width * 4));
+    for (let x = 0; x < width; x++) {
+      data[start + x * 4] = line[Math.max(0, x - distance) * 4];
+      data[start + x * 4 + 2] = line[Math.min(width - 1, x + distance) * 4 + 2];
+    }
+  });
+}
+
+function scanlinesPass(data: Uint8ClampedArray, width: number, height: number, spacing: number, amount: number): Pass {
+  return rowsPass(height, (y) => {
+    if (y % spacing < spacing / 2) return;
+    const end = (y + 1) * width * 4;
+    for (let i = y * width * 4; i < end; i += 4) {
+      data[i] *= 1 - amount;
+      data[i + 1] *= 1 - amount;
+      data[i + 2] *= 1 - amount;
     }
   });
 }
@@ -466,8 +583,10 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
       const t = n('amount') / 100;
       return tablesPass(data, width, height, table((v) => v * (1 + 0.25 * t)), table((v) => v), table((v) => v * (1 - 0.25 * t)));
     }
-    case 'greyscale':
-      return matrixPass(data, width, height, mix3(IDENTITY3, GREY3, n('amount') / 100));
+    case 'greyscale': {
+      const lens = LENSES[textOf(filter, 'lens')];
+      return matrixPass(data, width, height, mix3(IDENTITY3, [...lens, ...lens, ...lens], n('amount') / 100));
+    }
     case 'sepia':
       return matrixPass(data, width, height, mix3(IDENTITY3, SEPIA3, n('amount') / 100));
     case 'invert': {
@@ -492,7 +611,9 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
     case 'sharpen':
       return sharpenPass(data, width, height, n('amount') / 100);
     case 'duotone':
-      return duotonePass(data, width, height, hexToBytes(textOf(filter, 'dark')), hexToBytes(textOf(filter, 'light')));
+      return rampPass(data, width, height, [hexToBytes(textOf(filter, 'dark')), hexToBytes(textOf(filter, 'light'))], n('amount') / 100);
+    case 'gradientmap':
+      return rampPass(data, width, height, ['c1', 'c2', 'c3', 'c4', 'c5'].slice(0, n('count')).map((key) => hexToBytes(textOf(filter, key))), 1);
     case 'dither':
       return createDitherPass(data, width, height, {
         method: textOf(filter, 'method') as DitherMethod,
@@ -504,9 +625,21 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
       return createHalftonePass(data, width, height, {
         cell: Math.max(2, n('size') * scale),
         angle: n('angle'),
+        shape: textOf(filter, 'shape') as 'dot' | 'line',
+        inks: textOf(filter, 'inks') as 'one' | 'cmyk',
         ink: hexToBytes(textOf(filter, 'ink')),
         paper: hexToBytes(textOf(filter, 'paper')),
       });
+    case 'grain':
+      return grainPass(data, width, height, n('amount') / 100, Math.max(1, Math.round(n('size') * scale)));
+    case 'vignette':
+      return vignettePass(data, width, height, n('amount') / 100, n('start') / 100);
+    case 'shift': {
+      const distance = Math.round(n('distance') * scale);
+      return distance < 1 ? EMPTY_PASS : shiftPass(data, width, height, distance);
+    }
+    case 'scanlines':
+      return scanlinesPass(data, width, height, Math.max(2, Math.round(n('size') * scale)), n('amount') / 100);
   }
 }
 

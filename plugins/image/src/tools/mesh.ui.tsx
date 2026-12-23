@@ -1,14 +1,17 @@
 // Mesh gradients, UI side: the gradient with its draggable colour points is the panel. Under it, the points as
 // swatches, presets with a small picture each, and softness. The full-size image is rendered on apply.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Body, Button, Cell, Cells, Chip, Footer, Icon, IconButton, NumberField, Progress, PropertyRow, Segmented, Slider, Stage, Swatch, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
+import { Body, Button, Cell, Cells, Footer, Icon, IconButton, NumberField, Progress, PropertyRow, Segmented, Slider, Stage, Swatch, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { Colour } from '../components/Colour';
-import { Mini } from '../components/Mini';
-import { breathe, errorText, paint, pngBytes } from '../components/canvas';
-import { DEFAULT_MESH, MAX_OUTPUT, MAX_POINTS, MESH_PRESETS, MIN_POINTS, cleanMesh, outputSize, planMesh, presetOf, randomMesh, renderMesh, renderMeshRows, softnessToPower, suggestPoint, type MeshPoint, type MeshSettings } from '../lib/mesh';
+import { PresetPicker, PresetTile, Thumb } from '../components/PresetPicker';
+import { breathe, errorText, paint, pixelsAt, pngBytes } from '../components/canvas';
+import { useShown } from '../components/sample';
+import { DEFAULT_MESH, MAX_OUTPUT, MAX_POINTS, MIN_POINTS, cleanMesh, outputSize, planMesh, randomMesh, renderMesh, renderMeshRows, softnessToPower, suggestPoint, type MeshPoint, type MeshSettings } from '../lib/mesh';
+import { meshFromImage } from '../lib/mesh-image';
 import { fitWithin, rowsPerSlice } from '../lib/raster';
+import { MESH_PRESETS, meshPresetOf, samePoints } from '../presets/mesh';
 import type { MeshTarget } from './mesh.main';
 
 const SIZE_MODES: ReadonlyArray<Option<'match' | 'custom'>> = [
@@ -51,6 +54,10 @@ export function Mesh() {
       alive = false;
     };
   }, [selection]);
+
+  // The colours of the selected layer, as one more gradient to start from.
+  const shown = useShown();
+  const own = useMemo(() => (shown && shown.name ? meshFromImage(pixelsAt(shown.canvas, 60)) : null), [shown ? shown.canvas : null, shown ? shown.name : '']);
 
   const points = draft || settings.points;
   const active = Math.min(selected, points.length - 1);
@@ -100,7 +107,7 @@ export function Mesh() {
   };
   const randomise = () => {
     const seed = Math.floor(Math.random() * 100000);
-    change({ seed, points: randomMesh(seed, points.length).points });
+    change({ seed, points: randomMesh(seed, points.length, MESH_PRESETS.map((p) => p.points.map((q) => q.color))) });
   };
 
   /** The gradient at full size as a PNG, rendered a few rows at a time. Null when a newer render took over. */
@@ -149,7 +156,7 @@ export function Mesh() {
   // The editor keeps the image's proportions, within reason: a very wide or tall image is shown less extreme.
   const ratio = Math.min(3, Math.max(1 / 3, out.width / out.height));
   const point = points[active];
-  const preset = presetOf(points);
+
 
   return (
     <>
@@ -193,25 +200,33 @@ export function Mesh() {
           <IconButton icon="trash" label={points.length <= MIN_POINTS ? `A gradient needs ${MIN_POINTS} points` : `Remove point ${active + 1}`} disabled={points.length <= MIN_POINTS} onClick={removePoint} />
         </div>
 
-        <div class="k-chips">
-          {MESH_PRESETS.map((p) => (
-            <Chip
-              key={p.id}
-              selected={preset === p.id}
+        <PresetPicker
+          noun="gradients"
+          presets={MESH_PRESETS}
+          value={meshPresetOf(points)}
+          onPick={(preset) => {
+            change({ points: preset.points, softness: preset.softness });
+            setSelected(0);
+          }}
+          picture={(preset) => <Thumb watch={preset.id} draw={(canvas) => paint(canvas, renderMesh(preset.points, 76, 56, softnessToPower(preset.softness)), 76, 56)} />}
+        >
+          {own && (
+            <PresetTile
+              label="Your image"
+              title={`Colours taken from ${shown ? shown.name : 'the image'}`}
+              selected={samePoints(own, points)}
               onClick={() => {
-                setPoints(p.points);
+                change({ points: own, softness: 70 });
                 setSelected(0);
               }}
             >
-              <Mini class="image-chip-dot" width={14} height={14} watch={p.id} draw={() => ({ data: renderMesh(p.points, 28, 28, softnessToPower(60)), width: 28, height: 28 })} />
-              {p.label}
-            </Chip>
-          ))}
-          <Chip title={`Related colours from a seed (now ${settings.seed})`} onClick={randomise}>
-            <Icon name="dice" size={12} />
-            Random
-          </Chip>
-        </div>
+              <Thumb watch={JSON.stringify(own)} draw={(canvas) => paint(canvas, renderMesh(own, 76, 56, softnessToPower(70)), 76, 56)} />
+            </PresetTile>
+          )}
+          <PresetTile label="Random" title={`Colours of one preset in a new arrangement (seed ${settings.seed})`} onClick={randomise}>
+            <Icon name="dice" size={18} />
+          </PresetTile>
+        </PresetPicker>
 
         <div class="image-group">
           <Slider label="Softness" value={settings.softness} min={0} max={100} onInput={(softness) => change({ softness })} />

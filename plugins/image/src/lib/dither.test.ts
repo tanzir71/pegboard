@@ -94,6 +94,24 @@ describe('Floyd–Steinberg', () => {
   });
 });
 
+describe('Atkinson', () => {
+  it('leaves near-black and near-white clean where Floyd–Steinberg speckles them', () => {
+    const tones = (value: number, method: 'floyd' | 'atkinson') => new Set(reds(dither(flat(32, 32, [value, value, value]), 32, 32, { method }))).size;
+    expect([tones(20, 'floyd'), tones(20, 'atkinson')]).toEqual([2, 1]);
+    expect([tones(236, 'floyd'), tones(236, 'atkinson')]).toEqual([2, 1]);
+  });
+  it('still draws middle greys as an even mix', () => {
+    const out = reds(dither(flat(32, 32, [128, 128, 128]), 32, 32, { method: 'atkinson' }));
+    expect(out.every((v) => v === 0 || v === 255)).toBe(true);
+    expect(Math.abs(mean(out) - 128)).toBeLessThan(12);
+  });
+  it('reaches two rows down', () => {
+    // One pixel wide, so error only travels straight down: 100 rounds to 0 and hands an eighth to each of the next two.
+    // The third row then has 100 + 12.5 + 14.06 = 126.6, still black, and the fourth 100 + 14.06 + 15.82 = 129.9, white.
+    expect(reds(dither(flat(1, 4, [100, 100, 100]), 1, 4, { method: 'atkinson' }))).toEqual([0, 0, 0, 255]);
+  });
+});
+
 describe('dot size', () => {
   it('fills whole cells with one tone', () => {
     const out = reds(dither(flat(8, 8, [128, 128, 128]), 8, 8, { method: 'bayer4', cell: 2 }));

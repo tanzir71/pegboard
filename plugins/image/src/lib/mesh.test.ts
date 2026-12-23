@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hexToRgb, rgbToHsl } from '@ofp/shared';
-import { DEFAULT_MESH, HARMONIES, HUE_JITTER, MAX_POINTS, MESH_PRESETS, MIN_POINTS, cleanMesh, cleanPoints, outputSize, planMesh, presetOf, randomMesh, renderMesh, renderMeshRows, softnessToPower, suggestPoint, type MeshPoint } from './mesh';
+import { DEFAULT_MESH, MAX_POINTS, MIN_POINTS, cleanMesh, cleanPoints, outputSize, planMesh, randomMesh, renderMesh, renderMeshRows, softnessToPower, suggestPoint, type MeshPoint } from './mesh';
+import { MESH_PRESETS, meshPresetOf } from '../presets/mesh';
 
 const pixel = (data: Uint8ClampedArray, width: number, x: number, y: number) => Array.from(data.slice((y * width + x) * 4, (y * width + x) * 4 + 4));
 
@@ -112,44 +112,35 @@ describe('presets', () => {
 });
 
 describe('randomMesh', () => {
+  const palettes = [
+    ['#102030', '#405060', '#708090', '#A0B0C0', '#A0B0C0'],
+    ['#B14311', '#CD622E', '#F0AC7D', '#F2F2F2', '#832B0F', '#372411'],
+  ];
   it('repeats for a seed and changes with it', () => {
-    expect(randomMesh(12, 5)).toEqual(randomMesh(12, 5));
-    expect(randomMesh(12, 5).points).not.toEqual(randomMesh(13, 5).points);
+    expect(randomMesh(12, 5, palettes)).toEqual(randomMesh(12, 5, palettes));
+    expect(randomMesh(12, 5, palettes)).not.toEqual(randomMesh(13, 5, palettes));
   });
   it('keeps the point count between four and eight', () => {
-    expect(randomMesh(1, 2).points.length).toBe(4);
-    expect(randomMesh(1, 6).points.length).toBe(6);
-    expect(randomMesh(1, 20).points.length).toBe(8);
+    expect(randomMesh(1, 2, palettes).length).toBe(4);
+    expect(randomMesh(1, 6, palettes).length).toBe(6);
+    expect(randomMesh(1, 20, palettes).length).toBe(8);
   });
-  it('uses hues from one harmony around the base hue', () => {
-    for (const seed of [1, 2, 3, 40, 500]) {
-      const recipe = randomMesh(seed, 8);
-      expect(HARMONIES).toContain(recipe.offsets);
-      for (const point of recipe.points) {
-        const rgb = hexToRgb(point.color);
-        expect(rgb).not.toBeNull();
-        const hsl = rgbToHsl(rgb as { r: number; g: number; b: number });
-        const nearest = Math.min(
-          ...recipe.offsets.map((offset) => {
-            const diff = Math.abs(hsl.h - ((((recipe.baseHue + offset) % 360) + 360) % 360)) % 360;
-            return Math.min(diff, 360 - diff);
-          }),
-        );
-        // Two degrees of slack for rounding the colour to whole bytes.
-        expect(nearest).toBeLessThanOrEqual(HUE_JITTER + 2);
-        expect(hsl.s).toBeGreaterThan(0.5);
-        expect(hsl.l).toBeGreaterThan(0.48);
-        expect(hsl.l).toBeLessThan(0.85);
-        expect(point.x).toBeGreaterThan(0);
-        expect(point.x).toBeLessThan(1);
-        expect(point.y).toBeGreaterThan(0);
-        expect(point.y).toBeLessThan(1);
-      }
+  it('takes every colour from one palette, and reaches all palettes', () => {
+    const used = new Set<number>();
+    for (let seed = 0; seed < 40; seed++) {
+      const points = randomMesh(seed, 8, palettes);
+      const from = palettes.findIndex((colours) => points.every((q) => colours.includes(q.color)));
+      expect(from).toBeGreaterThanOrEqual(0);
+      used.add(from);
+      // No colour comes round again before all the others were used.
+      const distinct = new Set(palettes[from]).size;
+      expect(new Set(points.slice(0, distinct).map((q) => q.color)).size).toBe(distinct);
+      for (const q of points) for (const v of [q.x, q.y]) expect(v > 0 && v < 1).toBe(true);
     }
+    expect(used.size).toBe(palettes.length);
   });
   it('spreads points over different grid cells', () => {
-    const points = randomMesh(7, 4).points;
-    const cells = points.map((p) => `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}`);
+    const cells = randomMesh(7, 4, palettes).map((q) => `${Math.floor(q.x * 2)},${Math.floor(q.y * 2)}`);
     expect(new Set(cells).size).toBe(4);
   });
 });
@@ -210,9 +201,9 @@ describe('panel settings', () => {
     expect(cleaned).toEqual({ points: DEFAULT_MESH.points, softness: 100, seed: 0, sizeMode: 'custom', width: 4096, height: 16, target: 'rect' });
   });
   it('recognises a preset until a point changes', () => {
-    expect(presetOf(MESH_PRESETS[2].points)).toBe(MESH_PRESETS[2].id);
+    expect(meshPresetOf(MESH_PRESETS[2].points)).toBe(MESH_PRESETS[2].id);
     const moved = MESH_PRESETS[2].points.map((p, i) => (i === 0 ? { ...p, x: p.x + 0.01 } : p));
-    expect(presetOf(moved)).toBe('custom');
-    expect(presetOf(MESH_PRESETS[2].points.slice(0, 4))).toBe('custom');
+    expect(meshPresetOf(moved)).toBe('');
+    expect(meshPresetOf(MESH_PRESETS[2].points.slice(0, 4))).toBe('');
   });
 });

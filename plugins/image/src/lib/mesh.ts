@@ -1,6 +1,5 @@
 // Mesh gradients: a handful of colour points, blended across an image.
 // Each pixel is the average of every point's colour, weighted by 1 / distance^power, mixed in linear light.
-import { hslToRgb, rgbToHex } from '@ofp/shared';
 import { createRandom } from './random';
 import { byteToLinear, hexToBytes } from './raster';
 
@@ -107,114 +106,33 @@ export function renderMesh(points: MeshPoint[], width: number, height: number, p
   return out;
 }
 
-export interface MeshPreset {
-  id: string;
-  label: string;
-  points: MeshPoint[];
+/** `list` in a random order, as a new list. */
+function shuffled<T>(list: ReadonlyArray<T>, rand: () => number): T[] {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const swap = out[i];
+    out[i] = out[j];
+    out[j] = swap;
+  }
+  return out;
 }
 
-export const MESH_PRESETS: MeshPreset[] = [
-  {
-    id: 'dusk',
-    label: 'Dusk',
-    points: [
-      { x: 0.12, y: 0.18, color: '#C7A4D6' },
-      { x: 0.76, y: 0.26, color: '#F0BFD0' },
-      { x: 0.36, y: 0.7, color: '#E9B7C9' },
-      { x: 0.88, y: 0.8, color: '#F8D8B0' },
-    ],
-  },
-  {
-    id: 'tide',
-    label: 'Tide',
-    points: [
-      { x: 0.15, y: 0.2, color: '#0B3C5D' },
-      { x: 0.8, y: 0.15, color: '#1D7A8C' },
-      { x: 0.5, y: 0.55, color: '#5FB7B5' },
-      { x: 0.2, y: 0.85, color: '#D9F0E6' },
-      { x: 0.85, y: 0.85, color: '#F3E9C6' },
-    ],
-  },
-  {
-    id: 'ember',
-    label: 'Ember',
-    points: [
-      { x: 0.1, y: 0.15, color: '#2A0F3D' },
-      { x: 0.7, y: 0.2, color: '#8E1F4F' },
-      { x: 0.35, y: 0.6, color: '#E0533A' },
-      { x: 0.85, y: 0.7, color: '#F7A441' },
-      { x: 0.15, y: 0.9, color: '#FBE0A1' },
-    ],
-  },
-  {
-    id: 'meadow',
-    label: 'Meadow',
-    points: [
-      { x: 0.15, y: 0.15, color: '#F4F1C9' },
-      { x: 0.8, y: 0.2, color: '#B8E0A8' },
-      { x: 0.4, y: 0.55, color: '#6FBF8E' },
-      { x: 0.85, y: 0.8, color: '#2F7F73' },
-      { x: 0.1, y: 0.85, color: '#A7D8D0' },
-      { x: 0.55, y: 0.9, color: '#3E9A6D' },
-    ],
-  },
-  {
-    id: 'paper',
-    label: 'Paper',
-    points: [
-      { x: 0.2, y: 0.2, color: '#F6EFE6' },
-      { x: 0.8, y: 0.25, color: '#E8DFF0' },
-      { x: 0.3, y: 0.8, color: '#F3E2D3' },
-      { x: 0.75, y: 0.75, color: '#DDE7EE' },
-    ],
-  },
-];
-
-/** Hue offsets, in degrees from a base hue, that sit well together. One set is picked per seed. */
-export const HARMONIES: number[][] = [
-  [-40, -20, 0, 20, 40],
-  [-30, 0, 30, 180],
-  [0, 20, 160, 180],
-  [0, 30, 60, 90],
-];
-
-/** How far a point's hue may wander from its harmony hue, in degrees. */
-export const HUE_JITTER = 8;
-
-export interface MeshRecipe {
-  baseHue: number;
-  offsets: number[];
-  points: MeshPoint[];
-}
-
-/** A random gradient that repeats for the same seed: related hues, spread over a jittered grid. */
-export function randomMesh(seed: number, count = 5): MeshRecipe {
+/** A random gradient that repeats for the same seed: the colours of one palette, spread over a jittered grid. */
+export function randomMesh(seed: number, count: number, palettes: ReadonlyArray<ReadonlyArray<string>>): MeshPoint[] {
   const n = Math.min(MAX_POINTS, Math.max(MIN_POINTS, Math.round(count)));
   const rand = createRandom(seed);
-  const baseHue = rand() * 360;
-  const offsets = HARMONIES[Math.floor(rand() * HARMONIES.length) % HARMONIES.length];
+  const palette = palettes[Math.floor(rand() * palettes.length) % palettes.length];
+  const colours = shuffled(palette.filter((c, i) => palette.indexOf(c) === i), rand);
   const cols = Math.ceil(Math.sqrt(n));
   const rows = Math.ceil(n / cols);
   // Shuffle the grid cells so points do not always fill the top rows first.
-  const cells: number[] = [];
-  for (let i = 0; i < cols * rows; i++) cells.push(i);
-  for (let i = cells.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    const swap = cells[i];
-    cells[i] = cells[j];
-    cells[j] = swap;
-  }
-  const points: MeshPoint[] = [];
-  for (let i = 0; i < n; i++) {
-    const cell = cells[i];
+  const cells = shuffled(Array.from({ length: cols * rows }, (_, i) => i), rand);
+  return cells.slice(0, n).map((cell, i) => {
     const x = ((cell % cols) + 0.2 + rand() * 0.6) / cols;
     const y = (Math.floor(cell / cols) + 0.2 + rand() * 0.6) / rows;
-    const hue = (((baseHue + offsets[i % offsets.length] + (rand() * 2 - 1) * HUE_JITTER) % 360) + 360) % 360;
-    const saturation = 0.55 + rand() * 0.35;
-    const lightness = 0.52 + rand() * 0.3;
-    points.push({ x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, color: rgbToHex(hslToRgb(hue, saturation, lightness)) });
-  }
-  return { baseHue, offsets, points };
+    return { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, color: colours[i % colours.length] };
+  });
 }
 
 /** A new point in the emptiest part of the canvas, coloured like its nearest neighbour. */
@@ -276,7 +194,19 @@ export interface MeshSettings {
   target: 'fill' | 'rect';
 }
 
-export const DEFAULT_MESH: MeshSettings = { points: MESH_PRESETS[0].points, softness: 60, seed: 1, sizeMode: 'match', width: 1600, height: 1000, target: 'fill' };
+/** What a new panel starts from: bands of sandstone with one pale layer. */
+export const DEFAULT_POINTS: MeshPoint[] = [
+  { x: 0, y: 0, color: '#B14311' },
+  { x: 0.45, y: 0, color: '#CD622E' },
+  { x: 1, y: 0, color: '#F0AC7D' },
+  { x: 0.55, y: 0.5, color: '#F0AC7D' },
+  { x: 0, y: 0.65, color: '#F2F2F2' },
+  { x: 0.3, y: 1, color: '#F0AC7D' },
+  { x: 1, y: 0.6, color: '#CD622E' },
+  { x: 0.85, y: 1, color: '#832B0F' },
+];
+
+export const DEFAULT_MESH: MeshSettings = { points: DEFAULT_POINTS, softness: 78, seed: 1, sizeMode: 'match', width: 1600, height: 1000, target: 'fill' };
 
 /** Stored settings, checked and held inside the ranges the panel offers. */
 export function cleanMesh(value: unknown): MeshSettings {
@@ -293,13 +223,4 @@ export function cleanMesh(value: unknown): MeshSettings {
     height: n(v.height, 16, MAX_OUTPUT, base.height),
     target: v.target === 'rect' ? 'rect' : 'fill',
   };
-}
-
-/** The id of the preset these points came from, or 'custom' once any point was moved or recoloured. */
-export function presetOf(points: MeshPoint[]): string {
-  for (const preset of MESH_PRESETS) {
-    if (preset.points.length !== points.length) continue;
-    if (preset.points.every((p, i) => p.x === points[i].x && p.y === points[i].y && p.color.toUpperCase() === points[i].color.toUpperCase())) return preset.id;
-  }
-  return 'custom';
 }

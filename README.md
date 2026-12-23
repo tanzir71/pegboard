@@ -2,34 +2,39 @@
 
 53 open-source Figma tools in nine plugin suites, with no paywall, no trial counter and no account.
 
-Each suite is one Figma plugin for one kind of job. They cover work that popular plugins charge for: token
-export, contrast audits, copy round-trips, batch export, email HTML, charts, tracing. Everything is MIT
-licensed and built from one shared kit.
+Each suite is one Figma plugin for one kind of job. They cover work that popular plugins charge for: image
+tracing and filters, token export, contrast audits, copy round-trips, batch export, email HTML, charts.
+Everything is MIT licensed and built from one shared kit. See it at
+[tanzir71.github.io/pegboard](https://tanzir71.github.io/pegboard/).
 
 ![Pegboard: the plugins you pay for, rebuilt in the open](docs/design/cover.png)
 
 <p>
-  <img src="docs/shots/tokens-export.png" width="240" alt="Export tokens panel">
-  <img src="docs/shots/audit-contrast.png" width="240" alt="Contrast panel">
-  <img src="docs/shots/export-compress.png" width="240" alt="Compress panel">
+  <img src="docs/shots/image-home.png" width="240" alt="Pegboard Image start screen">
+  <img src="docs/shots/image-trace.png" width="240" alt="Trace panel">
+  <img src="docs/shots/image-looks.png" width="240" alt="Filters panel with every look open">
 </p>
 
 The panels follow Figma's own interface (its type, spacing and light and dark theme colours), and each one
-opens on the layers, files or colours it works on. The landing page lives in [`docs/index.html`](docs/index.html).
+opens on the layers, files or colours it works on. The landing page is [`docs/index.html`](docs/index.html).
 
 ## Suites
 
 | # | Suite | Tools | Network access |
 |---|---|---|---|
-| 01 | **Tokens** | Export tokens, Import tokens, Styles to variables, Scales, Modes, Rebind | none |
-| 02 | **Audit** | Lint, Contrast, Vision, Touch targets, Type audit, Focus order | none |
-| 03 | **Copy** | Populate, Text sheet, Find and replace, Tables, Translate, Proofread, Pseudo-localize | `api.anthropic.com` (Translate and Proofread only) |
-| 04 | **Tidy** | Rename, Select similar, Instances, Fonts, Clean, Arrange | none |
-| 05 | **Handoff** | Code, Inspect, Specs, Variants, Email, Asset list | none |
-| 06 | **Export** | Compress, Batch export, PDF, Slides, Favicons, Compare | none |
-| 07 | **Assets** | Icons, Avatars, Mockups, Placeholders, Flags and logos | `api.iconify.design`, `picsum.photos` and its image host `fastly.picsum.photos` |
-| 08 | **Draw** | Charts, Flows, Isometric, Blobs and waves, Patterns, QR codes | none |
-| 09 | **Image** | Trace, Filters, Noise, Mesh gradients, Shadows | none |
+| 01 | **Image** | Trace, Filters, Noise, Mesh gradients, Shadows | none |
+| 02 | **Tokens** | Export tokens, Import tokens, Styles to variables, Scales, Modes, Rebind | none |
+| 03 | **Audit** | Lint, Contrast, Vision, Touch targets, Type audit, Focus order | none |
+| 04 | **Copy** | Populate, Text sheet, Find and replace, Tables, Translate, Proofread, Pseudo-localize | `api.anthropic.com` (Translate and Proofread only) |
+| 05 | **Tidy** | Rename, Select similar, Instances, Fonts, Clean, Arrange | none |
+| 06 | **Handoff** | Code, Inspect, Specs, Variants, Email, Asset list | none |
+| 07 | **Export** | Compress, Batch export, PDF, Slides, Favicons, Compare | none |
+| 08 | **Assets** | Icons, Avatars, Mockups, Placeholders, Flags and logos | `api.iconify.design`, `picsum.photos` and its image host `fastly.picsum.photos` |
+| 09 | **Draw** | Charts, Flows, Isometric, Blobs and waves, Patterns, QR codes | none |
+
+Image holds 274 presets: 22 trace styles, 96 filter looks, 46 noise textures, 40 mesh gradients and 70 shadows.
+Each one is drawn on the layer you have selected, and its settings stay open to change. They live in
+[`plugins/image/src/presets`](plugins/image/src/presets), one line each, so adding your own takes a minute.
 
 Figma blocks any request to a host that a plugin's manifest does not list, so the last column is enforced by
 the editor, not by a promise.
@@ -48,10 +53,10 @@ pnpm build
 Then, in the Figma desktop app:
 
 1. Open **Plugins**, then **Development**, then **Import plugin from manifest**.
-2. Pick `plugins/<suite>/manifest.json`, for example `plugins/tokens/manifest.json`.
+2. Pick `plugins/<suite>/manifest.json`, for example `plugins/image/manifest.json`.
 3. Run the suite from **Plugins**, then **Development**. Each tool also has its own menu entry.
 
-Repeat step 2 for every suite you want. `pnpm build tokens audit` builds only the suites you name.
+Repeat step 2 for every suite you want. `pnpm build image tokens` builds only the suites you name.
 
 ## Develop
 
@@ -64,7 +69,7 @@ Repeat step 2 for every suite you want. `pnpm build tokens audit` builds only th
 | `pnpm preview` | Serves the repo so a built panel opens in a normal browser, outside Figma |
 | `pnpm shots` | Re-captures the screenshots in `docs/shots` from the built panels (needs Chrome or Edge) |
 
-With `pnpm preview` running, open `http://localhost:4173/preview/?plugin=tokens&tool=export`. The page stands in
+With `pnpm preview` running, open `http://localhost:4173/preview/?plugin=image&tool=filters`. The page stands in
 for the Figma sandbox and answers the panel's calls from `plugins/<suite>/preview.json`. Add `&theme=dark` for
 the dark theme.
 
@@ -116,9 +121,11 @@ Pegboard is new and has not been published to Figma Community.
 <!-- status:start -->
 What has been checked, as of 23 December 2026:
 
-- Type checks, 1,671 unit tests and all nine builds pass.
+- Type checks, 1,730 unit tests and all nine builds pass.
 - 129 of the 132 actions that read or change a file were run against a real Figma design file. That found four
   bugs, all fixed. Three small fixes to Draw came after that run and have unit tests.
+- The Image presets, previews and several settings were added after that run. They were checked with unit tests and in
+  a browser, and the effects of all 70 shadow presets were applied to layers in a Figma file.
 - Every panel was opened in a browser with sample data, in the light and dark themes.
 
 What has not been checked yet:
@@ -157,6 +164,19 @@ and does not match each of them feature for feature.
 Icons and logos fetched by the Assets suite come from the [Iconify](https://iconify.design) API and keep the
 licence of their own set, which the panel shows. Placeholder photos come from
 [Lorem Picsum](https://picsum.photos).
+
+Many colours in the mesh gradients come from published palettes:
+[A Dictionary of Color Combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) after Sanzo Wada
+(MIT, © 2020 Matt DesLauriers), [NatParksPalettes](https://github.com/kevinsblake/NatParksPalettes)
+(MIT, © 2022 Kevin S. Blake), [cmocean](https://github.com/matplotlib/cmocean) (MIT, © 2015 Kristen M. Thyng) and
+[Scientific colour maps](https://www.fabiocrameri.ch/colourmaps/) by Fabio Crameri (MIT). A few follow Werner's
+Nomenclature of Colours (1814) and the [traditional colours of Japan](https://en.wikipedia.org/wiki/Traditional_colors_of_Japan).
+Many shadows are fitted to the published steps of open design systems, such as Tailwind CSS, Material Design and Primer.
+
+The sample photo, in the Image suite and in the pictures of the panels, is
+[Summer Palace](https://www.flickr.com/photos/danielbuechele/6061409035/) by danielbuechele on Flickr, used under
+[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). It was cropped and resized, and the pictures show it
+traced, filtered and textured. "Halden Tours" in the sample data is made up.
 
 ## Licence
 

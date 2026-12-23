@@ -10,7 +10,7 @@ function flat(size: number, value: number, alpha = 255): Uint8ClampedArray {
 
 function halftone(data: Uint8ClampedArray, size: number, options: Partial<HalftoneOptions> = {}): Uint8ClampedArray {
   const out = data.slice();
-  runPass(createHalftonePass(out, size, size, { cell: 8, angle: 0, ink: [0, 0, 0], paper: [255, 255, 255], ...options }));
+  runPass(createHalftonePass(out, size, size, { cell: 8, angle: 0, shape: 'dot', inks: 'one', ink: [0, 0, 0], paper: [255, 255, 255], ...options }));
   return out;
 }
 

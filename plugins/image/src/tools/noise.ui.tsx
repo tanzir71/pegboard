@@ -1,19 +1,29 @@
 // Noise, UI side: the tile on one side of a split stage and the tile laid over a sample on the other.
 // The kind is picked from small live previews; the tile is added to the selection or downloaded.
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Body, Button, Footer, IconButton, Segmented, Select, Slider, TilePicker, Toggle, saveFile, useSelection, useStored, useToast, type Option, type TileOption } from '@ofp/kit';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Body, Button, Footer, IconButton, Notice, Segmented, Select, Slider, Toggle, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
-import { Mini } from '../components/Mini';
+import { Colour } from '../components/Colour';
+import { PresetPicker, Thumb } from '../components/PresetPicker';
 import { SplitStage, StageAction } from '../components/SplitStage';
-import { errorText, paint, pngBytes } from '../components/canvas';
-import { MESH_PRESETS, renderMesh, softnessToPower } from '../lib/mesh';
-import { DEFAULT_NOISE, cleanNoise, renderNoise, tileOptions, type NoiseBlend, type NoiseKind, type NoiseSettings } from '../lib/noise';
+import { cover, errorText, paint, pixelsAt, pngBytes, toBlend } from '../components/canvas';
+import { useShown } from '../components/sample';
+import { DEFAULT_NOISE, cleanNoise, isCloudy, renderNoise, tileOptions, type NoiseBlend, type NoiseDirection, type NoiseKind, type NoiseSettings } from '../lib/noise';
+import { luma } from '../lib/raster';
+import { NOISE_PRESETS, noisePresetOf } from '../presets/noise';
 
-const KINDS: Array<{ value: NoiseKind; label: string }> = [
-  { value: 'uniform', label: 'Uniform' },
-  { value: 'gaussian', label: 'Gaussian' },
+const KINDS: ReadonlyArray<Option<NoiseKind>> = [
+  { value: 'gaussian', label: 'Film grain' },
+  { value: 'uniform', label: 'Even grain' },
   { value: 'clouds', label: 'Clouds' },
+  { value: 'ridges', label: 'Ridges' },
+  { value: 'lines', label: 'Lines' },
+];
+const DIRECTIONS: ReadonlyArray<Option<NoiseDirection>> = [
+  { value: 'x', label: 'Across' },
+  { value: 'y', label: 'Down' },
+  { value: 'both', label: 'Woven' },
 ];
 const SIZES: ReadonlyArray<Option<'128' | '256' | '512'>> = [
   { value: '128', label: '128 px' },
@@ -32,9 +42,6 @@ const MODES: ReadonlyArray<Option<'layer' | 'fill'>> = [
   { value: 'fill', label: 'Extra fill' },
 ];
 
-/** The soft gradient the tile is shown over: one of the mesh presets, so the sample has light and mid tones. */
-const sample = () => ({ data: renderMesh(MESH_PRESETS[0].points, 84, 51, softnessToPower(60)), width: 84, height: 51 });
-
 export function Noise() {
   const toast = useToast();
   const selection = useSelection();
@@ -42,6 +49,24 @@ export function Noise() {
   const settings = useMemo(() => cleanNoise(stored), [stored]);
   const [tileUrl, setTileUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const shown = useShown();
+  const picture = shown ? shown.canvas : null;
+  const sampleRef = useRef<HTMLCanvasElement>(null);
+
+  // The layer the grain will go on, or the sample photo, filling the stage.
+  useEffect(() => {
+    if (picture && sampleRef.current) cover(sampleRef.current, picture);
+  }, [picture]);
+
+  // Overlay and soft light change nothing on pure white or black. Say so before someone wonders where the grain went.
+  const extreme = useMemo(() => {
+    if (!shown || !shown.name) return '';
+    const { data } = pixelsAt(shown.canvas, 16);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += luma(data[i], data[i + 1], data[i + 2]);
+    const mean = (sum * 4) / data.length;
+    return mean > 240 ? 'white' : mean < 14 ? 'black' : '';
+  }, [picture, shown ? shown.name : '']);
 
   // Only the tile's own settings redraw it; opacity and how it is applied do not.
   const options = tileOptions(settings);
@@ -80,15 +105,9 @@ export function Noise() {
     setBusy(false);
   };
 
-  // Each kind drawn small with the current grain, so the choice is made by eye.
-  const miniKey = JSON.stringify([settings.colour, settings.intensity, settings.scale, settings.contrast, settings.octaves, settings.seed]);
-  const kinds: Array<TileOption<NoiseKind>> = KINDS.map((kind) => ({
-    value: kind.value,
-    label: kind.label,
-    preview: <Mini tile width={88} height={30} watch={`${kind.value}${miniKey}`} draw={() => ({ data: renderNoise({ ...options, kind: kind.value, size: 128, base: 'mid', intensity: Math.max(60, options.intensity) }), width: 128, height: 128 })} />,
-  }));
-
-  const clouds = settings.kind === 'clouds';
+  const clouds = isCloudy(settings.kind);
+  const lines = settings.kind === 'lines';
+  const inked = settings.blend === 'MULTIPLY' || settings.blend === 'SCREEN';
   const shownSize = settings.size / settings.density;
   const tile = { backgroundImage: tileUrl ? `url(${tileUrl})` : 'none', backgroundSize: `${shownSize}px ${shownSize}px` };
 
@@ -100,29 +119,64 @@ export function Noise() {
           before={<div class="image-noise-tile" style={tile} />}
           after={
             <>
-              <Mini class="image-noise-sample" watch="sample" draw={sample} />
+              <canvas ref={sampleRef} class="image-noise-sample" width={672} height={352} />
               <div class="image-noise-tile" style={{ ...tile, mixBlendMode: BLEND_CSS[settings.blend], opacity: settings.opacity / 100 }} />
             </>
           }
           beforeTag="Tile"
-          afterTag="On a layer"
+          afterTag={shown && shown.name ? 'On your layer' : 'On a photo'}
         >
           <StageAction>
             <IconButton icon="dice" label={`New seed (now ${settings.seed})`} onClick={() => change({ seed: Math.floor(Math.random() * 100000) })} />
           </StageAction>
         </SplitStage>
 
-        <TilePicker value={settings.kind} options={kinds} columns={3} onChange={(kind) => change({ kind })} />
+        <PresetPicker
+          noun="textures"
+          presets={NOISE_PRESETS}
+          value={noisePresetOf(settings)}
+          onPick={(preset) => change(preset.settings)}
+          picture={(preset) => (
+            <Thumb
+              watch={`${preset.id} ${shown ? shown.name : ''} ${picture ? picture.width : 0}`}
+              draw={(canvas) => {
+                if (!picture) return;
+                canvas.width = 152;
+                canvas.height = 112;
+                const ctx = preset.ground ? canvas.getContext('2d') : cover(canvas, picture);
+                if (ctx && preset.ground) {
+                  ctx.fillStyle = preset.ground;
+                  ctx.fillRect(0, 0, 152, 112);
+                }
+                // Grain is shown up close. Clouds need their whole tile, or only a corner of one would show.
+                const soft = isCloudy(preset.settings.kind);
+                const look = { ...DEFAULT_NOISE, ...preset.settings, size: soft ? 256 : 128, scale: soft ? preset.settings.scale / 2 : preset.settings.scale };
+                const small = document.createElement('canvas');
+                paint(small, renderNoise(tileOptions(look)), look.size, look.size);
+                if (ctx) toBlend(ctx, small, look.blend, look.opacity / 100, soft ? 1 : 2);
+              }}
+            />
+          )}
+        />
+        {extreme && !inked && (
+          <Notice>{`${shown ? shown.name : 'This layer'} is almost ${extreme}, where ${settings.blend === 'OVERLAY' ? 'overlay' : 'soft light'} hardly shows. Use ${extreme === 'white' ? 'Multiply, or the On white texture' : 'Screen, or the On black texture'}.`}</Notice>
+        )}
+        <Select label="Pattern" value={settings.kind} options={KINDS} onChange={(kind) => change({ kind })} />
+        <Select label="Blend" value={settings.blend} options={BLENDS} onChange={(blend) => change({ blend })} />
 
         <div class="image-group">
           <Slider label="Amount" value={settings.intensity} min={0} max={100} suffix="%" onInput={(intensity) => change({ intensity })} />
-          <Slider label={clouds ? 'Cloud size' : 'Grain size'} value={settings.scale} min={1} max={16} onInput={(scale) => change({ scale })} />
-          {clouds && <Slider label="Octaves" value={settings.octaves} min={1} max={6} onInput={(octaves) => change({ octaves })} />}
+          <Slider label={clouds ? 'Cloud size' : lines ? 'Line gap' : 'Grain size'} value={settings.scale} min={1} max={16} onInput={(scale) => change({ scale })} />
+          {clouds && <Slider label="Fine detail" value={settings.octaves} min={1} max={6} onInput={(octaves) => change({ octaves })} />}
+          {inked && !lines && <Slider label="Coverage" value={settings.coverage} min={1} max={100} suffix="%" onInput={(coverage) => change({ coverage })} />}
+          {!lines && <Slider label="Stretch" value={settings.stretch} min={1} max={64} suffix="×" onInput={(stretch) => change({ stretch })} />}
+          {clouds && <Slider label="Warp" value={settings.warp} min={0} max={100} suffix="%" onInput={(warp) => change({ warp })} />}
+          {!lines && <Slider label="Colour" value={settings.colour} min={0} max={100} suffix="%" onInput={(colour) => change({ colour })} />}
           <Slider label="Contrast" value={settings.contrast} min={-100} max={100} onInput={(contrast) => change({ contrast })} />
           <Slider label="Opacity" value={settings.opacity} min={0} max={100} suffix="%" onInput={(opacity) => change({ opacity })} />
-          <Toggle label="Colour grain" checked={settings.colour} onChange={(colour) => change({ colour })} />
         </div>
-        <Select label="Blend" value={settings.blend} options={BLENDS} onChange={(blend) => change({ blend })} />
+        {(settings.stretch > 1 || lines) && <Segmented label="Direction" value={settings.direction} options={clouds || lines ? DIRECTIONS.slice(0, 2) : DIRECTIONS} onChange={(direction) => change({ direction })} />}
+        {inked && settings.colour === 0 && <Colour label="Tint" value={settings.tint || (settings.blend === 'SCREEN' ? '#FFFFFF' : '#000000')} onInput={(tint) => change({ tint })} />}
         <Segmented label="Tile" value={String(settings.size) as '128' | '256' | '512'} options={SIZES} onChange={(size) => change({ size: Number(size) })} />
         <Segmented label="Apply as" value={settings.mode} options={MODES} onChange={(mode) => change({ mode })} />
         <Toggle label="Half-size tile, for sharp grain in 2x exports" checked={settings.density === 2} onChange={(half) => change({ density: half ? 2 : 1 })} />

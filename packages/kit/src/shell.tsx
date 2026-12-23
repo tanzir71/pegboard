@@ -23,6 +23,8 @@ export interface SuiteDef {
   tools: ToolDef[];
   /** Shown above the tool list: a short readout of the file, such as counts. Keep it to one card. */
   home?: ComponentType;
+  /** Replaces the list and its search: a start screen the suite draws itself, for a few tools told apart by picture. */
+  gallery?: ComponentType<{ tools: ToolDef[]; onOpen: (id: string) => void }>;
 }
 
 interface ToastItem {
@@ -165,6 +167,8 @@ function Suite(props: { def: SuiteDef }) {
             </div>
             <tool.view />
           </>
+        ) : def.gallery ? (
+          <def.gallery tools={def.tools} onOpen={setToolId} />
         ) : (
           <Home def={def} onOpen={setToolId} />
         )}

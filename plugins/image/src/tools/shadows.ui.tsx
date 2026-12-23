@@ -1,25 +1,22 @@
 // Shadows, UI side: a sample card casting the shadow, presets as small cards, then the sliders.
 // The stack is applied to the selection, saved as a style, or copied as CSS.
-import { useMemo, useState } from 'preact/hooks';
-import { Body, Button, CodeBlock, Field, Footer, IconButton, SectionHeader, Segmented, Slider, Stage, TilePicker, Toggle, copyText, useSelection, useStored, useToast, type Option, type TileOption } from '@ofp/kit';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Body, Button, CodeBlock, Field, Footer, IconButton, SectionHeader, Segmented, Select, Slider, Stage, Toggle, copyText, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { Colour } from '../components/Colour';
-import { errorText } from '../components/canvas';
-import { SHADOW_PRESETS, buildShadows, cleanSettings, cssShadows, matchShadowPreset, previewScale, toCss, toEffects, type Easing, type ShadowPreset, type ShadowSettings } from '../lib/shadows';
+import { PresetPicker } from '../components/PresetPicker';
+import { cover, errorText } from '../components/canvas';
+import { useShown } from '../components/sample';
+import { DEFAULT_SHADOW, buildShadows, cleanSettings, cssShadows, previewScale, tileScale, toCss, toEffects, type Easing, type ShadowSettings } from '../lib/shadows';
+import { SHADOW_PRESETS, groundFor, shadowPresetOf } from '../presets/shadows';
 
-const PRESETS: Array<{ value: ShadowPreset; label: string }> = [
-  { value: 'soft', label: 'Soft' },
-  { value: 'crisp', label: 'Crisp' },
-  { value: 'floating', label: 'Floating' },
-  { value: 'long', label: 'Long' },
-  { value: 'inner', label: 'Inner' },
-];
 const EASINGS: ReadonlyArray<Option<Easing>> = [
   { value: 'linear', label: 'Linear' },
   { value: 'in', label: 'Ease in' },
   { value: 'out', label: 'Ease out' },
-  { value: 'inout', label: 'In-out' },
+  { value: 'inout', label: 'Ease in and out' },
+  { value: 'even', label: 'Even, for solid blocks' },
 ];
 const MODES: ReadonlyArray<Option<'replace' | 'add'>> = [
   { value: 'replace', label: 'Replace shadows' },
@@ -27,8 +24,6 @@ const MODES: ReadonlyArray<Option<'replace' | 'add'>> = [
 ];
 /** Space around the sample card, in px. Bigger shadows are shown smaller so they fit. */
 const PREVIEW_ROOM = 46;
-/** How much smaller the shadow is drawn on a preset tile. */
-const TILE_SCALE = 0.3;
 
 interface Stored {
   settings: ShadowSettings;
@@ -36,7 +31,7 @@ interface Stored {
   saveStyle: boolean;
   styleName: string;
 }
-const DEFAULTS: Stored = { settings: SHADOW_PRESETS.soft, mode: 'replace', saveStyle: false, styleName: 'Shadow / Soft' };
+const DEFAULTS: Stored = { settings: DEFAULT_SHADOW, mode: 'replace', saveStyle: false, styleName: 'Shadow / Soft' };
 
 export function Shadows() {
   const toast = useToast();
@@ -52,21 +47,18 @@ export function Shadows() {
   const layers = useMemo(() => buildShadows(settings), [settings]);
   const css = toCss(layers, settings.color);
   const scale = previewScale(settings, PREVIEW_ROOM);
+  const ground = groundFor(settings);
+  // The selected layer casts the shadow itself. An inner shadow falls on the card, so there the card stays plain.
+  const shown = useShown();
+  const cardRef = useRef<HTMLCanvasElement>(null);
+  const pictured = shown !== null && shown.name !== '' && !settings.inner && !ground.card;
+  useEffect(() => {
+    if (pictured && shown && cardRef.current) cover(cardRef.current, shown.canvas);
+  }, [pictured, shown]);
   const styleName = state.styleName.trim();
   const wantsStyle = state.saveStyle && styleName !== '';
 
   const change = (patch: Partial<ShadowSettings>) => setStored({ ...state, settings: { ...settings, ...patch } });
-
-  // Each preset as a small card casting its own shadow, in the colour being used.
-  const tiles: Array<TileOption<ShadowPreset | 'custom'>> = PRESETS.map((preset) => ({
-    value: preset.value,
-    label: preset.label,
-    preview: (
-      <span class="image-shadow-ground">
-        <span class="image-shadow-mini" style={{ boxShadow: cssShadows(buildShadows(SHADOW_PRESETS[preset.value]), settings.color, TILE_SCALE).join(', ') }} />
-      </span>
-    ),
-  }));
 
   const apply = async () => {
     setBusy(true);
@@ -97,11 +89,23 @@ export function Shadows() {
     <>
       <Body>
         {/* The one place this plugin draws a shadow: it is the thing being designed. */}
-        <Stage height={176} tag={scale < 1 ? `Shown at ${Math.round(scale * 100)}%` : undefined}>
-          <div class="image-shadow-card" style={{ boxShadow: cssShadows(layers, settings.color, scale).join(', ') }} />
+        <Stage height={176} background={ground.ground} tag={scale < 1 ? `Shown at ${Math.round(scale * 100)}%` : undefined}>
+          <div class="image-shadow-card" style={{ boxShadow: cssShadows(layers, settings.color, scale).join(', '), background: ground.card }}>
+            {pictured && <canvas ref={cardRef} width={248} height={156} />}
+          </div>
         </Stage>
 
-        <TilePicker value={matchShadowPreset(settings)} options={tiles} columns={5} onChange={(value) => value !== 'custom' && setStored({ ...state, settings: { ...SHADOW_PRESETS[value], color: settings.color } })} />
+        <PresetPicker
+          noun="shadows"
+          presets={SHADOW_PRESETS}
+          value={shadowPresetOf(settings)}
+          onPick={(preset) => setStored({ ...state, settings: preset.settings })}
+          picture={(preset) => (
+            <span class="image-shadow-ground" style={{ background: preset.ground }}>
+              <span class="image-shadow-mini" style={{ boxShadow: cssShadows(buildShadows(preset.settings), preset.settings.color, tileScale(preset.settings)).join(', '), background: preset.card, borderColor: preset.ground && 'transparent' }} />
+            </span>
+          )}
+        />
 
         <div class="image-group">
           <Slider label="Layers" value={settings.layers} min={1} max={8} onInput={(n) => change({ layers: n })} />
@@ -110,9 +114,11 @@ export function Shadows() {
           <Slider label="Spread" value={settings.spread} min={-50} max={50} suffix=" px" onInput={(spread) => change({ spread })} />
           <Slider label="Opacity" value={settings.opacity} min={0} max={100} suffix="%" onInput={(opacity) => change({ opacity })} />
           <Slider label="Light angle" value={settings.angle} min={0} max={359} suffix="°" onInput={(angle) => change({ angle })} />
+          <Slider label="Outline" value={settings.edge} min={0} max={100} suffix="%" onInput={(edge) => change({ edge })} />
+          <Slider label="White side" value={settings.highlight} min={0} max={100} suffix="%" onInput={(highlight) => change({ highlight })} />
         </div>
         <Colour label="Colour" value={settings.color} onInput={(color) => change({ color })} />
-        <Segmented label="Falloff" value={settings.easing} options={EASINGS} onChange={(easing) => change({ easing })} />
+        <Select label="Falloff" value={settings.easing} options={EASINGS} onChange={(easing) => change({ easing })} />
         <Toggle label="Inner shadow" checked={settings.inner} onChange={(inner) => change({ inner })} />
 
         <div class="k-divider" />

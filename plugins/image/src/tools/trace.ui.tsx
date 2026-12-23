@@ -1,31 +1,26 @@
 // Trace, UI side: the original and the traced vectors side by side in a split stage. A small, fast trace follows
 // the sliders; the full trace runs when the vectors are inserted or saved.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Badge, Body, Button, Chips, Empty, Footer, Notice, Progress, Slider, Toggle, safeName, saveFile, useStored, useToast, type ChipOption } from '@ofp/kit';
+import { Badge, Body, Button, Chip, Empty, Footer, Notice, Progress, Segmented, Slider, Toggle, safeName, saveFile, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
+import { PresetPicker, Thumb } from '../components/PresetPicker';
 import { SplitStage } from '../components/SplitStage';
-import { breathe, errorText, pixelsAt } from '../components/canvas';
+import { breathe, drawSvg, errorText, pixelsAt } from '../components/canvas';
 import { useObjectUrl, useSource } from '../components/hooks';
-import { PATH_WARNING, TRACE_MAX_SIDE, TRACE_PRESETS, cleanTraceSettings, createTraceJob, type TraceResult, type TraceSettings } from '../lib/trace';
-
-/** The three presets of the tracer, and two more starting points built from the same settings. */
-const LOOKS: Array<{ id: string; label: string; settings: TraceSettings }> = [
-  { id: 'logo', label: 'Logo', settings: TRACE_PRESETS.logo },
-  { id: 'sketch', label: 'Sketch', settings: { colours: 3, detail: 92, smoothing: 12, blur: 1, closeGaps: false, dropBackground: true } },
-  { id: 'poster', label: 'Poster', settings: TRACE_PRESETS.poster },
-  { id: 'photo', label: 'Photo', settings: { colours: 16, detail: 88, smoothing: 20, blur: 1, closeGaps: true, dropBackground: false } },
-  { id: 'detailed', label: 'Detailed', settings: TRACE_PRESETS.detailed },
-];
-const LOOK_CHIPS: ReadonlyArray<ChipOption<string>> = LOOKS.map((look) => ({ value: look.id, label: look.label }));
-const KEYS: Array<keyof TraceSettings> = ['colours', 'detail', 'smoothing', 'blur', 'closeGaps', 'dropBackground'];
-const lookOf = (settings: TraceSettings): string => {
-  for (const look of LOOKS) if (KEYS.every((key) => look.settings[key] === settings[key])) return look.id;
-  return '';
-};
+import { DEFAULT_TRACE, PATH_WARNING, PIXEL_MAX_SIDE, TRACE_MAX_SIDE, TRACE_MIN_SIDE, cleanTraceSettings, createTraceJob, monoThreshold, type Tone, type TraceResult, type TraceSettings } from '../lib/trace';
+import { TRACE_PRESETS, tracePresetOf } from '../presets/trace';
 
 /** Long side of the small trace that follows the sliders. */
 const PREVIEW_SIDE = 240;
+/** Long side of the traces on the preset tiles. */
+const THUMB_SIDE = 96;
+
+const TONES: ReadonlyArray<Option<Tone>> = [
+  { value: 'colour', label: 'Colour' },
+  { value: 'grey', label: 'Grey' },
+  { value: 'mono', label: 'Black and white' },
+];
 
 const count = (n: number) => n.toLocaleString('en-US');
 
@@ -33,7 +28,7 @@ export function Trace() {
   const toast = useToast();
   const state = useSource('trace.read');
   const source = state.status === 'ready' ? state.source : null;
-  const [stored, setStored] = useStored<TraceSettings>('trace.settings', TRACE_PRESETS.poster);
+  const [stored, setStored] = useStored<TraceSettings>('trace.settings', DEFAULT_TRACE);
   const settings = useMemo(() => cleanTraceSettings(stored), [stored]);
   const [quick, setQuick] = useState<TraceResult | null>(null);
   const [full, setFull] = useState<TraceResult | null>(null);
@@ -45,9 +40,15 @@ export function Trace() {
   // The image at the size it is traced at, and a small copy for the live preview.
   const rasters = useMemo(() => {
     if (!source) return null;
-    const traced = pixelsAt(source.canvas, TRACE_MAX_SIDE);
-    const small = pixelsAt(source.canvas, PREVIEW_SIDE);
+    // Pixel art is traced as it is: enlarging it would blur the squares, and there are few enough to preview in full.
+    const traced = settings.pixel ? pixelsAt(source.canvas, PIXEL_MAX_SIDE) : pixelsAt(source.canvas, TRACE_MAX_SIDE, TRACE_MIN_SIDE);
+    const small = settings.pixel ? traced : pixelsAt(source.canvas, PREVIEW_SIDE);
     return { traced, small, scale: small.width / traced.width, shrunk: traced.width < source.canvas.width || traced.height < source.canvas.height };
+  }, [source, settings.pixel]);
+  const thumbs = useMemo(() => {
+    if (!source) return null;
+    const plain = pixelsAt(source.canvas, THUMB_SIDE);
+    return { plain, pixel: pixelsAt(source.canvas, 40), scale: plain.width / pixelsAt(source.canvas, TRACE_MAX_SIDE, TRACE_MIN_SIDE).width };
   }, [source]);
 
   useEffect(() => {
@@ -74,6 +75,9 @@ export function Trace() {
     }, 120);
     return () => clearTimeout(timer);
   }, [rasters, settings]);
+
+  // Where Auto splits this picture, for the slider to show.
+  const found = useMemo(() => (rasters && settings.auto ? monoThreshold(rasters.small, settings) : settings.threshold), [rasters, settings.auto, settings.evenPaper, settings.threshold]);
 
   const shown = full || quick;
   const vectorUrl = useObjectUrl(shown ? shown.svg : null, 'image/svg+xml');
@@ -130,7 +134,7 @@ export function Trace() {
     setBusy(false);
   };
 
-  if (!source || !rasters) {
+  if (!source || !rasters || !thumbs) {
     return (
       <>
         <Body>
@@ -152,6 +156,7 @@ export function Trace() {
   }
 
   const tracing = progress !== null;
+  const mono = settings.tone === 'mono';
   const heavy = full !== null && full.paths > PATH_WARNING;
 
   return (
@@ -180,14 +185,54 @@ export function Trace() {
           <Notice>{`Traced at ${count(rasters.traced.width)} × ${count(rasters.traced.height)} px, down from ${count(source.canvas.width)} × ${count(source.canvas.height)}, to keep the vectors workable.`}</Notice>
         )}
 
-        <Chips value={lookOf(settings)} options={LOOK_CHIPS} onChange={(id) => LOOKS.forEach((look) => look.id === id && setStored(look.settings))} />
+        <PresetPicker
+          noun="styles"
+          presets={TRACE_PRESETS}
+          value={tracePresetOf(settings)}
+          onPick={(preset) => setStored(preset.settings)}
+          picture={(preset) => (
+            <Thumb
+              watch={`${preset.id} ${source.nodeId} ${thumbs.plain.width}`}
+              draw={async (canvas) => {
+                const thumb = preset.settings.pixel ? thumbs.pixel : thumbs.plain;
+                const sharp = preset.settings.pixel ? 5 : 2;
+                canvas.width = thumb.width * sharp;
+                canvas.height = thumb.height * sharp;
+                // Paper under the vectors, or black ink would vanish in the dark theme.
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  ctx.fillStyle = '#F5F5F5';
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+                const job = createTraceJob(thumb, preset.settings, preset.settings.pixel ? 1 : thumbs.scale);
+                while (job.step()) await breathe();
+                await drawSvg(canvas, job.result().svg);
+              }}
+            />
+          )}
+        />
+        <Segmented value={settings.tone} options={TONES} onChange={(tone) => change({ tone })} />
         <div class="image-group">
-          <Slider label="Colours" value={settings.colours} min={2} max={32} onInput={(colours) => change({ colours })} />
+          {mono ? (
+            <div class="k-line">
+              <div class="k-grow">
+                <Slider label="Threshold" value={settings.auto ? found : settings.threshold} min={1} max={255} onInput={(threshold) => change({ threshold, auto: false })} />
+              </div>
+              <Chip selected={settings.auto} title="Find the best split between dark and light in each picture" onClick={() => change(settings.auto ? { auto: false, threshold: found } : { auto: true })}>
+                Auto
+              </Chip>
+            </div>
+          ) : (
+            <Slider label={settings.tone === 'grey' ? 'Shades' : 'Colours'} value={settings.colours} min={2} max={32} onInput={(colours) => change({ colours })} />
+          )}
           <Slider label="Detail" value={settings.detail} min={0} max={100} onInput={(detail) => change({ detail })} />
-          <Slider label="Smoothing" value={settings.smoothing} min={0} max={100} onInput={(smoothing) => change({ smoothing })} />
+          {!settings.pixel && <Slider label="Smoothing" value={settings.smoothing} min={0} max={100} onInput={(smoothing) => change({ smoothing })} />}
           <Slider label="Blur first" value={settings.blur} min={0} max={5} suffix=" px" onInput={(blur) => change({ blur })} />
-          <Toggle label="Close hairline gaps between shapes" checked={settings.closeGaps} onChange={(closeGaps) => change({ closeGaps })} />
+          {mono && <Toggle label="Lift shadows off the paper" checked={settings.evenPaper} onChange={(evenPaper) => change({ evenPaper })} />}
           <Toggle label="Leave out the background colour" checked={settings.dropBackground} onChange={(dropBackground) => change({ dropBackground })} />
+          <Toggle label="Outlines only, no fill" checked={settings.outline} onChange={(outline) => change({ outline })} />
+          <Toggle label="Keep square pixels" checked={settings.pixel} onChange={(pixel) => change({ pixel })} />
+          {!settings.outline && <Toggle label="Close hairline gaps between shapes" checked={settings.closeGaps} onChange={(closeGaps) => change({ closeGaps })} />}
         </div>
       </Body>
       <Footer meta={`${source.name} · ${count(rasters.traced.width)} × ${count(rasters.traced.height)}`}>

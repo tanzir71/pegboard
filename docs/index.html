@@ -4,10 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pegboard: 53 open-source Figma tools in nine suites</title>
-<meta name="description" content="Nine open-source Figma plugins with 53 tools for tokens, audits, copy, clean-up, handoff, export, assets, drawing and images. MIT licensed, with no paywall and no account.">
+<meta name="description" content="Nine open-source Figma plugins with 53 tools for images, tokens, audits, copy, clean-up, handoff, export, assets and drawing. MIT licensed, with no paywall and no account.">
 <meta property="og:title" content="Pegboard: 53 open-source Figma tools in nine suites">
-<meta property="og:description" content="Tokens, audits, copy, clean-up, handoff, export, assets, drawing and images. MIT licensed, with no paywall and no account.">
+<meta property="og:description" content="Images, tokens, audits, copy, clean-up, handoff, export, assets and drawing. MIT licensed, with no paywall and no account.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tanzir71.github.io/pegboard/">
+<meta property="og:image" content="https://tanzir71.github.io/pegboard/assets/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="53 Figma tools, no paywall. Beside it, the start screen of Pegboard Image: a photo traced into vectors, then the same photo with four filter looks.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tanzir71.github.io/pegboard/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312181F' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23F1F3F5' d='M8 8h5v5H8zM19 8h5v5h-5zM8 19h5v5H8z'/%3E%3Cpath fill='%23EBCE87' d='M19 19h5v5h-5z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/brand.css">
@@ -30,14 +37,14 @@
   .topbar nav a { color: var(--text-muted); text-decoration: none; }
   .topbar nav a:hover { color: var(--text-primary); }
   .tz-wordmark { text-decoration: none; }
-  @media (max-width: 560px) { .topbar nav a:nth-child(-n+3) { display: none; } }
+  @media (max-width: 560px) { .topbar nav a:nth-child(-n+4) { display: none; } }
   @media (max-width: 560px) { .site-footer .tz-footer__row { flex-direction: column; align-items: flex-start; gap: 16px; } }
 
   .hero { position: relative; padding: clamp(40px, 7vw, 96px) 0 clamp(48px, 8vw, 104px); display: grid; gap: 40px; align-items: center; }
   @media (min-width: 1000px) { .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; } }
   .hero__text { display: grid; gap: 28px; justify-items: start; }
-  .hero__stage { margin: 0; padding: clamp(20px, 4vw, 44px); }
-  .hero__stage img { display: block; width: 100%; max-width: 360px; height: auto; }
+  .hero__stage { margin: 0; justify-self: end; width: 100%; max-width: 420px; }
+  .hero__stage img { display: block; box-sizing: border-box; width: 100%; height: auto; border: 1px solid var(--diagram-edge); }
   .hero .tz-field { --clear-top: 0px; --clear-bottom: 0px; --ramp: 120px; --field-scale: .8; --lead-x: 100%; --lead-y: 50%; --lead-rx: 85%; --lead-ry: 62%; --ans-x: 0%; --ans-y: 96%; --ans-rx: 36%; --ans-ry: 34%; inset: 0 calc(50% - 50vw); }
   .hero > *:not(.tz-field) { position: relative; z-index: 1; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -83,7 +90,7 @@
   <div class="wrap">
     <header class="topbar">
       <a class="tz-wordmark" href="#top">Pegboard</a>
-      <nav class="meta"><a href="#screens">Panels</a><a href="#suites">Suites</a><a href="#network">Network</a><a href="#install">Install</a><a href="https://github.com/tanzir71/pegboard">GitHub</a></nav>
+      <nav class="meta"><a href="#image">Image</a><a href="#screens">Panels</a><a href="#suites">Suites</a><a href="#network">Network</a><a href="#install">Install</a><a href="https://github.com/tanzir71/pegboard">GitHub</a></nav>
     </header>
 
     <section class="hero" id="top">
@@ -91,14 +98,14 @@
       <div class="hero__text">
         <span class="tz-header__eyebrow t-stamp-label">Open source · Figma plugins</span>
         <h1 class="h1">53 Figma tools in nine suites, with <span class="tz-marker" style="white-space: nowrap">no paywall</span><span class="tz-signal">.</span></h1>
-        <p class="lede">Pegboard is nine plugins for jobs that designers often rent by the month: token export, contrast audits, copy round-trips, batch export, email HTML, charts and tracing. Each one is built from one shared kit and released under the MIT licence.</p>
+        <p class="lede">Pegboard is nine plugins for jobs that designers often rent by the month. It starts with images: tracing, filters, grain, mesh gradients and shadows. Then tokens, audits, copy, export, email and charts. All of it is MIT licensed.</p>
         <div class="actions">
           <a class="tz-btn" href="https://github.com/tanzir71/pegboard">Get the code <span class="tz-btn__hint">MIT</span></a>
-          <a class="tz-btn tz-btn--ghost" href="#screens">See the panels</a>
+          <a class="tz-btn tz-btn--ghost" href="#image">See the image tools</a>
         </div>
       </div>
-      <figure class="tz-stage hero__stage">
-        <picture><source media="(prefers-color-scheme: dark)" srcset="shots/tokens-home-dark.png"><img src="shots/tokens-home.png" width="360" height="600" alt="The Pegboard Tokens plugin open in Figma: a count of the file's variables, a search box and six tools in three groups"></picture>
+      <figure class="hero__stage">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-home-dark.png"><img src="shots/image-home.png" width="360" height="600" alt="The Pegboard Image plugin open in Figma: one photo traced, filtered, textured, turned into a gradient and given a shadow"></picture>
       </figure>
     </section>
 
@@ -108,48 +115,83 @@
       <div class="tz-stat"><span class="tz-stat__kicker">Offline</span><span><span class="tz-stat__value">7</span><span class="tz-stat__unit">of 9</span></span><span class="tz-stat__label">suites declare no network access</span></div>
     </div>
 
+    <section class="block" id="image">
+      <div class="head">
+        <span class="tz-kicker">Pegboard Image · Nothing is uploaded</span>
+        <h2 class="h2">Five image tools, 274 presets.</h2>
+        <p class="body">Each preset is drawn on the layer you have selected, so you pick a look by seeing it on your own picture. Every one is a starting point: its settings stay open underneath.</p>
+      </div>
+      <div class="plate">
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-trace-dark.png"><img src="shots/image-trace.png" width="360" height="600" loading="lazy" alt="Trace panel: the photo on the left, its vectors on the right, then styles as small traced pictures"></picture>
+          <figcaption class="meta">Fig. 1 · Trace · 22 styles</figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-filters-dark.png"><img src="shots/image-filters.png" width="360" height="600" loading="lazy" alt="Filters panel: the photo before and after, then looks as small pictures and a slider for each step"></picture>
+          <figcaption class="meta">Fig. 2 · Filters · 96 looks</figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-looks-dark.png"><img src="shots/image-looks.png" width="360" height="600" loading="lazy" alt="Filters panel with every look open as a grid, in groups"></picture>
+          <figcaption class="meta">Fig. 3 · Filters · every look</figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-noise-dark.png"><img src="shots/image-noise.png" width="360" height="600" loading="lazy" alt="Noise panel: the raw grain beside the grain laid over the photo, then textures as small pictures"></picture>
+          <figcaption class="meta">Fig. 4 · Noise · 46 textures</figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-mesh-dark.png"><img src="shots/image-mesh.png" width="360" height="600" loading="lazy" alt="Mesh gradients panel: a gradient with colour points to drag, one of them made from the selected image"></picture>
+          <figcaption class="meta">Fig. 5 · Mesh gradients · 40 palettes</figcaption>
+        </figure>
+        <figure>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-shadows-dark.png"><img src="shots/image-shadows.png" width="360" height="600" loading="lazy" alt="Shadows panel: a card casting the shadow, then shadows as small cards and their settings"></picture>
+          <figcaption class="meta">Fig. 6 · Shadows · 70 shadows</figcaption>
+        </figure>
+      </div>
+      <p class="meta">Photo: <a href="https://www.flickr.com/photos/danielbuechele/6061409035/">Summer Palace, danielbuechele</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, cropped and filtered.</p>
+    </section>
+
     <section class="block" id="screens">
       <div class="head">
-        <span class="tz-kicker">Panels · From the build</span>
+        <span class="tz-kicker">The other eight · From the build</span>
         <h2 class="h2">Each panel opens on your layers, not on a form.</h2>
         <p class="body">Before drawing anything, the panels of ten widely used plugins were studied. What they share became six rules, and every tool here follows them.</p>
       </div>
       <div class="plate">
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/tokens-export-dark.png"><img src="shots/tokens-export.png" width="360" height="600" alt="Export tokens panel: collections as rows with their colours, format tabs and a CSS preview"></picture>
-          <figcaption class="meta">Fig. 1 · Tokens · Export tokens</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/tokens-export-dark.png"><img src="shots/tokens-export.png" width="360" height="600" loading="lazy" alt="Export tokens panel: collections as rows with their colours, format tabs and a CSS preview"></picture>
+          <figcaption class="meta">Fig. 7 · Tokens · Export tokens</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/audit-contrast-dark.png"><img src="shots/audit-contrast.png" width="360" height="600" alt="Contrast panel: how many text layers fail, then each layer with a sample, its ratio and a pass or fail badge"></picture>
-          <figcaption class="meta">Fig. 2 · Audit · Contrast</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/audit-contrast-dark.png"><img src="shots/audit-contrast.png" width="360" height="600" loading="lazy" alt="Contrast panel: how many text layers fail, then each layer with a sample, its ratio and a pass or fail badge"></picture>
+          <figcaption class="meta">Fig. 8 · Audit · Contrast</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/copy-find-dark.png"><img src="shots/copy-find.png" width="360" height="600" alt="Find and replace panel: search options, then every match highlighted in its text layer"></picture>
-          <figcaption class="meta">Fig. 3 · Copy · Find and replace</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/copy-find-dark.png"><img src="shots/copy-find.png" width="360" height="600" loading="lazy" alt="Find and replace panel: search options, then every match highlighted in its text layer"></picture>
+          <figcaption class="meta">Fig. 9 · Copy · Find and replace</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/tidy-rename-dark.png"><img src="shots/tidy-rename.png" width="360" height="600" alt="Rename panel: a name pattern with insertable tokens and a preview of each new layer name"></picture>
-          <figcaption class="meta">Fig. 4 · Tidy · Rename</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/tidy-rename-dark.png"><img src="shots/tidy-rename.png" width="360" height="600" loading="lazy" alt="Rename panel: a name pattern with insertable tokens and a preview of each new layer name"></picture>
+          <figcaption class="meta">Fig. 10 · Tidy · Rename</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/handoff-code-dark.png"><img src="shots/handoff-code.png" width="360" height="600" alt="Code panel: the selected layer, an output switch and the generated code"></picture>
-          <figcaption class="meta">Fig. 5 · Handoff · Code</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/handoff-code-dark.png"><img src="shots/handoff-code.png" width="360" height="600" loading="lazy" alt="Code panel: the selected layer, an output switch and the generated code"></picture>
+          <figcaption class="meta">Fig. 11 · Handoff · Code</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/export-compress-dark.png"><img src="shots/export-compress.png" width="360" height="600" alt="Compress panel: layers with thumbnails, size before and after, and the saving for each"></picture>
-          <figcaption class="meta">Fig. 6 · Export · Compress</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/export-compress-dark.png"><img src="shots/export-compress.png" width="360" height="600" loading="lazy" alt="Compress panel: layers with thumbnails, size before and after, and the saving for each"></picture>
+          <figcaption class="meta">Fig. 12 · Export · Compress</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/assets-icons-dark.png"><img src="shots/assets-icons.png" width="360" height="600" alt="Icons panel: a search box and a grid of icons with three picked"></picture>
-          <figcaption class="meta">Fig. 7 · Assets · Icons</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/assets-icons-dark.png"><img src="shots/assets-icons.png" width="360" height="600" loading="lazy" alt="Icons panel: a search box and a grid of icons with three picked"></picture>
+          <figcaption class="meta">Fig. 13 · Assets · Icons</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/draw-charts-dark.png"><img src="shots/draw-charts.png" width="360" height="600" alt="Charts panel: a live chart preview, chart types as tiles and the data as rows"></picture>
-          <figcaption class="meta">Fig. 8 · Draw · Charts</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/assets-mockups-dark.png"><img src="shots/assets-mockups.png" width="360" height="600" loading="lazy" alt="Mockups panel: a phone holding the selected screen, device tiles and shell colours"></picture>
+          <figcaption class="meta">Fig. 14 · Assets · Mockups</figcaption>
         </figure>
         <figure>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/image-filters-dark.png"><img src="shots/image-filters.png" width="360" height="600" alt="Filters panel: a before and after preview, presets and one slider for each adjustment"></picture>
-          <figcaption class="meta">Fig. 9 · Image · Filters</figcaption>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="shots/draw-charts-dark.png"><img src="shots/draw-charts.png" width="360" height="600" loading="lazy" alt="Charts panel: a live chart preview, chart types as tiles and the data as rows"></picture>
+          <figcaption class="meta">Fig. 15 · Draw · Charts</figcaption>
         </figure>
       </div>
       <p class="meta">Rendered from the built plugins with sample data. Panels follow the light or dark theme of the Figma app.</p>
@@ -177,49 +219,49 @@
       </div>
       <div class="rows">
         <article class="suite">
-          <div><span class="meta">01 · 6 tools</span><h3 class="h3">Tokens</h3></div>
+          <div><span class="meta">01 · 5 tools</span><h3 class="h3">Image</h3></div>
+          <div><p class="suite__job">Trace, filter and texture images, with a preset for each job.</p><p class="suite__text">Trace, Filters, Noise, Mesh gradients, Shadows</p></div>
+          <div><span class="meta">Same job as</span><p class="suite__text">Image Tracer, Noise, Filter / effects, Mesh gradients</p><span class="meta">plugins/image</span></div>
+        </article>
+        <article class="suite">
+          <div><span class="meta">02 · 6 tools</span><h3 class="h3">Tokens</h3></div>
           <div><p class="suite__job">Move variables and styles in and out of code.</p><p class="suite__text">Export tokens, Import tokens, Styles to variables, Scales, Modes, Rebind</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">Tokens Studio, Variables Pro, Design System Organizer, Supa Palette</p><span class="meta">plugins/tokens</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">02 · 6 tools</span><h3 class="h3">Audit</h3></div>
+          <div><span class="meta">03 · 6 tools</span><h3 class="h3">Audit</h3></div>
           <div><p class="suite__job">Find what breaks your system or fails a reader.</p><p class="suite__text">Lint, Contrast, Vision, Touch targets, Type audit, Focus order</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">Stark, FigLint</p><span class="meta">plugins/audit</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">03 · 7 tools</span><h3 class="h3">Copy</h3></div>
+          <div><span class="meta">04 · 7 tools</span><h3 class="h3">Copy</h3></div>
           <div><p class="suite__job">Fill designs with real data and round-trip every text layer.</p><p class="suite__text">Populate, Text sheet, Find and replace, Tables, Translate, Proofread, Pseudo-localize</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">CopyDoc, SPELLL, Table Generator &amp; Creator, Translator, Data Lab</p><span class="meta">plugins/copy</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">04 · 6 tools</span><h3 class="h3">Tidy</h3></div>
+          <div><span class="meta">05 · 6 tools</span><h3 class="h3">Tidy</h3></div>
           <div><p class="suite__job">Clean a file up, with every change one undo away.</p><p class="suite__text">Rename, Select similar, Instances, Fonts, Clean, Arrange</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">Font Replacer, Clean Document, Figma Manager</p><span class="meta">plugins/tidy</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">05 · 6 tools</span><h3 class="h3">Handoff</h3></div>
+          <div><span class="meta">06 · 6 tools</span><h3 class="h3">Handoff</h3></div>
           <div><p class="suite__job">Turn a frame into code, specs and email HTML.</p><p class="suite__text">Code, Inspect, Specs, Variants, Email, Asset list</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">Emailify, Propstar, Specs, Weblify, and the plain export in Anima</p><span class="meta">plugins/handoff</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">06 · 6 tools</span><h3 class="h3">Export</h3></div>
+          <div><span class="meta">07 · 6 tools</span><h3 class="h3">Export</h3></div>
           <div><p class="suite__job">Ship smaller files in every size and format.</p><p class="suite__text">Compress, Batch export, PDF, Slides, Favicons, Compare</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">TinyImage, Pitchdeck, Favvy, Pixelay, Compressed PDF and Image Exporter</p><span class="meta">plugins/export</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">07 · 5 tools</span><h3 class="h3">Assets</h3></div>
+          <div><span class="meta">08 · 5 tools</span><h3 class="h3">Assets</h3></div>
           <div><p class="suite__job">Pull icons, avatars, photos and device frames from open libraries.</p><p class="suite__text">Icons, Avatars, Mockups, Placeholders, Flags and logos</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">The tooling in Icons8, IconScout, Avatarg and Mockup Plugin, without their libraries</p><span class="meta">plugins/assets</span></div>
         </article>
         <article class="suite">
-          <div><span class="meta">08 · 6 tools</span><h3 class="h3">Draw</h3></div>
+          <div><span class="meta">09 · 6 tools</span><h3 class="h3">Draw</h3></div>
           <div><p class="suite__job">Generate charts, connectors and shapes as editable vectors.</p><p class="suite__text">Charts, Flows, Isometric, Blobs and waves, Patterns, QR codes</p></div>
           <div><span class="meta">Same job as</span><p class="suite__text">Autoflow, Chart, Isometric &amp; Perspective Toolkit, Draw Connector, SVG Patterns</p><span class="meta">plugins/draw</span></div>
-        </article>
-        <article class="suite">
-          <div><span class="meta">09 · 5 tools</span><h3 class="h3">Image</h3></div>
-          <div><p class="suite__job">Trace, filter and texture pixels without an upload.</p><p class="suite__text">Trace, Filters, Noise, Mesh gradients, Shadows</p></div>
-          <div><span class="meta">Same job as</span><p class="suite__text">Image Tracer, Noise, Filter / effects, Mesh gradients</p><span class="meta">plugins/image</span></div>
         </article>
       </div>
       <p class="meta">Paid plugins named from their public listings, December 2026. Pegboard is independent of all of them and does not match every feature.</p>
@@ -232,7 +274,7 @@
         <p class="body">Figma blocks any request to a host that a plugin's manifest does not list. These are the lists.</p>
       </div>
       <div class="table">
-        <div><span class="row-title">Tokens, Audit, Tidy, Handoff, Export, Draw, Image</span><span class="mono">none</span><span class="body">Nothing leaves your machine. Files are built in the panel and saved through your browser's download.</span></div>
+        <div><span class="row-title">Image, Tokens, Audit, Tidy, Handoff, Export, Draw</span><span class="mono">none</span><span class="body">Nothing leaves your machine. Files are built in the panel and saved through your browser's download.</span></div>
         <div><span class="row-title">Copy</span><span class="mono">api.anthropic.com</span><span class="body">Only Translate and Proofread connect. They send the text you pick to the Claude API with your own key, which stays in Figma's storage on your machine. The other five tools are offline.</span></div>
         <div><span class="row-title">Assets</span><span class="mono">api.iconify.design<br>picsum.photos<br>fastly.picsum.photos</span><span class="body">Icons, flags and logos come from Iconify, which sees your search words. Placeholder photos come from Picsum. Avatars, Mockups and wireframe boxes are drawn locally.</span></div>
       </div>
@@ -248,7 +290,7 @@
 cd pegboard
 pnpm install
 pnpm build</pre></div>
-        <div><span class="row-title">2. Import</span><span class="body">In the Figma desktop app, open Plugins, then Development, then Import plugin from manifest. Pick <span class="mono">plugins/tokens/manifest.json</span>, or the manifest of any other suite.</span></div>
+        <div><span class="row-title">2. Import</span><span class="body">In the Figma desktop app, open Plugins, then Development, then Import plugin from manifest. Pick <span class="mono">plugins/image/manifest.json</span>, or the manifest of any other suite.</span></div>
         <div><span class="row-title">3. Run</span><span class="body">Each suite shows up under Plugins, Development with one menu entry per tool, so a tool can be opened directly or pinned to a shortcut.</span></div>
       </div>
       <div class="actions">

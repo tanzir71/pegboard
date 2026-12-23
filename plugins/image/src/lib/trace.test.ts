@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Raster } from './raster';
 import tracer from 'imagetracerjs';
 import { countPaths, fillColours } from './svg';
-import { TRACE_PRESETS, cleanTraceSettings, createTraceJob, fitTolerance, matchPreset, pathOmit, traceRaster, tracerOptions, type TraceSettings } from './trace';
+import { DEFAULT_TRACE, bestThreshold, cleanTraceSettings, createTraceJob, fitTolerance, levelPaper, monoThreshold, pathOmit, traceRaster, tracerOptions, type TraceSettings } from './trace';
 
 /** A size by size image of one colour with a centred square of another. */
 function square(size: number, inset: number, bg: number[], fg: number[]): Raster {
@@ -20,7 +20,9 @@ const WHITE = [255, 255, 255, 255];
 const BLACK = [0, 0, 0, 255];
 const RED = [255, 0, 0, 255];
 const CLEAR = [0, 0, 0, 0];
-const settings = (o: Partial<TraceSettings>): TraceSettings => ({ ...TRACE_PRESETS.logo, ...o });
+const POSTER: TraceSettings = { ...DEFAULT_TRACE, colours: 8, detail: 70, smoothing: 30, blur: 1, closeGaps: true, dropBackground: false };
+const LOGO: TraceSettings = { ...DEFAULT_TRACE, colours: 2, detail: 60, smoothing: 30, blur: 0, closeGaps: false, dropBackground: true };
+const settings = (o: Partial<TraceSettings>): TraceSettings => ({ ...LOGO, ...o });
 
 describe('settings', () => {
   it('maps detail to the shortest outline that is kept', () => {
@@ -36,19 +38,15 @@ describe('settings', () => {
     expect(fitTolerance(60)).toBeGreaterThan(fitTolerance(30));
   });
   it('builds tracer options, scaled down for a preview', () => {
-    const full = tracerOptions(TRACE_PRESETS.poster);
+    const full = tracerOptions(POSTER);
     expect(full).toMatchObject({ numberofcolors: 8, pathomit: 6, ltres: 0.99, qtres: 0.99, blurradius: 1, strokewidth: 1, colorquantcycles: 1 });
-    const small = tracerOptions(TRACE_PRESETS.poster, 0.25);
+    const small = tracerOptions(POSTER, 0.25);
     expect(small.pathomit).toBe(2);
-    expect(small.ltres).toBe(0.25);
+    // The tracer compares squared distances, so a quarter of the size is a sixteenth of the tolerance.
+    expect(small.ltres).toBe(0.06);
     expect(small.strokewidth).toBe(0.25);
-    expect(tracerOptions(TRACE_PRESETS.logo).strokewidth).toBe(0);
-    expect(tracerOptions(TRACE_PRESETS.logo).blurradius).toBe(0);
-  });
-  it('recognises presets', () => {
-    expect(matchPreset(TRACE_PRESETS.logo)).toBe('logo');
-    expect(matchPreset(TRACE_PRESETS.detailed)).toBe('detailed');
-    expect(matchPreset({ ...TRACE_PRESETS.poster, colours: 9 })).toBe('custom');
+    expect(tracerOptions(LOGO).strokewidth).toBe(0);
+    expect(tracerOptions(LOGO).blurradius).toBe(0);
   });
 });
 
@@ -89,6 +87,87 @@ describe('traceRaster', () => {
   });
 });
 
+describe('tones, pixels and outlines', () => {
+  const GREY = [120, 120, 120, 255];
+  /** Each fill as [r, g, b]. */
+  const fills = (svg: string) => fillColours(svg).map((c) => c.match(/\d+/g)!.map(Number));
+  it('splits at the threshold in black and white, and drops the white', () => {
+    const image = square(32, 8, WHITE, GREY);
+    const dark = traceRaster(image, settings({ tone: 'mono', threshold: 128 }));
+    expect(dark.paths).toBe(1);
+    expect(fills(dark.svg)).toEqual([[0, 0, 0]]);
+    // Below the grey, everything is paper.
+    expect(traceRaster(image, settings({ tone: 'mono', threshold: 100 })).paths).toBe(0);
+  });
+  it('finds the split itself when asked to, for each picture', () => {
+    // Pale lines on white, which a fixed middle threshold would lose.
+    const pale: number[] = [190, 190, 190, 255];
+    const image = square(32, 8, WHITE, pale);
+    expect(traceRaster(image, settings({ tone: 'mono', threshold: 128 })).paths).toBe(0);
+    expect(traceRaster(image, settings({ tone: 'mono', threshold: 128, auto: true })).paths).toBe(1);
+    expect(monoThreshold(image, { evenPaper: false })).toBeGreaterThan(190);
+  });
+  it('reads writing on a page that lies half in shadow', () => {
+    const size = 160;
+    const data = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // Light falls off to the right; six strokes run down the page, each at half the brightness of its paper.
+        const paper = 235 - (x / size) * 150;
+        const stroke = y > 20 && y < 140 && x % 26 >= 11 && x % 26 < 14 && x < 156;
+        const v = stroke ? paper * 0.5 : paper;
+        data.set([v, v, v, 255], (y * size + x) * 4);
+      }
+    }
+    const page = { data, width: size, height: size };
+    const writing = settings({ tone: 'mono', threshold: 170, dropBackground: true, detail: 60 });
+    const flat = traceRaster(page, { ...writing, evenPaper: true });
+    expect(flat.paths).toBe(6);
+    expect(traceRaster(page, writing).paths).not.toBe(6);
+  });
+  it('levels paper to one light grey and leaves see-through pixels out of it', () => {
+    const data = new Uint8ClampedArray(40 * 40 * 4);
+    for (let i = 0; i < 1600; i++) data.set(i % 40 < 20 ? [90, 90, 90, 255] : [0, 0, 0, 0], i * 4);
+    levelPaper(data, 40, 40);
+    for (let i = 0; i < 1600; i++) expect(data[i * 4]).toBe(i % 40 < 20 ? 235 : 0);
+  });
+  it('keeps the white of a mark on black', () => {
+    const result = traceRaster(square(32, 8, BLACK, WHITE), settings({ tone: 'mono' }));
+    expect(fills(result.svg)).toEqual([[255, 255, 255]]);
+  });
+  it('turns colours into greys', () => {
+    const result = traceRaster(square(32, 8, WHITE, RED), settings({ tone: 'grey' }));
+    expect(result.paths).toBeGreaterThan(0);
+    for (const [r, g, b] of fills(result.svg)) expect([g, b]).toEqual([r, r]);
+  });
+  it('follows pixel edges exactly when asked to', () => {
+    const { svg, points } = traceRaster(square(16, 4, WHITE, BLACK), settings({ pixel: true, detail: 100 }));
+    const d = / d="([^"]+)"/.exec(svg)![1];
+    const numbers = d.match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.min(...numbers)).toBe(4);
+    expect(Math.max(...numbers)).toBe(12);
+    expect(numbers.every(Number.isInteger)).toBe(true);
+    expect(d).not.toMatch(/[QC]/);
+    expect(points).toBeLessThanOrEqual(5);
+  });
+  it('draws outlines with no fill', () => {
+    const { svg } = traceRaster(square(32, 8, WHITE, BLACK), settings({ outline: true }));
+    expect(svg).toContain('fill="none"');
+    expect(svg).toMatch(/ stroke="[^n"][^"]*"/);
+  });
+  it('fills a speck with what surrounds it instead of leaving a hole', () => {
+    const image = square(32, 8, WHITE, BLACK);
+    image.data.set(WHITE, (16 * 32 + 16) * 4); // one white pixel inside the black square
+    expect(traceRaster(image, settings({ detail: 60 })).svg).toBe(traceRaster(square(32, 8, WHITE, BLACK), settings({ detail: 60 })).svg);
+  });
+  it('finds the split between two tones', () => {
+    const at = bestThreshold(square(32, 8, WHITE, GREY).data);
+    expect(at).toBeGreaterThan(120);
+    expect(at).toBeLessThanOrEqual(255);
+    expect(bestThreshold(square(8, 2, CLEAR, CLEAR).data)).toBe(128);
+  });
+});
+
 describe('createTraceJob', () => {
   it('reports progress that only moves forward, ends complete and matches the one-shot result', () => {
     const image = square(16, 4, WHITE, BLACK);
@@ -126,16 +205,17 @@ describe('createTraceJob', () => {
 });
 
 describe('cleanTraceSettings', () => {
-  it('falls back to the posterised preset', () => {
-    expect(cleanTraceSettings(undefined)).toEqual(TRACE_PRESETS.poster);
-    expect(cleanTraceSettings('logo')).toEqual(TRACE_PRESETS.poster);
+  it('falls back to the defaults', () => {
+    expect(cleanTraceSettings(undefined)).toEqual(DEFAULT_TRACE);
+    expect(cleanTraceSettings('logo')).toEqual(DEFAULT_TRACE);
   });
   it('keeps good values and holds the rest in range', () => {
-    expect(cleanTraceSettings(TRACE_PRESETS.logo)).toEqual(TRACE_PRESETS.logo);
+    expect(cleanTraceSettings(LOGO)).toEqual(LOGO);
     expect(cleanTraceSettings({ colours: 400, detail: -3, smoothing: 'x', blur: 2.4, closeGaps: 'yes', dropBackground: true })).toEqual({
+      ...DEFAULT_TRACE,
       colours: 32,
       detail: 0,
-      smoothing: 30,
+      smoothing: 35,
       blur: 2,
       closeGaps: true,
       dropBackground: true,

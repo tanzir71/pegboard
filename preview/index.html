@@ -24,7 +24,8 @@
 <div class="frames" id="frames"></div>
 <script>
 // Query: plugin=<folder> (required), tool=<id>[,<id>...] (optional, one frame each), theme=light|dark,
-// bare=1 (panel only, for screenshots).
+// bare=1 (panel only, for screenshots), press=<label> (press that button once the panel is up),
+// height=<px> (a taller panel, to see all of a long one).
 const q = new URLSearchParams(location.search);
 const plugin = q.get('plugin') || 'tokens';
 const tools = (q.get('tool') || '').split(',');
@@ -40,7 +41,9 @@ async function main() {
   let fixtures = {};
   try {
     const res = await fetch(`/plugins/${plugin}/preview.json`);
-    if (res.ok) fixtures = await res.json();
+    // Pictures are base64 text in the file and reach the panel as bytes, the way Figma sends them.
+    const bytes = (key, value) => (key === 'bytes' && typeof value === 'string' ? Uint8Array.from(atob(value), (c) => c.charCodeAt(0)) : value);
+    if (res.ok) fixtures = JSON.parse(await res.text(), bytes);
   } catch (_e) { /* no fixtures: every tool call is rejected with a clear message */ }
   // "storage" seeds saved settings and "selection" replaces the sample selection, so a panel that starts
   // from something typed (a search, pasted data) can open in a filled state.
@@ -53,11 +56,24 @@ async function main() {
     cap.textContent = tool || 'home';
     const frame = document.createElement('iframe');
     frame.src = `/plugins/${plugin}/dist/ui.html`;
+    if (q.get('height')) frame.style.height = `${Number(q.get('height'))}px`;
     frame.addEventListener('load', () => frame.contentDocument.documentElement.classList.add(`figma-${theme}`));
     fig.append(cap, frame);
     document.getElementById('frames').append(fig);
     return { tool, frame };
   });
+
+  if (q.get('press')) {
+    // The button may only appear once the panel has its data, so look a few times.
+    for (const { frame } of frames) {
+      let tries = 20;
+      const timer = setInterval(() => {
+        const button = Array.from(frame.contentDocument.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') || b.textContent) === q.get('press'));
+        if (button) button.click();
+        if (button || --tries === 0) clearInterval(timer);
+      }, 100);
+    }
+  }
 
   // For screenshots: headless Chrome's virtual clock stops while a request is open, so these two slow requests
   // give real time to work the clock does not cover, such as decoding images, after the panel's own timers ran.
