@@ -1,0 +1,169 @@
+/* Tanziro brand components for HTML and SVG work. Load after tokens.css.
+   Every value mirrors a Figma component; IDs in comments.
+   Square, flat, Geist. No shadows, no radius, no italics. */
+
+/* ---------- Canvas: the paper drift (gradient/paper-1..3), never a loud gradient ---------- */
+.tz-canvas {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(130deg, var(--gradient-paper-1) 0%, var(--gradient-paper-2) 55%, var(--gradient-paper-3) 100%);
+  color: var(--text-primary);
+}
+.tz-canvas > * { position: relative; z-index: 1; }
+
+/* ---------- Pattern: a real-script field fading BEHIND the content (set 178:252) ----------
+   Markup:
+     <div class="tz-field" data-kind="orkhon" data-lead="left" aria-hidden="true">
+       <div class="tz-field__clear"><div class="tz-field__ink"></div></div>
+     </div>
+   - .tz-field holds the two radial blooms (lead + answer). Tune with the --lead-* / --ans-* vars.
+   - .tz-field__clear keeps the header and footer bands clear with long, soft ramps.
+   - .tz-field__ink is the glyph field: ink at 12% masked by assets/patterns/<kind>.png.
+   - data-clear="none" drops the clear bands, for short canvases whose top and bottom are the canvas edge (banners):
+     the field may bleed off the canvas. A page section ends mid-page, so it keeps the ramps instead:
+     --clear-top: 0px; --clear-bottom: 0px; --ramp: 120px.
+   Mask URLs resolve next to this file (assets/patterns/). scripts/inline.py rewrites them for single files. */
+.tz-field {
+  --lead-x: 0%;   --lead-y: 50%;  --lead-rx: 100%; --lead-ry: 42%;
+  --ans-x: 100%;  --ans-y: 56%;   --ans-rx: 42%;   --ans-ry: 36%;
+  --clear-top: 140px;   /* bottom edge of the header text */
+  --clear-bottom: 150px; /* distance from the canvas bottom to the footer's top */
+  --ramp: 140px;         /* soft ramp out of each clear band; never shorter than 100px */
+  --field-scale: 1;
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  -webkit-mask-image:
+    radial-gradient(ellipse var(--lead-rx) var(--lead-ry) at var(--lead-x) var(--lead-y), #000 0%, rgb(0 0 0 / .88) 35%, rgb(0 0 0 / .4) 70%, transparent 100%),
+    radial-gradient(ellipse var(--ans-rx) var(--ans-ry) at var(--ans-x) var(--ans-y), #000 0%, rgb(0 0 0 / .88) 35%, rgb(0 0 0 / .4) 70%, transparent 100%);
+          mask-image:
+    radial-gradient(ellipse var(--lead-rx) var(--lead-ry) at var(--lead-x) var(--lead-y), #000 0%, rgb(0 0 0 / .88) 35%, rgb(0 0 0 / .4) 70%, transparent 100%),
+    radial-gradient(ellipse var(--ans-rx) var(--ans-ry) at var(--ans-x) var(--ans-y), #000 0%, rgb(0 0 0 / .88) 35%, rgb(0 0 0 / .4) 70%, transparent 100%);
+}
+.tz-field[data-lead="right"] { --lead-x: 100%; --ans-x: 0%; }
+.tz-field__clear {
+  position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--ramp)), #000 calc(100% - var(--clear-bottom) - var(--ramp)), transparent calc(100% - var(--clear-bottom)), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, transparent var(--clear-top), #000 calc(var(--clear-top) + var(--ramp)), #000 calc(100% - var(--clear-bottom) - var(--ramp)), transparent calc(100% - var(--clear-bottom)), transparent 100%);
+}
+.tz-field[data-clear="none"] .tz-field__clear { -webkit-mask-image: none; mask-image: none; }
+.tz-field__ink {
+  position: absolute; inset: 0;
+  background: var(--texture-digit);
+  opacity: var(--tz-ink-opacity, 1);
+  -webkit-mask-image: var(--tz-mask); mask-image: var(--tz-mask);
+  -webkit-mask-size: calc(var(--tz-mask-w) * var(--field-scale)) calc(var(--tz-mask-h) * var(--field-scale));
+          mask-size: calc(var(--tz-mask-w) * var(--field-scale)) calc(var(--tz-mask-h) * var(--field-scale));
+  -webkit-mask-repeat: repeat; mask-repeat: repeat;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+}
+/* One line per script (scripts/inline.py keeps only the kinds a page uses). Native tile sizes; vector opacity as in Figma. */
+.tz-field[data-kind="binary"]     { --tz-mask: url("patterns/binary.png");     --tz-mask-w: 1600px; --tz-mask-h: 1920px; }
+.tz-field[data-kind="tifinagh"]   { --tz-mask: url("patterns/tifinagh.png");   --tz-mask-w: 1597px; --tz-mask-h: 1252px; --tz-ink-opacity: .6; }
+.tz-field[data-kind="orkhon"]     { --tz-mask: url("patterns/orkhon.png");     --tz-mask-w: 1097px; --tz-mask-h: 1267px; --tz-ink-opacity: .7; }
+.tz-field[data-kind="hieroglyph"] { --tz-mask: url("patterns/hieroglyph.png"); --tz-mask-w: 1091px; --tz-mask-h: 1221px; }
+.tz-field[data-kind="cuneiform"]  { --tz-mask: url("patterns/cuneiform.png");  --tz-mask-w: 1092px; --tz-mask-h: 1280px; --tz-ink-opacity: .7; }
+.tz-field[data-kind="mayan"]      { --tz-mask: url("patterns/mayan.png");      --tz-mask-w: 1043px; --tz-mask-h: 1276px; --tz-ink-opacity: .7; }
+
+/* ---------- Post Header (24:165) and Post Footer (24:170) ---------- */
+.tz-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.tz-header__eyebrow { display: flex; align-items: center; gap: 12px; color: var(--text-kicker); }
+.tz-header__eyebrow::before { content: ""; width: 10px; height: 10px; flex: none; background: var(--accent-hint); }
+.tz-header__date { color: var(--text-muted); }
+.tz-footer { display: flex; flex-direction: column; gap: 16px; }
+.tz-footer::before { content: ""; height: 1px; background: var(--surface-border); }
+.tz-footer__row { display: flex; justify-content: space-between; align-items: center; }
+.tz-author { display: flex; align-items: center; gap: 14px; }
+.tz-author img, .tz-avatar { width: 48px; height: 48px; object-fit: cover; background: var(--surface-card-2); display: block; }
+.tz-author__name { font: 500 22px/1.3 var(--font-sans); color: var(--text-primary); }
+.tz-author__site { font: 500 15px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.tz-dwg { color: var(--text-primary); }
+
+/* ---------- Headline Card (180:260): the only white container, text only ---------- */
+.tz-card { background: var(--surface-card); border: 1px solid var(--surface-border); padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 18px; color: var(--text-primary); }
+.tz-card__head { display: flex; justify-content: space-between; gap: 24px; }
+.tz-card__source { color: var(--text-kicker); }
+.tz-card__tag { color: var(--text-muted); }
+.tz-card__rule, .tz-rule { height: 1px; background: var(--surface-border); border: 0; margin: 0; }
+
+/* The gold marker: one key phrase, drawn as a thick underline behind the glyphs (accent/marker).
+   H2 56px: thickness 44, offset -38. H1 74px: 58 / -50. Em values keep that ratio at any size. */
+.tz-marker {
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent-marker);
+  text-decoration-thickness: .786em;
+  text-underline-offset: -.68em;
+  text-decoration-skip-ink: none;
+}
+
+/* ---------- Labels: Tag (6:31), Chip (24:159), Kicker, Badge ---------- */
+.tz-tag { display: inline-flex; align-items: center; padding: 6px 14px; font: 500 22px/1.2 var(--font-sans); background: var(--text-primary); color: var(--surface-bg); }
+.tz-tag--gold { background: var(--accent-label); color: var(--accent-on-label); }
+.tz-tag--outline { background: transparent; color: var(--text-primary); border: 1px solid var(--surface-border); }
+.tz-chip { display: inline-flex; align-items: baseline; gap: 10px; padding: 10px 16px; background: var(--surface-card); border: 1px solid var(--surface-border); }
+.tz-chip__label { font: 500 22px/1.3 var(--font-sans); color: var(--text-primary); }
+.tz-chip__value { font: 500 15px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.tz-chip.is-selected { background: var(--text-primary); border-color: var(--text-primary); }
+.tz-chip.is-selected .tz-chip__label, .tz-chip.is-selected .tz-chip__value { color: var(--surface-bg); }
+.tz-kicker { font: 500 19px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-kicker); }
+.tz-wordmark { font: 600 18px/1.2 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
+
+/* ---------- Button (23:191): gold primary with an optional key hint ---------- */
+.tz-btn { display: inline-flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; font: 500 22px/1.3 var(--font-sans); background: var(--accent-label); color: var(--accent-on-label); border: 0; cursor: pointer; text-decoration: none; }
+.tz-btn--ink { background: var(--text-primary); color: var(--surface-bg); }
+.tz-btn--ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--surface-border); }
+.tz-btn__hint { padding: 4px 8px; font: 500 15px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; background: var(--tint-ink); }
+.tz-btn:focus-visible, .tz-chip:focus-visible, a:focus-visible { outline: 2px solid var(--accent-signal); outline-offset: 2px; }
+
+/* ---------- Form: label above a square, hairline input (no Figma part yet; built from the Chip and Card rules) ---------- */
+.tz-form { display: flex; flex-direction: column; gap: 20px; }
+.tz-form__row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.tz-form__row > .tz-input, .tz-form__row > .tz-label { flex: 1 1 260px; }
+.tz-form__row > .tz-btn { min-height: 52px; }
+.tz-label { display: flex; flex-direction: column; gap: 8px; font: 500 15px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-kicker); }
+.tz-input { width: 100%; min-height: 52px; padding: 12px 16px; font: 400 20px/1.3 var(--font-sans); color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--diagram-edge); -webkit-appearance: none; appearance: none; }
+textarea.tz-input { min-height: 120px; resize: vertical; }
+.tz-input::placeholder { color: var(--text-faint); opacity: 1; }
+.tz-input:focus-visible { outline: 2px solid var(--accent-signal); outline-offset: -1px; }
+.tz-input[aria-invalid="true"] { border-color: var(--accent-red); }
+.tz-help { font: 500 15px/1.4 var(--font-mono); letter-spacing: .03em; color: var(--text-muted); }
+
+/* ---------- Islands: dark in both modes (Window 75:30, Stat Tile 77:82) ---------- */
+.tz-island { background: var(--float-bg); border: 1px solid var(--float-track); color: var(--float-text); }
+.tz-island__bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--float-track); }
+.tz-island__bar i { width: 10px; height: 10px; background: var(--float-track); display: block; }
+.tz-island__title { font: 500 18px/1.3 var(--font-sans); color: var(--float-text); margin-left: 8px; }
+.tz-island__meta { font: 500 14px/1.3 var(--font-mono); color: var(--float-muted); margin-left: auto; }
+.tz-island__body { padding: 20px; }
+.tz-island .tz-accent, .tz-island .tz-btn { background: var(--float-accent); color: var(--float-on-accent); }
+
+.tz-stat { display: flex; flex-direction: column; gap: 6px; }
+.tz-stat__kicker { font: 500 16px/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-kicker); }
+.tz-stat__value { font: 300 83px/.9 var(--font-sans); letter-spacing: -.05em; color: var(--text-primary); }
+.tz-stat__unit { font: 500 27px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); margin-left: 6px; }
+.tz-stat__label { font: 500 21px/1.25 var(--font-sans); color: var(--text-muted); }
+.tz-island .tz-stat__value { color: var(--float-text); }
+.tz-island .tz-stat__kicker, .tz-island .tz-stat__unit, .tz-island .tz-stat__label { color: var(--float-muted); }
+
+/* ---------- Stage (55:388): the only real gradient, an inset band for dark islands ---------- */
+.tz-stage { background: linear-gradient(130deg, var(--gradient-dusk-1) 0%, var(--gradient-dusk-2) 50%, var(--gradient-dusk-3) 100%); display: flex; align-items: center; justify-content: center; padding: 48px; }
+
+/* ---------- Keycap (23:170): base block, inset face lit from the top, 1 px highlight ---------- */
+.tz-key { --kb: var(--keycap-light-base); --kt: var(--keycap-light-top); --kbo: var(--keycap-light-bottom); --kx: var(--keycap-light-text);
+  position: relative; display: inline-block; min-width: 48px; height: 48px; padding: 3px 4px 8px; background: var(--kb); vertical-align: middle; }
+.tz-key > span { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 10px; background: linear-gradient(to bottom, var(--kt), var(--kbo)); color: var(--kx); font: 600 16px/1 var(--font-sans); }
+.tz-key > span::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgb(255 255 255 / .6); }
+.tz-key--dark { --kb: var(--keycap-dark-base); --kt: var(--keycap-dark-top); --kbo: var(--keycap-dark-bottom); --kx: var(--keycap-dark-text); }
+.tz-key--dark > span::before { background: rgb(255 255 255 / .12); }
+.tz-key--signal { --kb: var(--keycap-signal-base); --kt: var(--keycap-signal-top); --kbo: var(--keycap-signal-bottom); --kx: var(--keycap-signal-text); }
+.tz-key--l { min-width: 128px; height: 128px; padding: 6px 9px 20px; }
+.tz-key--l > span { justify-content: flex-start; align-items: flex-start; padding: 16px; font-size: 28px; }
+
+/* ---------- Icons: filled, 24 grid, colour from currentColor ---------- */
+.tz-icon { width: 24px; height: 24px; display: inline-block; vertical-align: middle; fill: currentColor; flex: none; }
+
+/* ---------- Plum: the one idea ---------- */
+.tz-signal { color: var(--accent-signal); }
+.tz-signal-fill { background: var(--accent-signal); color: var(--text-on-accent); }

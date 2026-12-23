@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Audit",
+  "id": "pegboard-audit",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Lint", "command": "lint" },
+    { "name": "Contrast", "command": "contrast" },
+    { "name": "Vision", "command": "vision" },
+    { "name": "Touch targets", "command": "touch" },
+    { "name": "Type audit", "command": "type" },
+    { "name": "Focus order", "command": "focus" }
+  ]
+}

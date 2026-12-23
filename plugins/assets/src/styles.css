@@ -1,0 +1,172 @@
+/* Pegboard Assets: the few pieces of layout the kit does not have. Every colour is a kit variable. */
+
+/* Search line and suggestion chips, pinned above the results. */
+.assets-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 4px 12px 0;
+}
+.assets-searchline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 8px;
+  align-items: center;
+}
+.assets-searchline.is-wide {
+  grid-template-columns: minmax(0, 1fr) 132px;
+}
+/* A fixed slot for the busy bar, so the grid does not jump when a search starts. */
+.assets-busy {
+  height: 4px;
+}
+.assets-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 12px 12px;
+}
+.assets-results .k-crow {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* A warning with its own way out, on one line. */
+.assets-retry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* "Insert as" settings, pinned above the footer. */
+.assets-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/* What a cell draws. The SVG is 1em tall, so the font size is its height. */
+.assets-glyph {
+  display: flex;
+  font-size: 20px;
+  line-height: 0;
+}
+.assets-glyph.is-logo {
+  font-size: 22px;
+}
+/* A wide wordmark shrinks to its cell and keeps its shape. */
+.assets-glyph > svg {
+  max-width: 38px;
+}
+.assets-flag {
+  display: flex;
+  font-size: 30px;
+  line-height: 0;
+}
+.assets-flag.is-square {
+  font-size: 34px;
+}
+.assets-flag.is-round {
+  font-size: 36px;
+}
+.assets-code {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+/* An avatar or a photo inside a cell, with room around it for the selected ring. */
+.assets-avatar {
+  display: block;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+}
+.assets-avatar.is-round {
+  border-radius: 50%;
+}
+.assets-sample {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.assets-sample.is-round {
+  border-radius: 50%;
+}
+/* Photos keep a 4:3 shape, three across. */
+.assets-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.assets-photos .k-cell {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+.assets-photos .k-cell.is-selected {
+  outline: 1px solid var(--border-selected);
+  outline-offset: 0;
+}
+.assets-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.assets-wait {
+  color: var(--icon-tertiary);
+}
+.assets-actions {
+  margin-top: 6px;
+}
+.assets-pick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+}
+
+/* A drawing that fills a Stage with a margin. */
+.assets-fit {
+  position: absolute;
+  inset: 16px;
+}
+.assets-fit > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.assets-device {
+  display: block;
+  height: 22px;
+  width: auto;
+  max-width: 100%;
+}
+.assets-device path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A layer's own box, small, at the start of its row. */
+.assets-wire {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 24px;
+}
+.assets-wire > svg {
+  width: 100%;
+  height: 100%;
+}

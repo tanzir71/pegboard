@@ -1,0 +1,101 @@
+{
+  "export.summary": {
+    "collections": [
+      { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 },
+      { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
+    ],
+    "textStyles": 1
+  },
+  "export.read": {
+    "collections": [
+      { "id": "c1", "name": "Color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
+        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
+        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } },
+        { "name": "text/kicker", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "alias", "collection": "Color", "name": "text/primary" }, "d": { "kind": "alias", "collection": "Color", "name": "text/primary" } } },
+        { "name": "accent/signal", "type": "color", "description": "", "scopes": [], "values": { "l": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } } } }
+      ] },
+      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
+        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } },
+        { "name": "radius/none", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "m": { "kind": "number", "value": 0 } } },
+        { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "m": { "kind": "number", "value": 32 } } }
+      ] }
+    ],
+    "textStyles": []
+  },
+  "import.read": {
+    "collections": [
+      { "id": "c1", "name": "color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
+        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
+        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.2, "g": 0.2, "b": 0.2, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } }
+      ] },
+      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
+        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } }
+      ] }
+    ],
+    "textStyles": []
+  },
+  "styles.read": {
+    "styles": [
+      { "id": "S:1", "name": "Brand/Plum", "kind": "solid", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 }, "reason": "" },
+      { "id": "S:2", "name": "Brand/Gold", "kind": "solid", "color": { "r": 0.949, "g": 0.776, "b": 0.243, "a": 1 }, "reason": "" },
+      { "id": "S:3", "name": "Text/Primary", "kind": "solid", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 }, "reason": "" },
+      { "id": "S:4", "name": "Text/Muted", "kind": "solid", "color": { "r": 0.29, "g": 0.322, "b": 0.369, "a": 1 }, "reason": "" },
+      { "id": "S:5", "name": "Surface/Card", "kind": "solid", "color": { "r": 1, "g": 1, "b": 1, "a": 1 }, "reason": "" },
+      { "id": "S:6", "name": "Overlay/Scrim", "kind": "solid", "color": { "r": 0, "g": 0, "b": 0, "a": 0.4 }, "reason": "" },
+      { "id": "S:7", "name": "Hero/Fade", "kind": "gradient", "color": null, "reason": "Gradient" },
+      { "id": "S:8", "name": "Hero/Photo", "kind": "image", "color": null, "reason": "Image fill" },
+      { "id": "S:9", "name": "Badge/Layered", "kind": "other", "color": null, "reason": "2 paints, a variable holds one" }
+    ],
+    "collections": [
+      { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4, "names": ["surface/bg", "text/primary", "text/kicker", "Text/Primary"] },
+      { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3, "names": ["space/4", "radius/none", "control/height"] }
+    ]
+  },
+  "scales.collections": [
+    { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 },
+    { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
+  ],
+  "modes.read": {
+    "collections": [
+      { "id": "c1", "name": "Color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
+        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
+        { "name": "surface/card", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.086, "g": 0.102, "b": 0.125, "a": 1 } } } },
+        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } },
+        { "name": "text/muted", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.29, "g": 0.322, "b": 0.369, "a": 1 } } } },
+        { "name": "text/kicker", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "alias", "collection": "Color", "name": "text/primary" }, "d": { "kind": "alias", "collection": "Color", "name": "text/primary" } } },
+        { "name": "accent/signal", "type": "color", "description": "", "scopes": [], "values": { "l": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } } } },
+        { "name": "accent/link", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.114, "g": 0.306, "b": 0.847, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.376, "g": 0.647, "b": 0.98, "a": 1 } } } },
+        { "name": "border/subtle", "type": "color", "description": "", "scopes": ["STROKE_COLOR"], "values": { "l": { "kind": "color", "color": { "r": 0.847, "g": 0.867, "b": 0.89, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.847, "g": 0.867, "b": 0.89, "a": 1 } } } },
+        { "name": "border/width", "type": "number", "description": "", "scopes": ["STROKE_FLOAT"], "values": { "l": { "kind": "number", "value": 1 }, "d": { "kind": "number", "value": 1 } } }
+      ] },
+      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
+        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } },
+        { "name": "radius/md", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "m": { "kind": "number", "value": 8 } } },
+        { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "m": { "kind": "number", "value": 32 } } }
+      ] }
+    ],
+    "textStyles": []
+  },
+  "rebind.scan": {
+    "scope": "page",
+    "scanned": 1284,
+    "colors": [
+      { "key": "c:VariableID:1:4", "name": "text/primary", "collection": "Color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 }, "layers": 212, "uses": 218, "exact": true, "alike": 0 },
+      { "key": "c:VariableID:1:2", "name": "surface/bg", "collection": "Color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 }, "layers": 46, "uses": 46, "exact": true, "alike": 0 },
+      { "key": "c:VariableID:1:9", "name": "border/subtle", "collection": "Color", "color": { "r": 0.847, "g": 0.867, "b": 0.89, "a": 1 }, "layers": 31, "uses": 33, "exact": true, "alike": 1 },
+      { "key": "c:VariableID:1:7", "name": "accent/signal", "collection": "Color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 }, "layers": 9, "uses": 9, "exact": true, "alike": 0 }
+    ],
+    "numbers": [
+      { "key": "n:VariableID:2:1:padding", "name": "space/4", "collection": "Layout", "value": 16, "use": "padding", "layers": 38, "uses": 124, "alike": 0 },
+      { "key": "n:VariableID:2:1:gap", "name": "space/4", "collection": "Layout", "value": 16, "use": "gap", "layers": 22, "uses": 22, "alike": 0 },
+      { "key": "n:VariableID:2:3:radius", "name": "radius/md", "collection": "Layout", "value": 8, "use": "radius", "layers": 17, "uses": 68, "alike": 0 }
+    ],
+    "insideInstances": 64,
+    "mixedText": 2,
+    "candidates": { "colors": 8, "numbers": 3 },
+    "collections": [
+      { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 9 },
+      { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
+    ]
+  }
+}

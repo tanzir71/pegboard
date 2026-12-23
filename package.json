@@ -1,0 +1,47 @@
+{
+  "name": "pegboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nine open-source Figma plugin suites with 53 tools, covering jobs that popular paid plugins charge for.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tanzir71/pegboard.git"
+  },
+  "homepage": "https://github.com/tanzir71/pegboard#readme",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "preview": "node scripts/preview.mjs",
+    "shots": "node scripts/shots.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@dicebear/core": "9.4.3",
+    "@dicebear/initials": "9.4.3",
+    "@dicebear/lorelei": "9.4.3",
+    "@dicebear/open-peeps": "9.4.3",
+    "@dicebear/shapes": "9.4.3",
+    "@dicebear/thumbs": "9.4.3",
+    "@figma/plugin-typings": "^1.143.0",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@types/pako": "^3.0.0",
+    "@types/upng-js": "^2.1.5",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "imagetracerjs": "1.2.6",
+    "lucide-static": "^1.96.0",
+    "pako": "^3.0.3",
+    "pdf-lib": "1.17.1",
+    "preact": "^11.3.0",
+    "qrcode-generator": "2.0.4",
+    "typescript": "^7.1.2",
+    "upng-js": "2.1.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Handoff",
+  "id": "pegboard-handoff",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Code", "command": "code" },
+    { "name": "Inspect", "command": "inspect" },
+    { "name": "Specs", "command": "specs" },
+    { "name": "Variants", "command": "variants" },
+    { "name": "Email", "command": "email" },
+    { "name": "Asset list", "command": "assets" }
+  ]
+}

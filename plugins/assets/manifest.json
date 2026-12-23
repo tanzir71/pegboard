@@ -1,0 +1,22 @@
+{
+  "name": "Pegboard Assets",
+  "id": "pegboard-assets",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["https://api.iconify.design", "https://picsum.photos", "https://fastly.picsum.photos"],
+    "reasoning": "Icons, flags and logos come from the public Iconify API. Placeholder photos come from picsum.photos. Only your search words are sent."
+  },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Icons", "command": "icons" },
+    { "name": "Avatars", "command": "avatars" },
+    { "name": "Mockups", "command": "mockups" },
+    { "name": "Placeholders", "command": "placeholders" },
+    { "name": "Flags and logos", "command": "flags" }
+  ]
+}

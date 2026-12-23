@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2020", "dom", "dom.iterable"],
+    "types": ["@figma/plugin-typings"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "paths": {
+      "@ofp/kit": ["./packages/kit/src/index.ts"],
+      "@ofp/sandbox": ["./packages/sandbox/src/index.ts"],
+      "@ofp/shared": ["./packages/shared/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src/**/*", "plugins/*/src/**/*", "types/**/*.d.ts"],
+  "exclude": ["**/dist/**", "node_modules"]
+}

@@ -1,0 +1,4104 @@
+{
+  "selection": {
+    "count": 1,
+    "names": [
+      "Card / Pricing"
+    ],
+    "types": [
+      "COMPONENT"
+    ],
+    "pageName": "Pricing"
+  },
+  "code.read": {
+    "snapshot": {
+      "root": {
+        "id": "3:1",
+        "type": "COMPONENT",
+        "kind": "frame",
+        "name": "Card / Pricing",
+        "x": 120,
+        "y": 80,
+        "width": 320,
+        "height": 293,
+        "pageX": 120,
+        "pageY": 80,
+        "rotation": 0,
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "absolute": false,
+        "layout": {
+          "mode": "column",
+          "wrap": false,
+          "gap": 16,
+          "crossGap": 0,
+          "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+          },
+          "justify": "start",
+          "align": "start",
+          "spreadLines": false,
+          "columns": 0
+        },
+        "fills": [
+          {
+            "kind": "solid",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1,
+              "a": 1
+            },
+            "variable": "surface/card"
+          }
+        ],
+        "stroke": {
+          "paints": [
+            {
+              "kind": "solid",
+              "color": {
+                "r": 0.9019607843137255,
+                "g": 0.9019607843137255,
+                "b": 0.9019607843137255,
+                "a": 1
+              },
+              "variable": "border/default"
+            }
+          ],
+          "weights": {
+            "top": 1,
+            "right": 1,
+            "bottom": 1,
+            "left": 1
+          },
+          "align": "inside",
+          "dashed": false
+        },
+        "radius": {
+          "tl": 12,
+          "tr": 12,
+          "br": 12,
+          "bl": 12
+        },
+        "opacity": 1,
+        "blend": "normal",
+        "effects": [
+          {
+            "kind": "drop-shadow",
+            "color": {
+              "r": 0,
+              "g": 0,
+              "b": 0,
+              "a": 0.08
+            },
+            "x": 0,
+            "y": 4,
+            "blur": 16,
+            "spread": 0
+          }
+        ],
+        "clips": false,
+        "bound": {
+          "gap": "space/4",
+          "paddingTop": "space/6",
+          "paddingRight": "space/6",
+          "paddingBottom": "space/6",
+          "paddingLeft": "space/6",
+          "radius": "radius/l"
+        },
+        "mixed": [],
+        "children": [
+          {
+            "id": "3:2",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "Header",
+            "x": 24,
+            "y": 24,
+            "width": 272,
+            "height": 24,
+            "pageX": 144,
+            "pageY": 104,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 8,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "3:3",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Plan name",
+                "x": 0,
+                "y": 0,
+                "width": 208,
+                "height": 24,
+                "pageX": 144,
+                "pageY": 104,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.07058823529411765,
+                      "g": 0.09411764705882353,
+                      "b": 0.12156862745098039,
+                      "a": 1
+                    },
+                    "variable": "text/primary"
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "Team",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Semi Bold",
+                  "fontWeight": 600,
+                  "italic": false,
+                  "fontSize": 16,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 24
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": 0
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0,
+                  "style": "Heading/S"
+                }
+              },
+              {
+                "id": "3:4",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Badge",
+                "x": 216,
+                "y": 2,
+                "width": 56,
+                "height": 20,
+                "pageX": 360,
+                "pageY": 106,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "row",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 2,
+                    "right": 8,
+                    "bottom": 2,
+                    "left": 8
+                  },
+                  "justify": "start",
+                  "align": "center",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.8980392156862745,
+                      "g": 0.9568627450980393,
+                      "b": 1,
+                      "a": 1
+                    },
+                    "variable": "accent/brand-soft"
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 10,
+                  "tr": 10,
+                  "br": 10,
+                  "bl": 10
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "3:5",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Badge label",
+                    "x": 8,
+                    "y": 2,
+                    "width": 40,
+                    "height": 16,
+                    "pageX": 368,
+                    "pageY": 108,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0,
+                          "g": 0.4823529411764706,
+                          "b": 0.8980392156862745,
+                          "a": 1
+                        },
+                        "variable": "accent/brand-ink"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Popular",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Medium",
+                      "fontWeight": 500,
+                      "italic": false,
+                      "fontSize": 11,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 16
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0,
+                      "style": "Label/S"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "3:6",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "Price",
+            "x": 24,
+            "y": 64,
+            "width": 272,
+            "height": 40,
+            "pageX": 144,
+            "pageY": 144,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 4,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "end",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "3:7",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Amount",
+                "x": 0,
+                "y": 0,
+                "width": 62,
+                "height": 40,
+                "pageX": 144,
+                "pageY": 144,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.07058823529411765,
+                      "g": 0.09411764705882353,
+                      "b": 0.12156862745098039,
+                      "a": 1
+                    },
+                    "variable": "text/primary"
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "$12",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Bold",
+                  "fontWeight": 700,
+                  "italic": false,
+                  "fontSize": 32,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 40
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": -2
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0,
+                  "style": "Display/M"
+                }
+              },
+              {
+                "id": "3:8",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Period",
+                "x": 66,
+                "y": 24,
+                "width": 96,
+                "height": 16,
+                "pageX": 210,
+                "pageY": 168,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.4196078431372549,
+                      "g": 0.4470588235294118,
+                      "b": 0.5019607843137255,
+                      "a": 1
+                    },
+                    "variable": "text/muted"
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "per seat / month",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Regular",
+                  "fontWeight": 400,
+                  "italic": false,
+                  "fontSize": 12,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 16
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": 0
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0,
+                  "style": "Body/S"
+                }
+              }
+            ]
+          },
+          {
+            "id": "3:9",
+            "type": "RECTANGLE",
+            "kind": "rect",
+            "name": "Divider",
+            "x": 24,
+            "y": 120,
+            "width": 272,
+            "height": 1,
+            "pageX": 144,
+            "pageY": 200,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "fixed"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.9019607843137255,
+                  "g": 0.9019607843137255,
+                  "b": 0.9019607843137255,
+                  "a": 1
+                },
+                "variable": "border/default"
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": []
+          },
+          {
+            "id": "3:10",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "Features",
+            "x": 24,
+            "y": 137,
+            "width": 272,
+            "height": 76,
+            "pageX": 144,
+            "pageY": 217,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "column",
+              "wrap": false,
+              "gap": 8,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {
+              "gap": "space/2"
+            },
+            "mixed": [],
+            "children": [
+              {
+                "id": "3:11",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Feature 1",
+                "x": 0,
+                "y": 0,
+                "width": 272,
+                "height": 20,
+                "pageX": 144,
+                "pageY": 217,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "row",
+                  "wrap": false,
+                  "gap": 8,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "center",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "3:12",
+                    "type": "VECTOR",
+                    "kind": "vector",
+                    "name": "Check",
+                    "x": 0,
+                    "y": 2,
+                    "width": 16,
+                    "height": 16,
+                    "pageX": 144,
+                    "pageY": 219,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fixed",
+                      "vertical": "fixed"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.050980392156862744,
+                          "g": 0.6,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "variable": "accent/brand"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": []
+                  },
+                  {
+                    "id": "3:13",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Label",
+                    "x": 24,
+                    "y": 0,
+                    "width": 248,
+                    "height": 20,
+                    "pageX": 168,
+                    "pageY": 217,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.07058823529411765,
+                          "g": 0.09411764705882353,
+                          "b": 0.12156862745098039,
+                          "a": 1
+                        },
+                        "variable": "text/primary"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Unlimited projects",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Regular",
+                      "fontWeight": 400,
+                      "italic": false,
+                      "fontSize": 13,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0,
+                      "style": "Body/M"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "3:14",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Feature 2",
+                "x": 0,
+                "y": 28,
+                "width": 272,
+                "height": 20,
+                "pageX": 144,
+                "pageY": 245,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "row",
+                  "wrap": false,
+                  "gap": 8,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "center",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "3:15",
+                    "type": "VECTOR",
+                    "kind": "vector",
+                    "name": "Check",
+                    "x": 0,
+                    "y": 2,
+                    "width": 16,
+                    "height": 16,
+                    "pageX": 144,
+                    "pageY": 247,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fixed",
+                      "vertical": "fixed"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.050980392156862744,
+                          "g": 0.6,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "variable": "accent/brand"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": []
+                  },
+                  {
+                    "id": "3:16",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Label",
+                    "x": 24,
+                    "y": 0,
+                    "width": 248,
+                    "height": 20,
+                    "pageX": 168,
+                    "pageY": 245,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.07058823529411765,
+                          "g": 0.09411764705882353,
+                          "b": 0.12156862745098039,
+                          "a": 1
+                        },
+                        "variable": "text/primary"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Shared libraries",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Regular",
+                      "fontWeight": 400,
+                      "italic": false,
+                      "fontSize": 13,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0,
+                      "style": "Body/M"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "3:17",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Feature 3",
+                "x": 0,
+                "y": 56,
+                "width": 272,
+                "height": 20,
+                "pageX": 144,
+                "pageY": 273,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "row",
+                  "wrap": false,
+                  "gap": 8,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "center",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "3:18",
+                    "type": "VECTOR",
+                    "kind": "vector",
+                    "name": "Check",
+                    "x": 0,
+                    "y": 2,
+                    "width": 16,
+                    "height": 16,
+                    "pageX": 144,
+                    "pageY": 275,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fixed",
+                      "vertical": "fixed"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.050980392156862744,
+                          "g": 0.6,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "variable": "accent/brand"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": []
+                  },
+                  {
+                    "id": "3:19",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Label",
+                    "x": 24,
+                    "y": 0,
+                    "width": 248,
+                    "height": 20,
+                    "pageX": 168,
+                    "pageY": 273,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.07058823529411765,
+                          "g": 0.09411764705882353,
+                          "b": 0.12156862745098039,
+                          "a": 1
+                        },
+                        "variable": "text/primary"
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Priority support",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Regular",
+                      "fontWeight": 400,
+                      "italic": false,
+                      "fontSize": 13,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0,
+                      "style": "Body/M"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "3:20",
+            "type": "INSTANCE",
+            "kind": "frame",
+            "name": "Button",
+            "x": 24,
+            "y": 229,
+            "width": 272,
+            "height": 40,
+            "pageX": 144,
+            "pageY": 309,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 10,
+                "right": 16,
+                "bottom": 10,
+                "left": 16
+              },
+              "justify": "center",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.050980392156862744,
+                  "g": 0.6,
+                  "b": 1,
+                  "a": 1
+                },
+                "variable": "accent/brand"
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 8,
+              "tr": 8,
+              "br": 8,
+              "bl": 8
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {
+              "radius": "radius/m"
+            },
+            "mixed": [],
+            "children": [
+              {
+                "id": "3:21",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Label",
+                "x": 94,
+                "y": 10,
+                "width": 84,
+                "height": 20,
+                "pageX": 238,
+                "pageY": 319,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 1,
+                      "g": 1,
+                      "b": 1,
+                      "a": 1
+                    },
+                    "variable": "text/on-brand"
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "Choose Team",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Semi Bold",
+                  "fontWeight": 600,
+                  "italic": false,
+                  "fontSize": 13,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 20
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": 0
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0,
+                  "style": "Label/M"
+                }
+              }
+            ]
+          }
+        ],
+        "effectStyle": "Elevation/Card"
+      },
+      "count": 21,
+      "truncated": false
+    },
+    "selected": 1
+  },
+  "inspect.read": {
+    "layers": [
+      {
+        "node": {
+          "id": "3:20",
+          "type": "INSTANCE",
+          "kind": "frame",
+          "name": "Button",
+          "x": 24,
+          "y": 229,
+          "width": 272,
+          "height": 40,
+          "pageX": 144,
+          "pageY": 309,
+          "rotation": 0,
+          "sizing": {
+            "horizontal": "fill",
+            "vertical": "hug"
+          },
+          "absolute": false,
+          "layout": {
+            "mode": "row",
+            "wrap": false,
+            "gap": 0,
+            "crossGap": 0,
+            "padding": {
+              "top": 10,
+              "right": 16,
+              "bottom": 10,
+              "left": 16
+            },
+            "justify": "center",
+            "align": "center",
+            "spreadLines": false,
+            "columns": 0
+          },
+          "fills": [
+            {
+              "kind": "solid",
+              "color": {
+                "r": 0.050980392156862744,
+                "g": 0.6,
+                "b": 1,
+                "a": 1
+              },
+              "variable": "accent/brand"
+            }
+          ],
+          "stroke": null,
+          "radius": {
+            "tl": 8,
+            "tr": 8,
+            "br": 8,
+            "bl": 8
+          },
+          "opacity": 1,
+          "blend": "normal",
+          "effects": [],
+          "clips": false,
+          "bound": {
+            "radius": "radius/m"
+          },
+          "mixed": [],
+          "children": [
+            {
+              "id": "3:21",
+              "type": "TEXT",
+              "kind": "text",
+              "name": "Label",
+              "x": 94,
+              "y": 10,
+              "width": 84,
+              "height": 20,
+              "pageX": 238,
+              "pageY": 319,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "hug",
+                "vertical": "hug"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "none",
+                "wrap": false,
+                "gap": 0,
+                "crossGap": 0,
+                "padding": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "justify": "start",
+                "align": "start",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [
+                {
+                  "kind": "solid",
+                  "color": {
+                    "r": 1,
+                    "g": 1,
+                    "b": 1,
+                    "a": 1
+                  },
+                  "variable": "text/on-brand"
+                }
+              ],
+              "stroke": null,
+              "radius": {
+                "tl": 0,
+                "tr": 0,
+                "br": 0,
+                "bl": 0
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {},
+              "mixed": [],
+              "children": [],
+              "text": {
+                "characters": "Choose Team",
+                "fontFamily": "Inter",
+                "fontStyle": "Semi Bold",
+                "fontWeight": 600,
+                "italic": false,
+                "fontSize": 13,
+                "lineHeight": {
+                  "unit": "px",
+                  "value": 20
+                },
+                "letterSpacing": {
+                  "unit": "percent",
+                  "value": 0
+                },
+                "alignH": "left",
+                "alignV": "top",
+                "textCase": "none",
+                "decoration": "none",
+                "truncate": false,
+                "maxLines": 0,
+                "style": "Label/M"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "id": "3:1",
+          "type": "COMPONENT",
+          "kind": "frame",
+          "name": "Card / Pricing",
+          "x": 120,
+          "y": 80,
+          "width": 320,
+          "height": 293,
+          "pageX": 120,
+          "pageY": 80,
+          "rotation": 0,
+          "sizing": {
+            "horizontal": "fixed",
+            "vertical": "hug"
+          },
+          "absolute": false,
+          "layout": {
+            "mode": "column",
+            "wrap": false,
+            "gap": 16,
+            "crossGap": 0,
+            "padding": {
+              "top": 24,
+              "right": 24,
+              "bottom": 24,
+              "left": 24
+            },
+            "justify": "start",
+            "align": "start",
+            "spreadLines": false,
+            "columns": 0
+          },
+          "fills": [
+            {
+              "kind": "solid",
+              "color": {
+                "r": 1,
+                "g": 1,
+                "b": 1,
+                "a": 1
+              },
+              "variable": "surface/card"
+            }
+          ],
+          "stroke": {
+            "paints": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.9019607843137255,
+                  "g": 0.9019607843137255,
+                  "b": 0.9019607843137255,
+                  "a": 1
+                },
+                "variable": "border/default"
+              }
+            ],
+            "weights": {
+              "top": 1,
+              "right": 1,
+              "bottom": 1,
+              "left": 1
+            },
+            "align": "inside",
+            "dashed": false
+          },
+          "radius": {
+            "tl": 12,
+            "tr": 12,
+            "br": 12,
+            "bl": 12
+          },
+          "opacity": 1,
+          "blend": "normal",
+          "effects": [
+            {
+              "kind": "drop-shadow",
+              "color": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 0.08
+              },
+              "x": 0,
+              "y": 4,
+              "blur": 16,
+              "spread": 0
+            }
+          ],
+          "clips": false,
+          "bound": {
+            "gap": "space/4",
+            "paddingTop": "space/6",
+            "paddingRight": "space/6",
+            "paddingBottom": "space/6",
+            "paddingLeft": "space/6",
+            "radius": "radius/l"
+          },
+          "mixed": [],
+          "children": [],
+          "effectStyle": "Elevation/Card"
+        }
+      },
+      {
+        "node": {
+          "id": "3:1",
+          "type": "COMPONENT",
+          "kind": "frame",
+          "name": "Card / Pricing",
+          "x": 120,
+          "y": 80,
+          "width": 320,
+          "height": 293,
+          "pageX": 120,
+          "pageY": 80,
+          "rotation": 0,
+          "sizing": {
+            "horizontal": "fixed",
+            "vertical": "hug"
+          },
+          "absolute": false,
+          "layout": {
+            "mode": "column",
+            "wrap": false,
+            "gap": 16,
+            "crossGap": 0,
+            "padding": {
+              "top": 24,
+              "right": 24,
+              "bottom": 24,
+              "left": 24
+            },
+            "justify": "start",
+            "align": "start",
+            "spreadLines": false,
+            "columns": 0
+          },
+          "fills": [
+            {
+              "kind": "solid",
+              "color": {
+                "r": 1,
+                "g": 1,
+                "b": 1,
+                "a": 1
+              },
+              "variable": "surface/card"
+            }
+          ],
+          "stroke": {
+            "paints": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.9019607843137255,
+                  "g": 0.9019607843137255,
+                  "b": 0.9019607843137255,
+                  "a": 1
+                },
+                "variable": "border/default"
+              }
+            ],
+            "weights": {
+              "top": 1,
+              "right": 1,
+              "bottom": 1,
+              "left": 1
+            },
+            "align": "inside",
+            "dashed": false
+          },
+          "radius": {
+            "tl": 12,
+            "tr": 12,
+            "br": 12,
+            "bl": 12
+          },
+          "opacity": 1,
+          "blend": "normal",
+          "effects": [
+            {
+              "kind": "drop-shadow",
+              "color": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 0.08
+              },
+              "x": 0,
+              "y": 4,
+              "blur": 16,
+              "spread": 0
+            }
+          ],
+          "clips": false,
+          "bound": {
+            "gap": "space/4",
+            "paddingTop": "space/6",
+            "paddingRight": "space/6",
+            "paddingBottom": "space/6",
+            "paddingLeft": "space/6",
+            "radius": "radius/l"
+          },
+          "mixed": [],
+          "children": [
+            {
+              "id": "3:2",
+              "type": "FRAME",
+              "kind": "frame",
+              "name": "Header",
+              "x": 24,
+              "y": 24,
+              "width": 272,
+              "height": 24,
+              "pageX": 144,
+              "pageY": 104,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "fill",
+                "vertical": "hug"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "row",
+                "wrap": false,
+                "gap": 8,
+                "crossGap": 0,
+                "padding": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "justify": "start",
+                "align": "center",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [],
+              "stroke": null,
+              "radius": {
+                "tl": 0,
+                "tr": 0,
+                "br": 0,
+                "bl": 0
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {},
+              "mixed": [],
+              "children": []
+            },
+            {
+              "id": "3:6",
+              "type": "FRAME",
+              "kind": "frame",
+              "name": "Price",
+              "x": 24,
+              "y": 64,
+              "width": 272,
+              "height": 40,
+              "pageX": 144,
+              "pageY": 144,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "fill",
+                "vertical": "hug"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "row",
+                "wrap": false,
+                "gap": 4,
+                "crossGap": 0,
+                "padding": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "justify": "start",
+                "align": "end",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [],
+              "stroke": null,
+              "radius": {
+                "tl": 0,
+                "tr": 0,
+                "br": 0,
+                "bl": 0
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {},
+              "mixed": [],
+              "children": []
+            },
+            {
+              "id": "3:9",
+              "type": "RECTANGLE",
+              "kind": "rect",
+              "name": "Divider",
+              "x": 24,
+              "y": 120,
+              "width": 272,
+              "height": 1,
+              "pageX": 144,
+              "pageY": 200,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "fill",
+                "vertical": "fixed"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "none",
+                "wrap": false,
+                "gap": 0,
+                "crossGap": 0,
+                "padding": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "justify": "start",
+                "align": "start",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [
+                {
+                  "kind": "solid",
+                  "color": {
+                    "r": 0.9019607843137255,
+                    "g": 0.9019607843137255,
+                    "b": 0.9019607843137255,
+                    "a": 1
+                  },
+                  "variable": "border/default"
+                }
+              ],
+              "stroke": null,
+              "radius": {
+                "tl": 0,
+                "tr": 0,
+                "br": 0,
+                "bl": 0
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {},
+              "mixed": [],
+              "children": []
+            },
+            {
+              "id": "3:10",
+              "type": "FRAME",
+              "kind": "frame",
+              "name": "Features",
+              "x": 24,
+              "y": 137,
+              "width": 272,
+              "height": 76,
+              "pageX": 144,
+              "pageY": 217,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "fill",
+                "vertical": "hug"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "column",
+                "wrap": false,
+                "gap": 8,
+                "crossGap": 0,
+                "padding": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "justify": "start",
+                "align": "start",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [],
+              "stroke": null,
+              "radius": {
+                "tl": 0,
+                "tr": 0,
+                "br": 0,
+                "bl": 0
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {
+                "gap": "space/2"
+              },
+              "mixed": [],
+              "children": []
+            },
+            {
+              "id": "3:20",
+              "type": "INSTANCE",
+              "kind": "frame",
+              "name": "Button",
+              "x": 24,
+              "y": 229,
+              "width": 272,
+              "height": 40,
+              "pageX": 144,
+              "pageY": 309,
+              "rotation": 0,
+              "sizing": {
+                "horizontal": "fill",
+                "vertical": "hug"
+              },
+              "absolute": false,
+              "layout": {
+                "mode": "row",
+                "wrap": false,
+                "gap": 0,
+                "crossGap": 0,
+                "padding": {
+                  "top": 10,
+                  "right": 16,
+                  "bottom": 10,
+                  "left": 16
+                },
+                "justify": "center",
+                "align": "center",
+                "spreadLines": false,
+                "columns": 0
+              },
+              "fills": [
+                {
+                  "kind": "solid",
+                  "color": {
+                    "r": 0.050980392156862744,
+                    "g": 0.6,
+                    "b": 1,
+                    "a": 1
+                  },
+                  "variable": "accent/brand"
+                }
+              ],
+              "stroke": null,
+              "radius": {
+                "tl": 8,
+                "tr": 8,
+                "br": 8,
+                "bl": 8
+              },
+              "opacity": 1,
+              "blend": "normal",
+              "effects": [],
+              "clips": false,
+              "bound": {
+                "radius": "radius/m"
+              },
+              "mixed": [],
+              "children": []
+            }
+          ],
+          "effectStyle": "Elevation/Card"
+        },
+        "parent": null
+      }
+    ],
+    "selected": 2
+  },
+  "specs.status": {
+    "kind": "frame",
+    "reason": "",
+    "name": "Card / Pricing",
+    "width": 320,
+    "height": 293,
+    "autoLayout": true,
+    "hasSpecs": false
+  },
+  "specs.draw": {
+    "name": "Card / Pricing",
+    "bands": 16,
+    "frames": 5,
+    "textStyles": 6,
+    "colours": 8,
+    "rotated": 0,
+    "truncated": false,
+    "replaced": false
+  },
+  "specs.remove": {
+    "removed": 1
+  },
+  "variants.read": {
+    "kind": "set",
+    "reason": "",
+    "set": {
+      "id": "10:0",
+      "name": "Button",
+      "props": [
+        {
+          "name": "Size",
+          "values": [
+            "Small",
+            "Medium",
+            "Large"
+          ]
+        },
+        {
+          "name": "State",
+          "values": [
+            "Default",
+            "Hover",
+            "Pressed",
+            "Disabled"
+          ]
+        },
+        {
+          "name": "Icon",
+          "values": [
+            "False",
+            "True"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "10:1",
+          "name": "Size=Small, State=Default, Icon=False",
+          "props": {
+            "Size": "Small",
+            "State": "Default",
+            "Icon": "False"
+          },
+          "width": 64,
+          "height": 28
+        },
+        {
+          "id": "10:2",
+          "name": "Size=Small, State=Hover, Icon=False",
+          "props": {
+            "Size": "Small",
+            "State": "Hover",
+            "Icon": "False"
+          },
+          "width": 64,
+          "height": 28
+        },
+        {
+          "id": "10:3",
+          "name": "Size=Small, State=Pressed, Icon=False",
+          "props": {
+            "Size": "Small",
+            "State": "Pressed",
+            "Icon": "False"
+          },
+          "width": 64,
+          "height": 28
+        },
+        {
+          "id": "10:4",
+          "name": "Size=Small, State=Disabled, Icon=False",
+          "props": {
+            "Size": "Small",
+            "State": "Disabled",
+            "Icon": "False"
+          },
+          "width": 64,
+          "height": 28
+        },
+        {
+          "id": "10:5",
+          "name": "Size=Medium, State=Default, Icon=False",
+          "props": {
+            "Size": "Medium",
+            "State": "Default",
+            "Icon": "False"
+          },
+          "width": 80,
+          "height": 36
+        },
+        {
+          "id": "10:6",
+          "name": "Size=Medium, State=Hover, Icon=False",
+          "props": {
+            "Size": "Medium",
+            "State": "Hover",
+            "Icon": "False"
+          },
+          "width": 80,
+          "height": 36
+        },
+        {
+          "id": "10:7",
+          "name": "Size=Medium, State=Pressed, Icon=False",
+          "props": {
+            "Size": "Medium",
+            "State": "Pressed",
+            "Icon": "False"
+          },
+          "width": 80,
+          "height": 36
+        },
+        {
+          "id": "10:8",
+          "name": "Size=Medium, State=Disabled, Icon=False",
+          "props": {
+            "Size": "Medium",
+            "State": "Disabled",
+            "Icon": "False"
+          },
+          "width": 80,
+          "height": 36
+        },
+        {
+          "id": "10:9",
+          "name": "Size=Large, State=Default, Icon=False",
+          "props": {
+            "Size": "Large",
+            "State": "Default",
+            "Icon": "False"
+          },
+          "width": 100,
+          "height": 44
+        },
+        {
+          "id": "10:10",
+          "name": "Size=Large, State=Hover, Icon=False",
+          "props": {
+            "Size": "Large",
+            "State": "Hover",
+            "Icon": "False"
+          },
+          "width": 100,
+          "height": 44
+        },
+        {
+          "id": "10:11",
+          "name": "Size=Large, State=Pressed, Icon=False",
+          "props": {
+            "Size": "Large",
+            "State": "Pressed",
+            "Icon": "False"
+          },
+          "width": 100,
+          "height": 44
+        },
+        {
+          "id": "10:12",
+          "name": "Size=Large, State=Disabled, Icon=False",
+          "props": {
+            "Size": "Large",
+            "State": "Disabled",
+            "Icon": "False"
+          },
+          "width": 100,
+          "height": 44
+        },
+        {
+          "id": "10:13",
+          "name": "Size=Small, State=Default, Icon=True",
+          "props": {
+            "Size": "Small",
+            "State": "Default",
+            "Icon": "True"
+          },
+          "width": 84,
+          "height": 28
+        },
+        {
+          "id": "10:14",
+          "name": "Size=Small, State=Hover, Icon=True",
+          "props": {
+            "Size": "Small",
+            "State": "Hover",
+            "Icon": "True"
+          },
+          "width": 84,
+          "height": 28
+        },
+        {
+          "id": "10:15",
+          "name": "Size=Small, State=Pressed, Icon=True",
+          "props": {
+            "Size": "Small",
+            "State": "Pressed",
+            "Icon": "True"
+          },
+          "width": 84,
+          "height": 28
+        },
+        {
+          "id": "10:16",
+          "name": "Size=Small, State=Disabled, Icon=True",
+          "props": {
+            "Size": "Small",
+            "State": "Disabled",
+            "Icon": "True"
+          },
+          "width": 84,
+          "height": 28
+        },
+        {
+          "id": "10:17",
+          "name": "Size=Medium, State=Default, Icon=True",
+          "props": {
+            "Size": "Medium",
+            "State": "Default",
+            "Icon": "True"
+          },
+          "width": 100,
+          "height": 36
+        },
+        {
+          "id": "10:18",
+          "name": "Size=Medium, State=Hover, Icon=True",
+          "props": {
+            "Size": "Medium",
+            "State": "Hover",
+            "Icon": "True"
+          },
+          "width": 100,
+          "height": 36
+        },
+        {
+          "id": "10:19",
+          "name": "Size=Medium, State=Pressed, Icon=True",
+          "props": {
+            "Size": "Medium",
+            "State": "Pressed",
+            "Icon": "True"
+          },
+          "width": 100,
+          "height": 36
+        },
+        {
+          "id": "10:20",
+          "name": "Size=Medium, State=Disabled, Icon=True",
+          "props": {
+            "Size": "Medium",
+            "State": "Disabled",
+            "Icon": "True"
+          },
+          "width": 100,
+          "height": 36
+        },
+        {
+          "id": "10:21",
+          "name": "Size=Large, State=Default, Icon=True",
+          "props": {
+            "Size": "Large",
+            "State": "Default",
+            "Icon": "True"
+          },
+          "width": 120,
+          "height": 44
+        },
+        {
+          "id": "10:22",
+          "name": "Size=Large, State=Hover, Icon=True",
+          "props": {
+            "Size": "Large",
+            "State": "Hover",
+            "Icon": "True"
+          },
+          "width": 120,
+          "height": 44
+        },
+        {
+          "id": "10:23",
+          "name": "Size=Large, State=Pressed, Icon=True",
+          "props": {
+            "Size": "Large",
+            "State": "Pressed",
+            "Icon": "True"
+          },
+          "width": 120,
+          "height": 44
+        }
+      ]
+    },
+    "hasSheet": false
+  },
+  "variants.build": {
+    "name": "Button",
+    "filled": 23,
+    "empty": 1,
+    "tables": 2,
+    "unplaced": 0,
+    "replaced": false
+  },
+  "email.read": {
+    "snapshot": {
+      "root": {
+        "id": "2:1",
+        "type": "FRAME",
+        "kind": "frame",
+        "name": "Email / Weekly digest",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 675,
+        "pageX": 0,
+        "pageY": 0,
+        "rotation": 0,
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "absolute": false,
+        "layout": {
+          "mode": "column",
+          "wrap": false,
+          "gap": 20,
+          "crossGap": 0,
+          "padding": {
+            "top": 24,
+            "right": 24,
+            "bottom": 24,
+            "left": 24
+          },
+          "justify": "start",
+          "align": "start",
+          "spreadLines": false,
+          "columns": 0
+        },
+        "fills": [
+          {
+            "kind": "solid",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1,
+              "a": 1
+            }
+          }
+        ],
+        "stroke": null,
+        "radius": {
+          "tl": 0,
+          "tr": 0,
+          "br": 0,
+          "bl": 0
+        },
+        "opacity": 1,
+        "blend": "normal",
+        "effects": [],
+        "clips": false,
+        "bound": {},
+        "mixed": [],
+        "children": [
+          {
+            "id": "2:2",
+            "type": "VECTOR",
+            "kind": "vector",
+            "name": "Logo",
+            "x": 24,
+            "y": 24,
+            "width": 120,
+            "height": 28,
+            "pageX": 24,
+            "pageY": 24,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fixed",
+              "vertical": "fixed"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.11764705882352941,
+                  "g": 0.11764705882352941,
+                  "b": 0.11764705882352941,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": []
+          },
+          {
+            "id": "2:3",
+            "type": "RECTANGLE",
+            "kind": "rect",
+            "name": "Hero image",
+            "x": 24,
+            "y": 72,
+            "width": 552,
+            "height": 170,
+            "pageX": 24,
+            "pageY": 72,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "fixed"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "image",
+                "scaleMode": "fill",
+                "opacity": 1
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 8,
+              "tr": 8,
+              "br": 8,
+              "bl": 8
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": []
+          },
+          {
+            "id": "2:4",
+            "type": "TEXT",
+            "kind": "text",
+            "name": "Heading",
+            "x": 24,
+            "y": 262,
+            "width": 552,
+            "height": 32,
+            "pageX": 24,
+            "pageY": 262,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.11764705882352941,
+                  "g": 0.11764705882352941,
+                  "b": 0.11764705882352941,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [],
+            "text": {
+              "characters": "Your weekly design digest",
+              "fontFamily": "Inter",
+              "fontStyle": "Bold",
+              "fontWeight": 700,
+              "italic": false,
+              "fontSize": 26,
+              "lineHeight": {
+                "unit": "px",
+                "value": 32
+              },
+              "letterSpacing": {
+                "unit": "percent",
+                "value": -1
+              },
+              "alignH": "left",
+              "alignV": "top",
+              "textCase": "none",
+              "decoration": "none",
+              "truncate": false,
+              "maxLines": 0
+            }
+          },
+          {
+            "id": "2:5",
+            "type": "TEXT",
+            "kind": "text",
+            "name": "Body",
+            "x": 24,
+            "y": 314,
+            "width": 552,
+            "height": 24,
+            "pageX": 24,
+            "pageY": 314,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.3607843137254902,
+                  "g": 0.3607843137254902,
+                  "b": 0.4,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [],
+            "text": {
+              "characters": "Twelve files changed this week. Two need a second look before Friday.",
+              "fontFamily": "Inter",
+              "fontStyle": "Regular",
+              "fontWeight": 400,
+              "italic": false,
+              "fontSize": 15,
+              "lineHeight": {
+                "unit": "px",
+                "value": 24
+              },
+              "letterSpacing": {
+                "unit": "percent",
+                "value": 0
+              },
+              "alignH": "left",
+              "alignV": "top",
+              "textCase": "none",
+              "decoration": "none",
+              "truncate": false,
+              "maxLines": 0
+            }
+          },
+          {
+            "id": "2:7",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "Button / Primary",
+            "x": 24,
+            "y": 358,
+            "width": 158,
+            "height": 44,
+            "pageX": 24,
+            "pageY": 358,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "hug",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 12,
+                "right": 24,
+                "bottom": 12,
+                "left": 24
+              },
+              "justify": "center",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.050980392156862744,
+                  "g": 0.6,
+                  "b": 1,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 6,
+              "tr": 6,
+              "br": 6,
+              "bl": 6
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "2:71",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Label",
+                "x": 24,
+                "y": 12,
+                "width": 110,
+                "height": 20,
+                "pageX": 48,
+                "pageY": 370,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 1,
+                      "g": 1,
+                      "b": 1,
+                      "a": 1
+                    }
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "Read the digest",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Semi Bold",
+                  "fontWeight": 600,
+                  "italic": false,
+                  "fontSize": 14,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 20
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": 0
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0
+                }
+              }
+            ]
+          },
+          {
+            "id": "2:20",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "File / Checkout flow",
+            "x": 24,
+            "y": 422,
+            "width": 552,
+            "height": 44,
+            "pageX": 24,
+            "pageY": 422,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 12,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "2:201",
+                "type": "VECTOR",
+                "kind": "vector",
+                "name": "File checkout",
+                "x": 0,
+                "y": 2,
+                "width": 40,
+                "height": 40,
+                "pageX": 24,
+                "pageY": 424,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fixed",
+                  "vertical": "fixed"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.050980392156862744,
+                      "g": 0.6,
+                      "b": 1,
+                      "a": 1
+                    }
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": []
+              },
+              {
+                "id": "2:202",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Text",
+                "x": 52,
+                "y": 2,
+                "width": 500,
+                "height": 40,
+                "pageX": 76,
+                "pageY": 424,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "column",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "2:203",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Name",
+                    "x": 0,
+                    "y": 0,
+                    "width": 500,
+                    "height": 20,
+                    "pageX": 76,
+                    "pageY": 424,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.11764705882352941,
+                          "g": 0.11764705882352941,
+                          "b": 0.11764705882352941,
+                          "a": 1
+                        }
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Checkout flow",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Semi Bold",
+                      "fontWeight": 600,
+                      "italic": false,
+                      "fontSize": 14,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0
+                    }
+                  },
+                  {
+                    "id": "2:204",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Change",
+                    "x": 0,
+                    "y": 20,
+                    "width": 500,
+                    "height": 20,
+                    "pageX": 76,
+                    "pageY": 444,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.3607843137254902,
+                          "g": 0.3607843137254902,
+                          "b": 0.4,
+                          "a": 1
+                        }
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "4 frames changed, 2 comments open",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Regular",
+                      "fontWeight": 400,
+                      "italic": false,
+                      "fontSize": 13,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "2:30",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "File / Icon set 24",
+            "x": 24,
+            "y": 486,
+            "width": 552,
+            "height": 44,
+            "pageX": 24,
+            "pageY": 486,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 12,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "2:301",
+                "type": "VECTOR",
+                "kind": "vector",
+                "name": "File icons",
+                "x": 0,
+                "y": 2,
+                "width": 40,
+                "height": 40,
+                "pageX": 24,
+                "pageY": 488,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fixed",
+                  "vertical": "fixed"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.050980392156862744,
+                      "g": 0.6,
+                      "b": 1,
+                      "a": 1
+                    }
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": []
+              },
+              {
+                "id": "2:302",
+                "type": "FRAME",
+                "kind": "frame",
+                "name": "Text",
+                "x": 52,
+                "y": 2,
+                "width": 500,
+                "height": 40,
+                "pageX": 76,
+                "pageY": 488,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "column",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [
+                  {
+                    "id": "2:303",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Name",
+                    "x": 0,
+                    "y": 0,
+                    "width": 500,
+                    "height": 20,
+                    "pageX": 76,
+                    "pageY": 488,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.11764705882352941,
+                          "g": 0.11764705882352941,
+                          "b": 0.11764705882352941,
+                          "a": 1
+                        }
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "Icon set 24",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Semi Bold",
+                      "fontWeight": 600,
+                      "italic": false,
+                      "fontSize": 14,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0
+                    }
+                  },
+                  {
+                    "id": "2:304",
+                    "type": "TEXT",
+                    "kind": "text",
+                    "name": "Change",
+                    "x": 0,
+                    "y": 20,
+                    "width": 500,
+                    "height": 20,
+                    "pageX": 76,
+                    "pageY": 508,
+                    "rotation": 0,
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "absolute": false,
+                    "layout": {
+                      "mode": "none",
+                      "wrap": false,
+                      "gap": 0,
+                      "crossGap": 0,
+                      "padding": {
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0,
+                        "left": 0
+                      },
+                      "justify": "start",
+                      "align": "start",
+                      "spreadLines": false,
+                      "columns": 0
+                    },
+                    "fills": [
+                      {
+                        "kind": "solid",
+                        "color": {
+                          "r": 0.3607843137254902,
+                          "g": 0.3607843137254902,
+                          "b": 0.4,
+                          "a": 1
+                        }
+                      }
+                    ],
+                    "stroke": null,
+                    "radius": {
+                      "tl": 0,
+                      "tr": 0,
+                      "br": 0,
+                      "bl": 0
+                    },
+                    "opacity": 1,
+                    "blend": "normal",
+                    "effects": [],
+                    "clips": false,
+                    "bound": {},
+                    "mixed": [],
+                    "children": [],
+                    "text": {
+                      "characters": "18 icons redrawn on the new grid",
+                      "fontFamily": "Inter",
+                      "fontStyle": "Regular",
+                      "fontWeight": 400,
+                      "italic": false,
+                      "fontSize": 13,
+                      "lineHeight": {
+                        "unit": "px",
+                        "value": 20
+                      },
+                      "letterSpacing": {
+                        "unit": "percent",
+                        "value": 0
+                      },
+                      "alignH": "left",
+                      "alignV": "top",
+                      "textCase": "none",
+                      "decoration": "none",
+                      "truncate": false,
+                      "maxLines": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "2:8",
+            "type": "FRAME",
+            "kind": "frame",
+            "name": "Button / Secondary",
+            "x": 24,
+            "y": 550,
+            "width": 146,
+            "height": 44,
+            "pageX": 24,
+            "pageY": 550,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "hug",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "row",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 12,
+                "right": 24,
+                "bottom": 12,
+                "left": 24
+              },
+              "justify": "center",
+              "align": "center",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.9411764705882353,
+                  "g": 0.9411764705882353,
+                  "b": 0.9490196078431372,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 6,
+              "tr": 6,
+              "br": 6,
+              "bl": 6
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [
+              {
+                "id": "2:81",
+                "type": "TEXT",
+                "kind": "text",
+                "name": "Label",
+                "x": 24,
+                "y": 12,
+                "width": 98,
+                "height": 20,
+                "pageX": 48,
+                "pageY": 562,
+                "rotation": 0,
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                },
+                "absolute": false,
+                "layout": {
+                  "mode": "none",
+                  "wrap": false,
+                  "gap": 0,
+                  "crossGap": 0,
+                  "padding": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  },
+                  "justify": "start",
+                  "align": "start",
+                  "spreadLines": false,
+                  "columns": 0
+                },
+                "fills": [
+                  {
+                    "kind": "solid",
+                    "color": {
+                      "r": 0.11764705882352941,
+                      "g": 0.11764705882352941,
+                      "b": 0.11764705882352941,
+                      "a": 1
+                    }
+                  }
+                ],
+                "stroke": null,
+                "radius": {
+                  "tl": 0,
+                  "tr": 0,
+                  "br": 0,
+                  "bl": 0
+                },
+                "opacity": 1,
+                "blend": "normal",
+                "effects": [],
+                "clips": false,
+                "bound": {},
+                "mixed": [],
+                "children": [],
+                "text": {
+                  "characters": "Open in Figma",
+                  "fontFamily": "Inter",
+                  "fontStyle": "Semi Bold",
+                  "fontWeight": 600,
+                  "italic": false,
+                  "fontSize": 14,
+                  "lineHeight": {
+                    "unit": "px",
+                    "value": 20
+                  },
+                  "letterSpacing": {
+                    "unit": "percent",
+                    "value": 0
+                  },
+                  "alignH": "left",
+                  "alignV": "top",
+                  "textCase": "none",
+                  "decoration": "none",
+                  "truncate": false,
+                  "maxLines": 0
+                }
+              }
+            ]
+          },
+          {
+            "id": "2:9",
+            "type": "RECTANGLE",
+            "kind": "rect",
+            "name": "Divider",
+            "x": 24,
+            "y": 614,
+            "width": 552,
+            "height": 1,
+            "pageX": 24,
+            "pageY": 614,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "fixed"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.9019607843137255,
+                  "g": 0.9019607843137255,
+                  "b": 0.9019607843137255,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": []
+          },
+          {
+            "id": "2:10",
+            "type": "TEXT",
+            "kind": "text",
+            "name": "Footer",
+            "x": 24,
+            "y": 635,
+            "width": 552,
+            "height": 16,
+            "pageX": 24,
+            "pageY": 635,
+            "rotation": 0,
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "absolute": false,
+            "layout": {
+              "mode": "none",
+              "wrap": false,
+              "gap": 0,
+              "crossGap": 0,
+              "padding": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "justify": "start",
+              "align": "start",
+              "spreadLines": false,
+              "columns": 0
+            },
+            "fills": [
+              {
+                "kind": "solid",
+                "color": {
+                  "r": 0.5490196078431373,
+                  "g": 0.5490196078431373,
+                  "b": 0.5803921568627451,
+                  "a": 1
+                }
+              }
+            ],
+            "stroke": null,
+            "radius": {
+              "tl": 0,
+              "tr": 0,
+              "br": 0,
+              "bl": 0
+            },
+            "opacity": 1,
+            "blend": "normal",
+            "effects": [],
+            "clips": false,
+            "bound": {},
+            "mixed": [],
+            "children": [],
+            "text": {
+              "characters": "You get this because you follow the Pegboard file.",
+              "fontFamily": "Inter",
+              "fontStyle": "Regular",
+              "fontWeight": 400,
+              "italic": false,
+              "fontSize": 12,
+              "lineHeight": {
+                "unit": "px",
+                "value": 16
+              },
+              "letterSpacing": {
+                "unit": "percent",
+                "value": 0
+              },
+              "alignH": "center",
+              "alignV": "top",
+              "textCase": "none",
+              "decoration": "none",
+              "truncate": false,
+              "maxLines": 0
+            }
+          }
+        ]
+      },
+      "count": 21,
+      "truncated": false
+    },
+    "reason": "",
+    "selected": 1
+  },
+  "email.export": {
+    "files": [
+      {
+        "id": "2:2",
+        "bytes": [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 240, 0, 0, 0, 56, 8, 3, 0, 0, 0, 244, 48, 133, 121, 0, 0, 0, 6, 80, 76, 84, 69, 0, 0, 0, 30, 30, 30, 157, 145, 53, 9, 0, 0, 0, 2, 116, 82, 78, 83, 0, 255, 91, 145, 34, 181, 0, 0, 0, 147, 73, 68, 65, 84, 120, 218, 237, 218, 193, 13, 196, 48, 16, 195, 64, 177, 255, 166, 243, 189, 95, 12, 36, 1, 246, 86, 100, 7, 243, 180, 214, 201, 79, 220, 148, 77, 113, 88, 25, 119, 11, 25, 186, 196, 208, 37, 134, 46, 49, 148, 137, 219, 192, 80, 38, 22, 44, 120, 23, 24, 202, 196, 130, 5, 11, 190, 1, 51, 180, 111, 192, 140, 238, 125, 48, 140, 23, 191, 10, 134, 249, 98, 193, 130, 207, 193, 252, 65, 130, 5, 11, 22, 44, 88, 176, 96, 193, 130, 5, 79, 4, 251, 90, 18, 188, 13, 92, 55, 241, 244, 141, 120, 125, 51, 173, 151, 7, 193, 130, 61, 136, 11, 22, 44, 216, 143, 105, 130, 159, 137, 147, 46, 113, 210, 37, 78, 186, 196, 217, 81, 25, 247, 12, 189, 193, 120, 1, 186, 55, 26, 177, 34, 174, 175, 136, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130],
+        "scale": 2
+      },
+      {
+        "id": "2:3",
+        "bytes": [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 4, 80, 0, 0, 1, 84, 8, 3, 0, 0, 0, 52, 240, 56, 191, 0, 0, 0, 21, 80, 76, 84, 69, 223, 239, 255, 255, 255, 255, 13, 153, 255, 169, 214, 255, 255, 205, 41, 221, 225, 230, 151, 71, 255, 119, 21, 87, 23, 0, 0, 0, 7, 116, 82, 78, 83, 255, 255, 255, 255, 255, 255, 255, 55, 73, 236, 203, 0, 0, 9, 66, 73, 68, 65, 84, 120, 218, 237, 221, 75, 114, 227, 56, 16, 64, 65, 129, 32, 117, 255, 35, 207, 110, 86, 221, 178, 221, 6, 193, 250, 228, 59, 66, 1, 149, 225, 144, 40, 250, 245, 146, 84, 173, 249, 84, 70, 47, 1, 5, 40, 146, 128, 34, 169, 174, 39, 64, 145, 128, 2, 20, 73, 64, 145, 4, 20, 73, 64, 1, 138, 196, 19, 160, 72, 2, 138, 36, 160, 72, 2, 10, 80, 36, 1, 69, 18, 80, 36, 1, 5, 40, 18, 80, 128, 34, 9, 40, 146, 128, 34, 9, 40, 64, 145, 4, 20, 73, 229, 60, 1, 138, 68, 20, 160, 72, 2, 138, 36, 160, 72, 2, 10, 80, 36, 160, 0, 69, 18, 80, 36, 1, 69, 18, 80, 128, 34, 9, 40, 146, 128, 34, 9, 40, 64, 145, 128, 2, 20, 73, 217, 68, 49, 123, 9, 40, 64, 145, 4, 20, 73, 64, 145, 4, 20, 160, 72, 68, 1, 138, 36, 160, 232, 166, 134, 134, 91, 0, 20, 161, 4, 43, 64, 17, 78, 144, 66, 20, 160, 224, 4, 41, 2, 138, 112, 130, 20, 160, 136, 39, 68, 33, 10, 80, 120, 66, 20, 160, 0, 133, 39, 34, 10, 80, 196, 19, 162, 116, 17, 197, 220, 129, 2, 20, 160, 0, 133, 39, 68, 17, 80, 4, 20, 160, 20, 22, 197, 216, 121, 66, 20, 160, 0, 5, 40, 114, 83, 226, 137, 98, 234, 60, 33, 10, 80, 128, 2, 20, 1, 37, 158, 40, 134, 14, 20, 160, 0, 5, 40, 64, 17, 80, 226, 137, 98, 230, 64, 1, 10, 80, 128, 2, 20, 1, 37, 158, 40, 70, 206, 19, 162, 0, 5, 40, 64, 17, 80, 226, 137, 98, 226, 64, 1, 10, 80, 128, 2, 20, 1, 37, 158, 40, 6, 158, 16, 148, 163, 73, 64, 201, 39, 138, 121, 39, 3, 229, 104, 22, 80, 128, 162, 219, 64, 57, 26, 6, 148, 76, 162, 24, 119, 38, 80, 142, 131, 40, 64, 9, 45, 138, 105, 39, 2, 229, 56, 136, 2, 20, 160, 8, 40, 64, 105, 34, 138, 97, 231, 1, 229, 56, 136, 2, 148, 224, 162, 152, 53, 80, 128, 66, 20, 160, 0, 5, 40, 64, 137, 39, 138, 73, 3, 5, 40, 68, 1, 74, 63, 80, 142, 131, 40, 64, 1, 138, 128, 2, 148, 54, 162, 152, 51, 80, 128, 66, 20, 160, 0, 5, 40, 64, 137, 39, 138, 41, 3, 5, 40, 68, 1, 10, 80, 128, 2, 148, 120, 162, 4, 94, 160, 174, 47, 0, 2, 202, 189, 160, 244, 190, 111, 165, 65, 241, 94, 49, 160, 236, 4, 197, 125, 187, 95, 20, 156, 132, 35, 5, 40, 247, 128, 226, 190, 237, 16, 5, 39, 225, 72, 1, 202, 29, 160, 184, 111, 123, 68, 193, 73, 56, 82, 128, 178, 30, 20, 247, 109, 151, 40, 60, 9, 39, 10, 80, 150, 131, 226, 190, 109, 35, 133, 39, 225, 68, 1, 202, 106, 80, 220, 183, 125, 162, 240, 36, 156, 40, 64, 89, 12, 138, 251, 182, 145, 20, 158, 132, 19, 5, 40, 107, 65, 113, 223, 54, 138, 226, 15, 20, 160, 0, 165, 235, 125, 243, 1, 74, 11, 81, 128, 178, 20, 20, 247, 109, 23, 41, 190, 49, 6, 10, 80, 186, 223, 183, 244, 79, 180, 141, 225, 132, 129, 178, 15, 20, 247, 109, 11, 41, 30, 184, 7, 10, 80, 220, 183, 69, 164, 248, 1, 79, 228, 19, 6, 202, 66, 80, 220, 183, 251, 95, 107, 224, 7, 198, 64, 1, 138, 251, 182, 198, 20, 47, 63, 1, 10, 80, 220, 183, 53, 166, 120, 155, 18, 80, 128, 226, 190, 173, 49, 37, 198, 59, 232, 28, 48, 80, 128, 18, 23, 148, 111, 162, 242, 10, 147, 3, 6, 10, 80, 98, 131, 242, 89, 149, 87, 168, 156, 239, 215, 39, 12, 148, 117, 160, 184, 109, 43, 94, 228, 29, 248, 85, 246, 142, 23, 40, 64, 201, 6, 202, 11, 40, 64, 1, 138, 251, 6, 20, 7, 12, 20, 160, 0, 101, 37, 40, 239, 228, 1, 37, 23, 40, 103, 242, 128, 82, 24, 147, 239, 161, 2, 148, 40, 160, 156, 69, 2, 74, 105, 78, 190, 34, 5, 40, 49, 64, 57, 11, 5, 148, 218, 158, 124, 20, 5, 40, 33, 64, 57, 207, 38, 162, 52, 5, 229, 253, 238, 34, 10, 80, 34, 128, 114, 158, 93, 68, 1, 10, 80, 128, 2, 20, 160, 252, 10, 148, 247, 187, 141, 40, 64, 9, 0, 202, 121, 182, 17, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 82, 11, 148, 247, 187, 143, 40, 64, 121, 30, 148, 243, 236, 35, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 73, 4, 202, 224, 9, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 202, 215, 160, 12, 158, 0, 5, 40, 64, 1, 10, 80, 128, 2, 148, 120, 160, 12, 158, 0, 5, 40, 64, 89, 6, 202, 224, 9, 80, 128, 2, 148, 101, 160, 244, 35, 229, 243, 52, 128, 2, 20, 160, 252, 10, 148, 78, 168, 124, 61, 9, 160, 0, 5, 40, 191, 6, 69, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 152, 0, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 1, 5, 40, 64, 1, 10, 80, 128, 114, 59, 40, 163, 143, 39, 64, 9, 0, 202, 232, 227, 9, 80, 128, 34, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 165, 26, 40, 163, 141, 39, 64, 137, 0, 202, 104, 227, 9, 80, 128, 34, 160, 0, 229, 151, 160, 140, 46, 158, 0, 37, 4, 40, 163, 139, 39, 109, 65, 25, 77, 60, 1, 74, 12, 80, 70, 19, 79, 250, 130, 82, 135, 148, 251, 150, 64, 43, 103, 217, 129, 147, 214, 160, 84, 64, 229, 238, 37, 208, 218, 89, 214, 198, 4, 40, 150, 192, 140, 204, 114, 235, 140, 128, 98, 9, 100, 150, 64, 113, 192, 150, 192, 44, 129, 2, 20, 75, 96, 150, 64, 1, 138, 37, 48, 75, 19, 2, 138, 37, 144, 89, 2, 5, 40, 150, 192, 44, 129, 2, 20, 75, 96, 150, 64, 1, 138, 37, 144, 89, 2, 69, 150, 192, 44, 129, 2, 20, 75, 96, 150, 64, 1, 138, 37, 48, 75, 51, 2, 138, 37, 144, 89, 2, 5, 40, 150, 192, 44, 129, 18, 6, 148, 43, 68, 150, 160, 11, 40, 238, 91, 101, 80, 174, 64, 1, 165, 62, 40, 238, 91, 109, 80, 174, 171, 201, 9, 3, 37, 196, 44, 221, 183, 218, 160, 92, 87, 151, 19, 6, 74, 132, 89, 186, 111, 181, 65, 185, 174, 54, 39, 12, 148, 0, 179, 116, 223, 128, 2, 20, 1, 5, 40, 14, 24, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 113, 223, 128, 226, 128, 129, 2, 20, 160, 248, 218, 120, 55, 40, 87, 248, 124, 109, 236, 107, 99, 15, 182, 229, 120, 176, 237, 74, 82, 124, 80, 220, 55, 143, 222, 123, 244, 254, 186, 136, 82, 18, 231, 1, 20, 63, 14, 244, 103, 250, 243, 162, 184, 111, 165, 64, 153, 171, 65, 241, 65, 98, 174, 15, 18, 31, 23, 197, 125, 75, 14, 202, 252, 20, 80, 128, 2, 20, 160, 172, 176, 228, 187, 170, 56, 94, 160, 0, 165, 61, 40, 243, 167, 57, 96, 160, 0, 5, 40, 75, 48, 249, 136, 138, 227, 5, 10, 80, 250, 130, 50, 127, 151, 3, 6, 10, 80, 128, 178, 70, 147, 63, 154, 226, 120, 125, 109, 12, 148, 150, 160, 204, 85, 57, 224, 117, 75, 192, 19, 160, 164, 4, 101, 174, 205, 1, 175, 90, 2, 158, 0, 37, 31, 40, 115, 125, 14, 120, 217, 18, 208, 4, 40, 169, 64, 153, 247, 228, 128, 45, 129, 89, 246, 3, 101, 222, 151, 3, 182, 4, 102, 217, 11, 148, 121, 111, 14, 216, 18, 152, 101, 31, 80, 230, 253, 57, 94, 75, 96, 150, 61, 64, 153, 19, 40, 150, 192, 44, 129, 146, 200, 19, 160, 88, 2, 179, 236, 0, 202, 156, 64, 177, 4, 102, 9, 148, 92, 158, 0, 197, 18, 152, 101, 121, 80, 230, 140, 2, 74, 230, 103, 172, 44, 65, 190, 89, 186, 111, 201, 61, 153, 91, 79, 55, 232, 25, 3, 37, 198, 44, 221, 183, 244, 156, 124, 4, 165, 194, 147, 224, 64, 201, 51, 75, 247, 173, 54, 40, 53, 126, 91, 2, 148, 44, 179, 116, 223, 106, 131, 82, 229, 215, 106, 64, 201, 49, 75, 247, 13, 40, 64, 17, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 113, 192, 64, 1, 10, 80, 124, 109, 188, 27, 148, 90, 239, 112, 124, 108, 150, 238, 155, 7, 219, 60, 216, 182, 239, 133, 178, 229, 65, 113, 223, 170, 131, 226, 81, 232, 80, 255, 70, 163, 60, 40, 238, 91, 117, 80, 252, 88, 235, 193, 63, 211, 147, 138, 226, 199, 129, 64, 241, 65, 98, 200, 15, 18, 115, 138, 226, 3, 110, 160, 56, 96, 160, 0, 5, 40, 64, 1, 10, 80, 128, 2, 20, 160, 0, 197, 125, 3, 10, 80, 128, 2, 20, 160, 0, 5, 40, 64, 1, 10, 80, 50, 44, 1, 79, 128, 2, 20, 160, 172, 91, 2, 158, 0, 5, 40, 64, 89, 183, 4, 60, 1, 10, 80, 128, 178, 114, 9, 104, 2, 20, 160, 0, 197, 18, 152, 37, 80, 128, 98, 9, 204, 18, 40, 64, 177, 4, 102, 105, 150, 64, 113, 192, 150, 192, 44, 129, 2, 20, 75, 96, 150, 64, 1, 138, 37, 48, 75, 160, 0, 197, 18, 200, 44, 129, 2, 20, 75, 96, 150, 64, 33, 202, 222, 243, 53, 34, 195, 204, 235, 9, 80, 236, 128, 97, 2, 5, 40, 118, 64, 134, 9, 20, 7, 108, 7, 12, 19, 40, 64, 177, 3, 134, 9, 20, 160, 216, 1, 195, 52, 162, 194, 160, 76, 231, 107, 7, 76, 179, 174, 39, 64, 177, 2, 166, 9, 148, 188, 160, 76, 231, 107, 5, 140, 179, 172, 39, 64, 177, 1, 198, 9, 148, 196, 160, 76, 231, 107, 5, 140, 179, 170, 39, 64, 177, 1, 198, 9, 148, 204, 160, 76, 231, 107, 3, 204, 179, 168, 39, 79, 128, 50, 157, 175, 5, 48, 208, 154, 158, 60, 2, 202, 116, 190, 238, 191, 137, 150, 244, 228, 25, 80, 166, 243, 117, 253, 141, 180, 162, 39, 15, 129, 210, 143, 148, 159, 156, 9, 41, 204, 52, 41, 39, 207, 129, 210, 139, 148, 159, 157, 9, 42, 76, 53, 41, 39, 79, 130, 210, 135, 148, 31, 31, 10, 43, 140, 53, 39, 39, 207, 130, 82, 159, 149, 127, 60, 20, 88, 24, 110, 62, 74, 162, 128, 242, 247, 94, 109, 163, 69, 138, 229, 17, 80, 128, 2, 20, 53, 5, 133, 40, 226, 9, 80, 128, 66, 20, 158, 0, 5, 40, 68, 225, 137, 128, 66, 20, 158, 8, 40, 68, 65, 10, 78, 128, 2, 20, 164, 224, 68, 64, 65, 10, 78, 4, 20, 97, 5, 37, 64, 1, 138, 4, 20, 162, 72, 2, 138, 36, 160, 0, 69, 2, 10, 80, 36, 1, 69, 82, 99, 80, 136, 34, 1, 5, 40, 18, 80, 128, 34, 9, 40, 146, 128, 2, 20, 9, 40, 64, 145, 4, 20, 73, 64, 145, 4, 20, 160, 72, 64, 1, 138, 36, 160, 72, 2, 10, 80, 36, 160, 0, 69, 18, 80, 36, 181, 5, 133, 40, 18, 80, 120, 34, 1, 5, 40, 146, 128, 34, 9, 40, 64, 145, 128, 2, 20, 73, 64, 145, 4, 20, 73, 64, 1, 138, 4, 20, 160, 72, 2, 138, 36, 160, 0, 69, 2, 10, 80, 36, 1, 69, 18, 80, 36, 1, 133, 39, 18, 80, 128, 34, 9, 40, 146, 128, 2, 20, 9, 40, 64, 145, 244, 127, 255, 1, 168, 239, 86, 247, 25, 37, 102, 28, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130],
+        "scale": 2
+      },
+      {
+        "id": "2:201",
+        "bytes": [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 80, 0, 0, 0, 80, 8, 3, 0, 0, 0, 185, 207, 2, 159, 0, 0, 0, 9, 80, 76, 84, 69, 0, 0, 0, 229, 244, 255, 13, 153, 255, 35, 2, 222, 16, 0, 0, 0, 3, 116, 82, 78, 83, 0, 255, 255, 68, 80, 214, 33, 0, 0, 0, 145, 73, 68, 65, 84, 120, 218, 237, 217, 49, 10, 128, 48, 16, 68, 209, 252, 189, 255, 161, 109, 108, 68, 93, 80, 191, 160, 100, 166, 93, 243, 170, 128, 203, 100, 140, 77, 184, 145, 113, 18, 30, 69, 230, 246, 36, 184, 34, 184, 34, 184, 34, 184, 34, 200, 162, 13, 130, 44, 6, 124, 12, 34, 39, 96, 192, 137, 192, 90, 195, 245, 233, 56, 255, 254, 248, 84, 63, 61, 2, 171, 186, 51, 253, 244, 159, 96, 85, 119, 166, 159, 6, 12, 248, 35, 176, 79, 192, 92, 155, 128, 147, 128, 19, 254, 232, 253, 101, 201, 95, 231, 178, 99, 7, 12, 248, 122, 233, 144, 34, 232, 123, 245, 220, 59, 133, 164, 94, 153, 250, 165, 174, 95, 59, 251, 197, 184, 95, 221, 251, 143, 11, 218, 243, 199, 2, 175, 200, 28, 125, 235, 97, 110, 50, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130],
+        "scale": 2
+      },
+      {
+        "id": "2:301",
+        "bytes": [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 80, 0, 0, 0, 80, 8, 3, 0, 0, 0, 185, 207, 2, 159, 0, 0, 0, 9, 80, 76, 84, 69, 0, 0, 0, 241, 229, 255, 151, 71, 255, 9, 250, 245, 24, 0, 0, 0, 3, 116, 82, 78, 83, 0, 255, 255, 68, 80, 214, 33, 0, 0, 0, 184, 73, 68, 65, 84, 120, 218, 237, 217, 209, 10, 128, 32, 12, 133, 97, 207, 121, 255, 135, 238, 42, 40, 114, 104, 246, 139, 81, 219, 165, 224, 39, 136, 219, 96, 150, 114, 10, 13, 68, 9, 66, 143, 2, 230, 174, 164, 196, 138, 18, 43, 74, 172, 40, 177, 162, 4, 139, 52, 40, 193, 98, 130, 143, 65, 193, 145, 224, 26, 208, 67, 160, 247, 232, 90, 110, 130, 62, 70, 125, 253, 22, 104, 215, 197, 232, 156, 81, 48, 58, 167, 9, 218, 213, 173, 193, 114, 130, 253, 160, 221, 35, 230, 29, 78, 2, 241, 76, 225, 115, 25, 175, 54, 124, 61, 156, 80, 177, 179, 235, 49, 160, 73, 144, 126, 54, 205, 119, 141, 100, 10, 158, 203, 217, 70, 215, 129, 81, 191, 204, 59, 252, 86, 27, 197, 115, 153, 175, 54, 147, 218, 168, 255, 215, 164, 62, 10, 230, 220, 230, 141, 224, 251, 231, 135, 252, 200, 148, 31, 234, 242, 99, 103, 126, 48, 206, 143, 238, 249, 207, 5, 236, 251, 99, 3, 189, 221, 28, 25, 137, 249, 67, 91, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130],
+        "scale": 2
+      }
+    ],
+    "failed": []
+  },
+  "assets.list": {
+    "items": [
+      {
+        "id": "20:1",
+        "name": "icon/arrow-right",
+        "type": "COMPONENT",
+        "width": 24,
+        "height": 24,
+        "settings": [
+          {
+            "format": "SVG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:2",
+        "name": "icon/arrow-left",
+        "type": "COMPONENT",
+        "width": 24,
+        "height": 24,
+        "settings": [
+          {
+            "format": "SVG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:3",
+        "name": "Icon/Arrow-Left",
+        "type": "FRAME",
+        "width": 24,
+        "height": 24,
+        "settings": [
+          {
+            "format": "SVG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:4",
+        "name": "icon/check",
+        "type": "COMPONENT",
+        "width": 24,
+        "height": 24,
+        "settings": [
+          {
+            "format": "SVG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "@2x",
+            "constraint": "scale",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "20:5",
+        "name": "Logo",
+        "type": "COMPONENT",
+        "width": 120,
+        "height": 28,
+        "settings": [
+          {
+            "format": "SVG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PDF",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:6",
+        "name": "Hero image",
+        "type": "RECTANGLE",
+        "width": 1200,
+        "height": 480,
+        "settings": [
+          {
+            "format": "JPG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:7",
+        "name": "Card: pricing",
+        "type": "FRAME",
+        "width": 320,
+        "height": 293,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "@2x",
+            "constraint": "scale",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "20:8",
+        "name": "Avatar",
+        "type": "ELLIPSE",
+        "width": 48,
+        "height": 48,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "@2x",
+            "constraint": "scale",
+            "value": 2
+          },
+          {
+            "format": "PNG",
+            "suffix": "@3x",
+            "constraint": "scale",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "id": "20:9",
+        "name": "illustration/onboarding",
+        "type": "FRAME",
+        "width": 640,
+        "height": 480,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "20:10",
+        "name": "illustration/empty state",
+        "type": "FRAME",
+        "width": 400,
+        "height": 300,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "width",
+            "value": 800
+          }
+        ]
+      },
+      {
+        "id": "20:11",
+        "name": "App icon",
+        "type": "COMPONENT",
+        "width": 512,
+        "height": 512,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "@2x",
+            "constraint": "scale",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "20:12",
+        "name": "Badge / New",
+        "type": "INSTANCE",
+        "width": 56,
+        "height": 20,
+        "settings": [
+          {
+            "format": "PNG",
+            "suffix": "",
+            "constraint": "scale",
+            "value": 1
+          },
+          {
+            "format": "PNG",
+            "suffix": "@2x",
+            "constraint": "scale",
+            "value": 2
+          }
+        ]
+      }
+    ],
+    "unmarked": [
+      {
+        "id": "3:1",
+        "name": "Card / Pricing",
+        "type": "COMPONENT",
+        "width": 320,
+        "height": 293,
+        "settings": []
+      },
+      {
+        "id": "4:1",
+        "name": "Card / Teams",
+        "type": "FRAME",
+        "width": 320,
+        "height": 293,
+        "settings": []
+      }
+    ],
+    "scope": "page",
+    "selected": 2,
+    "truncated": false
+  },
+  "assets.add": {
+    "changed": 2,
+    "unchanged": 0,
+    "added": 4
+  },
+  "assets.clear": {
+    "cleared": 2
+  },
+  "assets.focus": {
+    "found": 1
+  }
+}

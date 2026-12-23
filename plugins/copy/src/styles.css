@@ -1,0 +1,152 @@
+/* Copy suite. Only kit variables, so every part follows the Figma theme. */
+
+/* Controls that stay put while the list under them scrolls. */
+.copy-top {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+/* The block already has the side padding. */
+.copy-top .k-crow {
+  padding-left: 0;
+  padding-right: 0;
+}
+.copy-icons {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.copy-scope {
+  flex: none;
+  width: 104px;
+}
+.copy-note {
+  padding: 8px 12px 12px;
+  color: var(--text-secondary);
+}
+.copy-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+.copy-options {
+  padding: 0 12px 12px;
+}
+.copy-options > .k-field {
+  min-height: 32px;
+}
+
+/* The value a layer will get, at the end of its row. */
+.copy-value {
+  max-width: 176px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An action repeated on every row stays in the background until it is pointed at. */
+.copy-quiet .k-btn {
+  color: var(--text-secondary);
+}
+.copy-quiet .k-btn:hover,
+.k-crow:hover .copy-quiet .k-btn {
+  color: var(--text);
+}
+
+/* What opens under a row: choices or a reason. */
+.copy-under {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+/* The model and key strip above the footer. */
+.copy-model {
+  flex: none;
+  border-top: 1px solid var(--border);
+}
+.copy-model-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+/* A small drawing of the table that will be built. */
+.copy-table {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px solid var(--border);
+  border-collapse: collapse;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+.copy-table td {
+  max-width: 96px;
+  min-width: 32px;
+  height: 20px;
+  padding: var(--cell-y, 5px) var(--cell-x, 8px);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy-table .is-head td {
+  background: var(--bg-tertiary);
+  font-weight: 600;
+}
+.copy-table .is-shaded td {
+  background: var(--bg-secondary);
+}
+.copy-table .is-right {
+  text-align: right;
+}
+.copy-drop {
+  border-radius: 5px;
+}
+/* Pasted rows stay on their own lines, with room for the tabs to line up. */
+.copy-drop .k-textarea {
+  white-space: pre;
+  tab-size: 13;
+}
+.copy-sliders .k-prop-value {
+  min-width: 48px;
+}
+.copy-drop.is-over {
+  outline: 1px solid var(--border-selected);
+}
+
+/* The same strings side by side, before and after. */
+.copy-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.copy-compare > * {
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+}
+.copy-compare > :nth-child(-n + 2) {
+  border-top: 0;
+}
+.copy-compare > :nth-child(odd) {
+  color: var(--text-secondary);
+}
+.copy-compare > :nth-child(even) {
+  font-weight: 500;
+}
+.copy-lines2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

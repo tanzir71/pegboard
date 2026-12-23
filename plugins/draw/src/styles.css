@@ -1,0 +1,255 @@
+/* Layout that only Pegboard Draw needs. Every colour is a kit variable or a colour of the person's own content. */
+
+/* Room around a drawing in the Stage. A pattern runs to the edges instead. */
+.draw-stage .k-preview-svg {
+  box-sizing: border-box;
+  padding: 12px;
+}
+.draw-stage.is-bleed .k-preview-svg {
+  padding: 0;
+}
+/* Content that runs to the edges can be the same colour as the panel, so the stage draws its edge on top. */
+.draw-stage.is-bleed .k-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.draw-stage .k-preview-svg > svg {
+  display: block;
+}
+
+/* A control that sits on the corner of the Stage, such as the dice. */
+.draw-corner {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+/* What the Stage says when there is nothing to draw yet. */
+.draw-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 24px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.draw-hint > .k-strong {
+  color: var(--text);
+}
+
+/* Six chart types in one row: the longest word needs all of its tile. */
+.draw-kinds .k-tiles {
+  gap: 6px;
+}
+.draw-kinds .k-tilebtn {
+  padding: 6px 1px;
+}
+
+/* The chart data rows: a dot, the label, one value per series, and remove. */
+.draw-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.draw-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) repeat(var(--n, 1), 68px) 20px;
+  align-items: center;
+  gap: 6px;
+}
+.draw-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--bg-tertiary));
+}
+.draw-num input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A series name over its column, with the series colour above it. */
+.draw-colhead {
+  padding-top: 3px;
+  border-top: 2px solid var(--c, var(--border));
+}
+.draw-colhead input {
+  font-weight: 500;
+}
+
+/* Three overlapping colour dots inside a palette chip. */
+.draw-dots {
+  display: inline-flex;
+  padding-left: 3px;
+}
+.draw-dots > i {
+  width: 10px;
+  height: 10px;
+  margin-left: -3px;
+  border: 1px solid var(--bg);
+  border-radius: 50%;
+}
+
+/* Small drawings inside tiles. */
+.draw-glyph {
+  display: block;
+  flex: none;
+}
+
+/* Pattern swatches: wider than tall, so ten fit in two short rows. */
+.draw-cells .k-cell {
+  aspect-ratio: 5 / 3;
+  color: var(--icon-secondary);
+}
+.draw-cells .k-cell.is-selected {
+  color: var(--icon-brand);
+}
+.draw-cells .k-cell > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.draw-cells .k-cell > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.draw-cells .k-cell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A run of one-line settings on an even 32px pitch, like a property panel. */
+.draw-props {
+  display: flex;
+  flex-direction: column;
+}
+.draw-props > .k-field {
+  min-height: 32px;
+}
+.draw-props > .k-field.is-stacked {
+  padding: 4px 0;
+}
+
+/* A colour that can be switched off: the field takes the room between the label and the switch. */
+.draw-optional .k-field {
+  flex: 1;
+}
+
+/* The strip of nearby shapes. Waves are wide, so they get wide cells and are cropped to fill them. */
+.draw-shapes .k-cell > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.draw-shapes.is-wide .k-cell {
+  aspect-ratio: auto;
+  height: 44px;
+}
+
+/* The sheet a QR code is shown on. It stays white in the dark theme, because a code only scans on a light ground. */
+.draw-paper {
+  color-scheme: light;
+  display: grid;
+  place-items: center;
+  width: 176px;
+  height: 176px;
+  border-radius: 4px;
+  background: Canvas;
+  overflow: hidden;
+}
+.draw-paper > svg {
+  display: block;
+}
+
+/* Layer names and connector labels over the flow drawing. */
+.draw-over {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: calc(100% - 24px);
+  overflow: visible;
+  pointer-events: none;
+}
+.draw-boxname {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 500;
+}
+.draw-boxname > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A chart with no background is drawn straight on the stage. When its ink would not show there, a light chart in a dark
+   panel or the other way round, it gets a sheet of its own theme behind it. */
+.figma-dark .draw-chart.is-light .k-preview-svg > svg {
+  color-scheme: light;
+  border-radius: 4px;
+  background: Canvas;
+}
+.figma-light .draw-chart.is-dark .k-preview-svg > svg {
+  color-scheme: dark;
+  border-radius: 4px;
+  background: Canvas;
+}
+
+/* A connector's label. The stage colour behind it hides the line, as the page colour does on the canvas. */
+.draw-flowlabel {
+  display: flex;
+  justify-content: center;
+}
+.draw-flowlabel > span {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The same for a pattern with a clear background. In a matching theme the stage keeps its checkerboard. */
+.figma-dark .draw-stage.is-bleed.is-light .k-preview {
+  color-scheme: light;
+  background: Canvas;
+}
+.figma-light .draw-stage.is-bleed.is-dark .k-preview {
+  color-scheme: dark;
+  background: Canvas;
+}
+
+/* A table with several series is coloured by its column heads, so its rows carry no dot. */
+.draw-row.is-plain {
+  grid-template-columns: minmax(0, 1fr) repeat(var(--n, 1), 68px) 20px;
+}
+.draw-corner-label {
+  padding: 5px 0 0 9px;
+  color: var(--text-secondary);
+}
+
+/* Short switches, two to a line. The gap keeps a switch away from the next label. */
+.draw-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}

@@ -1,0 +1,356 @@
+/* Parts the Handoff suite adds to the kit. Every colour here is a kit variable, so light and dark both work.
+   Literal colours in this suite are the person's own: swatches, the annotation colour and the drawing of a frame. */
+
+/* The layer a panel reads from. Its neutral tile and badge would vanish on the grey card, so they turn white. */
+.handoff-layer .k-tile.is-neutral,
+.handoff-layer .k-tag:not(.is-component) {
+  background: var(--bg);
+}
+
+/* Code: the files on one line, options beside them, and code that scrolls inside its own block. */
+.handoff-files {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.handoff-files > .k-chips {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.handoff-files .k-chip {
+  display: block;
+  min-width: 56px;
+  padding: 0 8px;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* When names are long, the second file gives way first and "Both" never does. */
+.handoff-files .k-chip:first-child {
+  flex-shrink: 0.2;
+}
+.handoff-files .k-chip:last-child {
+  flex: none;
+  min-width: 0;
+}
+.handoff-options {
+  display: flex;
+  gap: 6px;
+}
+.handoff-options > .k-field {
+  flex: 1 1 auto;
+}
+/* The grey block carries the padding, so the code is always cut between two lines and never through one. */
+.handoff-code {
+  padding: 10px 0;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+.handoff-code > .k-code {
+  max-height: 240px;
+  padding: 0 10px;
+  border-radius: 0;
+  background: none;
+}
+.handoff-code > .k-code::-webkit-scrollbar-thumb {
+  border-color: var(--bg-secondary);
+}
+.handoff-code > .k-code::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.handoff-hash {
+  color: var(--icon-secondary);
+}
+
+/* Inspect: one value per line, copied with a click. */
+.handoff-prop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 5px;
+}
+.handoff-prop:hover {
+  background: var(--bg-hover);
+}
+.handoff-prop-label {
+  flex: 1 0 auto;
+  color: var(--text-secondary);
+}
+.handoff-prop button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handoff-prop-value {
+  flex: 0 1 auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.handoff-prop-name {
+  flex: 0 1 auto;
+  color: var(--text-component);
+}
+.handoff-prop-name:hover {
+  text-decoration: underline;
+}
+.handoff-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+/* Two layers drawn to scale, with the distances between them in Figma's measuring red. */
+.handoff-measure {
+  position: absolute;
+  inset: 0;
+}
+.handoff-box {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  padding: 0;
+  border: 1px solid var(--icon-tertiary);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  overflow: hidden;
+}
+/* The name sits over a distance line that passes behind it. */
+.handoff-box > span {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  border-radius: 3px;
+  background: inherit;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handoff-box:hover,
+.handoff-box.is-active {
+  border-color: var(--border-selected);
+  color: var(--text);
+}
+.handoff-box.is-active {
+  background: var(--bg-selected);
+}
+.handoff-gap {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg-danger);
+}
+.handoff-gap.is-x {
+  height: 1px;
+}
+.handoff-gap.is-y {
+  width: 1px;
+}
+.handoff-gap > b {
+  position: absolute;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-danger);
+  color: var(--text-onbrand);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.handoff-gap.is-x > b {
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.handoff-gap.is-y > b {
+  top: 50%;
+  left: 4px;
+  transform: translateY(-50%);
+}
+
+/* Specs: the frame in miniature with the marks on top. Mark colours are the annotation colour, set inline. */
+.handoff-sketch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.handoff-spec {
+  position: absolute;
+}
+.handoff-mark {
+  position: absolute;
+}
+/* A frame whose layers were not read: just its outline. */
+.handoff-bare {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+}
+.handoff-num {
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.handoff-callouts {
+  position: absolute;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.handoff-callouts > span {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handoff-callouts i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.handoff-inks {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.handoff-inks > button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.handoff-inks > .is-selected {
+  outline: 2px solid var(--border-selected);
+  outline-offset: 1px;
+}
+.handoff-inks + .k-field,
+.k-prop-control > .k-field {
+  flex: 1;
+}
+
+/* Variants: the sheet in miniature. */
+.handoff-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0 12px;
+}
+.handoff-table {
+  display: grid;
+  align-items: center;
+  gap: 3px;
+}
+.handoff-table-title {
+  grid-column: 1 / -1;
+  height: 13px;
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 600;
+}
+.handoff-axis {
+  height: 13px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 13px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handoff-axis.is-row {
+  text-align: left;
+}
+.handoff-cell {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.handoff-cell > i {
+  border-radius: 3px;
+  background: var(--text-component);
+  opacity: 0.55;
+}
+.handoff-cell.is-empty {
+  border: 1px dashed var(--icon-tertiary);
+  background: transparent;
+}
+
+/* Email: the message itself, at phone width or scaled down from its full width. */
+.handoff-mail {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.handoff-mail > iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+.handoff-narrow {
+  flex: none;
+  width: 136px;
+}
+.handoff-link {
+  width: 160px;
+}
+
+/* Asset list: presets for the selected layers stay in view above the footer. */
+.handoff-dock {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 4px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+.handoff-dock > .k-muted {
+  padding-top: 4px;
+}
+.handoff-dock .k-btn.is-quiet {
+  margin-right: -8px;
+  color: var(--text-secondary);
+}
+.handoff-presets {
+  display: flex;
+  gap: 6px;
+}
+.handoff-presets > .k-btn {
+  flex: 1 1 auto;
+}
+.handoff-end {
+  padding: 8px 12px 12px;
+}

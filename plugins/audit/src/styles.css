@@ -1,0 +1,172 @@
+/* Audit's own parts, built from kit variables so they follow the Figma theme.
+   The only literal colours in this suite are set inline by the views and are the person's data:
+   a layer's text colour and background, a fill that breaks the system, the colours of an exported frame. */
+
+/* The block a panel opens on: readout, bar, filters. */
+.audit-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+.audit-top > .k-progress,
+.audit-top > .k-meter {
+  flex: none;
+}
+/* A progress bar takes the meter's place while a scan runs, so nothing jumps. */
+.audit-top > .k-progress {
+  margin: 1px 0;
+}
+.audit-side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.audit-hint {
+  padding: 0 12px 4px;
+  color: var(--text-secondary);
+}
+/* A segmented control takes the whole width of its setting. */
+.audit-fill {
+  flex: 1;
+  min-width: 0;
+}
+.audit-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+/* A hint that must be read in full wraps instead of being cut. */
+.audit-wrap {
+  display: block;
+  white-space: normal;
+}
+.audit-end {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+/* Contrast: the sample, and the fix that opens under a selected row. */
+.audit-sample {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.audit-open {
+  background: var(--bg-selected);
+}
+.audit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 12px 8px 48px;
+}
+.audit-detail > .k-card {
+  padding: 2px 8px;
+  border-color: transparent;
+}
+
+/* Touch targets: the target drawn against the minimum. */
+.audit-size,
+.audit-gap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.audit-size-min {
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed var(--icon-secondary);
+  border-radius: 2px;
+}
+.audit-size-box {
+  border: 1px solid var(--text-danger);
+  border-radius: 2px;
+  background: var(--bg-danger-tertiary);
+}
+.audit-size.is-ok > .audit-size-box {
+  border-color: var(--text-success);
+  background: var(--bg-success-tertiary);
+}
+.audit-gap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.audit-gap > span {
+  width: 9px;
+  height: 14px;
+  border: 1px solid var(--text-warning);
+  border-radius: 2px;
+  background: var(--bg-warning-tertiary);
+}
+
+/* Focus order: the stop number. */
+.audit-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--bg-brand-tertiary);
+  color: var(--text-brand);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type audit: a name set in its own type. The row grows with it. */
+.audit-specimen {
+  display: block;
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audit-detail.is-flat {
+  padding-left: 12px;
+}
+
+/* Vision: how each kind of colour vision sees the frame's main colours. */
+/* Fits the frame into the stage whole. Laid out by the grid alone, a tall phone screen would be cropped. */
+.audit-picture {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.audit-strip {
+  display: flex;
+  width: 100%;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.audit-strip > span {
+  flex: 1;
+}
+.audit-slot {
+  height: 4px;
+  margin: -4px 0;
+}

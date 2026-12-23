@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Tokens",
+  "id": "pegboard-tokens",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Export tokens", "command": "export" },
+    { "name": "Import tokens", "command": "import" },
+    { "name": "Styles to variables", "command": "styles" },
+    { "name": "Scales", "command": "scales" },
+    { "name": "Modes", "command": "modes" },
+    { "name": "Rebind", "command": "rebind" }
+  ]
+}

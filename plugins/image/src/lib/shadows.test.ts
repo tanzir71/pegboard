@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { SHADOW_PRESETS, buildShadows, cleanSettings, combinedAlpha, cssShadows, ease, matchShadowPreset, previewScale, toCss, toEffects, type Easing, type ShadowSettings } from './shadows';
+
+const settings = (o: Partial<ShadowSettings> = {}): ShadowSettings => ({ layers: 4, distance: 40, blur: 60, spread: 0, opacity: 20, angle: 0, color: '#000000', easing: 'linear', inner: false, ...o });
+
+describe('ease', () => {
+  it('starts at 0, ends at 1 and bends the middle', () => {
+    for (const easing of ['linear', 'in', 'out', 'inout'] as Easing[]) {
+      expect(ease(0, easing)).toBe(0);
+      expect(ease(1, easing)).toBe(1);
+    }
+    expect(ease(0.5, 'linear')).toBe(0.5);
+    expect(ease(0.5, 'in')).toBe(0.25);
+    expect(ease(0.5, 'out')).toBe(0.75);
+    expect(ease(0.25, 'inout')).toBe(0.125);
+    expect(ease(0.75, 'inout')).toBe(0.875);
+    expect(ease(2, 'in')).toBe(1);
+  });
+});
+
+describe('buildShadows', () => {
+  it('makes one shadow per layer, clamped to 1 to 8', () => {
+    expect(buildShadows(settings({ layers: 4 })).length).toBe(4);
+    expect(buildShadows(settings({ layers: 0 })).length).toBe(1);
+    expect(buildShadows(settings({ layers: 30 })).length).toBe(8);
+  });
+  it('spreads offset and blur evenly with linear easing', () => {
+    const layers = buildShadows(settings());
+    expect(layers.map((l) => l.y)).toEqual([10, 20, 30, 40]);
+    expect(layers.map((l) => l.blur)).toEqual([15, 30, 45, 60]);
+    expect(layers.map((l) => l.x)).toEqual([0, 0, 0, 0]);
+  });
+  it('keeps early shadows tight with ease in', () => {
+    const layers = buildShadows(settings({ easing: 'in' }));
+    expect(layers.map((l) => l.y)).toEqual([2.5, 10, 22.5, 40]);
+    expect(layers.map((l) => l.blur)).toEqual([3.75, 15, 33.75, 60]);
+  });
+  it('throws the shadow away from the light', () => {
+    const last = (angle: number) => {
+      const layers = buildShadows(settings({ angle, distance: 100 }));
+      return layers[layers.length - 1];
+    };
+    expect(last(0)).toMatchObject({ x: 0, y: 100 });
+    expect(last(90)).toMatchObject({ x: -100, y: 0 });
+    expect(last(180)).toMatchObject({ x: 0, y: -100 });
+    expect(last(270)).toMatchObject({ x: 100, y: 0 });
+    expect(last(315)).toMatchObject({ x: 70.71, y: 70.71 });
+  });
+  it('keeps every offset on the line of the angle, at the eased distance', () => {
+    for (const angle of [0, 37, 135, 222, 315]) {
+      const layers = buildShadows(settings({ angle, distance: 80, layers: 6, easing: 'inout' }));
+      const a = (angle * Math.PI) / 180;
+      layers.forEach((l, i) => {
+        const d = 80 * ease((i + 1) / 6, 'inout');
+        expect(l.x).toBeCloseTo(-Math.sin(a) * d, 1);
+        expect(l.y).toBeCloseTo(Math.cos(a) * d, 1);
+        expect(Math.hypot(l.x, l.y)).toBeCloseTo(d, 1);
+      });
+    }
+  });
+  it('never lets an alpha pass 1, whatever is asked', () => {
+    for (const opacity of [0, 1, 20, 50, 99, 100, 250]) {
+      for (const layers of [1, 3, 8]) {
+        for (const easing of ['linear', 'in', 'out', 'inout'] as Easing[]) {
+          for (const layer of buildShadows(settings({ opacity, layers, easing }))) {
+            expect(layer.alpha).toBeGreaterThanOrEqual(0);
+            expect(layer.alpha).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
+  it('makes the stack as dark as the opacity asks, however many layers there are', () => {
+    for (const layers of [1, 2, 5, 8]) {
+      for (const opacity of [10, 25, 60]) {
+        expect(combinedAlpha(buildShadows(settings({ layers, opacity })))).toBeCloseTo(opacity / 100, 2);
+      }
+    }
+    expect(buildShadows(settings({ layers: 1, opacity: 30 }))[0].alpha).toBe(0.3);
+    expect(combinedAlpha(buildShadows(settings({ opacity: 0 })))).toBe(0);
+    expect(combinedAlpha(buildShadows(settings({ opacity: 100 })))).toBe(1);
+  });
+  it('makes tight shadows stronger than wide ones', () => {
+    const alphas = buildShadows(settings({ layers: 5 })).map((l) => l.alpha);
+    for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThan(alphas[i - 1]);
+  });
+  it('scales spread and marks inner shadows', () => {
+    const layers = buildShadows(settings({ spread: -8, inner: true, layers: 2 }));
+    expect(layers.map((l) => l.spread)).toEqual([-4, -8]);
+    expect(layers.every((l) => l.inner)).toBe(true);
+  });
+});
+
+describe('CSS', () => {
+  it('writes one shadow per line', () => {
+    const layers = buildShadows(settings({ layers: 2, opacity: 30, color: '#12181F' }));
+    expect(toCss(layers, '#12181F')).toBe(`box-shadow:\n  0 20px 30px 0 rgba(18, 24, 31, ${layers[0].alpha}),\n  0 40px 60px 0 rgba(18, 24, 31, ${layers[1].alpha});`);
+  });
+  it('marks inner shadows as inset and keeps negative values', () => {
+    const css = cssShadows([{ x: -3.5, y: 2, blur: 4, spread: -1, alpha: 0.25, inner: true }], '#FF0000');
+    expect(css).toEqual(['inset -3.5px 2px 4px -1px rgba(255, 0, 0, 0.25)']);
+  });
+  it('shrinks lengths for a preview but not the alpha', () => {
+    expect(cssShadows([{ x: 10, y: 20, blur: 30, spread: 4, alpha: 0.4, inner: false }], '#000000', 0.5)).toEqual(['5px 10px 15px 2px rgba(0, 0, 0, 0.4)']);
+  });
+  it('handles an empty stack', () => {
+    expect(toCss([], '#000000')).toBe('box-shadow: none;');
+  });
+});
+
+describe('toEffects', () => {
+  it('builds drop shadow effects with colours from 0 to 1', () => {
+    const effects = toEffects([{ x: 1, y: 2, blur: 3, spread: 4, alpha: 0.5, inner: false }], '#FF8000');
+    expect(effects).toEqual([{ type: 'DROP_SHADOW', color: { r: 1, g: 128 / 255, b: 0, a: 0.5 }, offset: { x: 1, y: 2 }, radius: 3, spread: 4, visible: true, blendMode: 'NORMAL' }]);
+  });
+  it('builds inner shadow effects', () => {
+    expect(toEffects(buildShadows(SHADOW_PRESETS.inner), '#000000').every((e) => e.type === 'INNER_SHADOW')).toBe(true);
+  });
+});
+
+describe('presets and stored settings', () => {
+  it('has the five presets and recognises them', () => {
+    expect(Object.keys(SHADOW_PRESETS)).toEqual(['soft', 'crisp', 'floating', 'long', 'inner']);
+    expect(matchShadowPreset(SHADOW_PRESETS.long)).toBe('long');
+    expect(matchShadowPreset({ ...SHADOW_PRESETS.long, blur: 61 })).toBe('custom');
+    expect(SHADOW_PRESETS.inner.inner).toBe(true);
+    for (const name of Object.keys(SHADOW_PRESETS) as Array<keyof typeof SHADOW_PRESETS>) {
+      const layers = buildShadows(SHADOW_PRESETS[name]);
+      expect(layers.length).toBe(SHADOW_PRESETS[name].layers);
+      expect(combinedAlpha(layers)).toBeCloseTo(SHADOW_PRESETS[name].opacity / 100, 2);
+    }
+  });
+  it('cleans stored settings', () => {
+    expect(cleanSettings(null)).toEqual(SHADOW_PRESETS.soft);
+    expect(cleanSettings({ layers: 99, distance: -5, blur: 'x', spread: 500, opacity: 50, angle: 400, color: 'blue', easing: 'bounce', inner: 1 })).toEqual({
+      layers: 8,
+      distance: 0,
+      blur: 48,
+      spread: 50,
+      opacity: 50,
+      angle: 359,
+      color: '#12181F',
+      easing: 'in',
+      inner: false,
+    });
+    expect(cleanSettings(SHADOW_PRESETS.floating)).toEqual(SHADOW_PRESETS.floating);
+  });
+  it('shrinks the preview only when the shadow does not fit', () => {
+    expect(previewScale(settings({ distance: 10, blur: 20 }), 60)).toBe(1);
+    expect(previewScale(settings({ distance: 100, blur: 20 }), 60)).toBe(0.5);
+    expect(previewScale(settings({ distance: 100, blur: 100, inner: true }), 60)).toBe(1);
+    expect(previewScale(settings({ distance: 0, blur: 0 }), 60)).toBe(1);
+  });
+});

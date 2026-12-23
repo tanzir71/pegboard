@@ -1,0 +1,162 @@
+{
+  "rename.read": {
+    "insideInstance": 2,
+    "layers": [
+      { "id": "12:1", "name": "Frame 2041", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 0, "y": 0, "z": 11 },
+      { "id": "12:2", "name": "Frame 2042", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 360, "y": 0, "z": 10 },
+      { "id": "12:3", "name": "Frame 2043", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 720, "y": 4, "z": 9 },
+      { "id": "12:4", "name": "Group 7", "type": "GROUP", "w": 320, "h": 240, "parent": "Pricing", "x": 1080, "y": 0, "z": 8 },
+      { "id": "12:5", "name": "Frame 2044", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 0, "y": 280, "z": 7 },
+      { "id": "12:6", "name": "card / teams", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 360, "y": 280, "z": 6 },
+      { "id": "12:7", "name": "Card Enterprise  ", "type": "COMPONENT", "w": 320, "h": 240, "parent": "Pricing", "x": 720, "y": 280, "z": 5 },
+      { "id": "12:8", "name": "Rectangle 12", "type": "RECTANGLE", "w": 320, "h": 240.5, "parent": "Pricing", "x": 1080, "y": 284, "z": 4 },
+      { "id": "12:9", "name": "Frame 2045", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 0, "y": 560, "z": 3 },
+      { "id": "12:10", "name": "Frame 2046", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 360, "y": 560, "z": 2 },
+      { "id": "12:11", "name": "Übersicht", "type": "TEXT", "w": 96, "h": 20, "parent": "Pricing", "x": 720, "y": 560, "z": 1 },
+      { "id": "12:12", "name": "Frame 2047", "type": "FRAME", "w": 320, "h": 240, "parent": "Pricing", "x": 1080, "y": 560, "z": 0 }
+    ]
+  },
+  "rename.apply": { "renamed": 12, "gone": 0, "skipped": 0 },
+
+  "similar.read": {
+    "id": "40:8",
+    "name": "Label",
+    "type": "TEXT",
+    "path": "Card / Pricing / Button / Label",
+    "frame": "Card / Pricing",
+    "mixed": [],
+    "rows": [
+      { "key": "type", "value": "Text", "swatch": null },
+      { "key": "fill", "value": "#4A525E", "swatch": "#4A525E" },
+      { "key": "stroke", "value": "None", "swatch": null },
+      { "key": "strokeWeight", "value": "None", "swatch": null },
+      { "key": "opacity", "value": "100%", "swatch": null },
+      { "key": "effects", "value": "None", "swatch": null },
+      { "key": "fontFamily", "value": "Geist", "swatch": null },
+      { "key": "fontSize", "value": "13", "swatch": null },
+      { "key": "textStyle", "value": "Body / muted", "swatch": null },
+      { "key": "fillStyle", "value": "Text / muted", "swatch": null },
+      { "key": "size", "value": "86 × 18", "swatch": null },
+      { "key": "name", "value": "Label", "swatch": null }
+    ]
+  },
+  "similar.count": { "count": 86, "scanned": 2140, "stale": false },
+  "similar.select": { "selected": 86 },
+
+  "instances.scan": {
+    "totals": { "components": 7, "instances": 148, "nested": 211, "missing": 1, "library": 3 },
+    "rows": [
+      { "id": "missing", "name": "Missing component", "variant": "", "local": false, "missing": true, "count": 3, "nested": 0 },
+      { "id": "9:14", "name": "Icon / Arrow right", "variant": "", "local": false, "missing": false, "count": 6, "nested": 142 },
+      { "id": "4:21", "name": "Button", "variant": "Type=Primary, Size=Medium", "local": true, "missing": false, "count": 58, "nested": 31 },
+      { "id": "4:22", "name": "Button", "variant": "Type=Ghost, Size=Medium", "local": true, "missing": false, "count": 34, "nested": 22 },
+      { "id": "6:2", "name": "Card / Pricing", "variant": "", "local": true, "missing": false, "count": 24, "nested": 0 },
+      { "id": "9:30", "name": "Avatar", "variant": "Size=32", "local": false, "missing": false, "count": 14, "nested": 16 },
+      { "id": "9:41", "name": "Badge", "variant": "Tone=Neutral", "local": false, "missing": false, "count": 9, "nested": 0 }
+    ]
+  },
+  "instances.target": { "id": "4:22", "name": "Button", "variant": "Type=Ghost, Size=Medium", "local": true },
+  "instances.select": { "selected": 89 },
+  "instances.reset": { "done": 58, "nested": 31, "failed": 0 },
+  "instances.detach": { "done": 58, "nested": 31, "failed": 0 },
+  "instances.swap": { "done": 58, "nested": 31, "failed": 0 },
+
+  "fonts.scan": {
+    "scope": "page",
+    "textLayers": 412,
+    "inInstances": 96,
+    "missingLayers": 18,
+    "families": [
+      {
+        "family": "Geist",
+        "layers": 286,
+        "inInstances": 64,
+        "textStyles": 5,
+        "missing": false,
+        "styles": [
+          { "style": "Regular", "layers": 204, "inInstances": 40, "textStyles": 2, "missing": false },
+          { "style": "Medium", "layers": 91, "inInstances": 24, "textStyles": 2, "missing": false },
+          { "style": "SemiBold", "layers": 37, "inInstances": 6, "textStyles": 1, "missing": false }
+        ]
+      },
+      {
+        "family": "Geist Mono",
+        "layers": 108,
+        "inInstances": 32,
+        "textStyles": 2,
+        "missing": false,
+        "styles": [{ "style": "Medium", "layers": 108, "inInstances": 32, "textStyles": 2, "missing": false }]
+      },
+      {
+        "family": "Helvetica Neue",
+        "layers": 18,
+        "inInstances": 0,
+        "textStyles": 1,
+        "missing": true,
+        "styles": [
+          { "style": "Regular", "layers": 12, "inInstances": 0, "textStyles": 1, "missing": true },
+          { "style": "Bold", "layers": 7, "inInstances": 0, "textStyles": 0, "missing": true }
+        ]
+      }
+    ]
+  },
+  "fonts.available": [
+    { "family": "Geist", "styles": ["Thin", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black"] },
+    { "family": "Geist Mono", "styles": ["Light", "Regular", "Medium", "Bold"] },
+    { "family": "IBM Plex Sans", "styles": ["Light", "Light Italic", "Regular", "Italic", "Medium", "Medium Italic", "SemiBold", "Bold", "Bold Italic"] },
+    { "family": "Inter", "styles": ["Thin", "Extra Light", "Light", "Regular", "Italic", "Medium", "Semi Bold", "Bold", "Bold Italic", "Extra Bold", "Black"] },
+    { "family": "Inter Tight", "styles": ["Regular", "Medium", "Bold"] },
+    { "family": "Roboto", "styles": ["Light", "Regular", "Italic", "Medium", "Bold", "Black"] },
+    { "family": "Roboto Mono", "styles": ["Regular", "Medium", "Bold"] },
+    { "family": "Source Serif 4", "styles": ["Regular", "Italic", "SemiBold", "Bold"] },
+    { "family": "Space Grotesk", "styles": ["Light", "Regular", "Medium", "Bold"] },
+    { "family": "Work Sans", "styles": ["Light", "Regular", "Medium", "SemiBold", "Bold"] }
+  ],
+  "fonts.select": { "selected": 18 },
+  "fonts.replace": { "layers": 18, "ranges": 21, "textStyles": 1, "inInstances": 0, "failed": 0 },
+
+  "clean.scan": {
+    "scope": "page",
+    "scanned": 2140,
+    "instances": 213,
+    "insideInstance": 0,
+    "counts": { "hidden": 46, "empty": 9, "single": 14, "paints": 27, "fraction": 118, "locked": 6, "zero": 3 },
+    "kept": { "hiddenDefinitions": 12, "zeroDefinitions": 0, "emptyDefinitions": 1, "spacers": 22, "groups": 4, "styledPaints": 2 }
+  },
+  "clean.select": { "selected": 46 },
+  "clean.apply": {
+    "done": { "hidden": 46, "empty": 11, "single": 14, "paints": 27, "fraction": 104, "locked": 0, "zero": 0 },
+    "paints": 33,
+    "failed": 0,
+    "lines": [
+      "Deleted 46 hidden layers",
+      "Deleted 11 empty groups and frames",
+      "Ungrouped 14 single-child groups",
+      "Removed 33 invisible paints from 27 layers",
+      "Rounded 104 layers to whole pixels"
+    ],
+    "kept": { "hiddenDefinitions": 12, "zeroDefinitions": 0, "emptyDefinitions": 1, "spacers": 22, "groups": 4, "styledPaints": 2 },
+    "instances": 213,
+    "insideInstance": 0
+  },
+
+  "arrange.read": {
+    "source": "selection",
+    "leftOut": 1,
+    "lockedOrHidden": 0,
+    "inSection": false,
+    "items": [
+      { "id": "2:1", "name": "Home", "x": 0, "y": 0, "w": 390, "h": 844 },
+      { "id": "2:2", "name": "Pricing", "x": 470, "y": 12, "w": 390, "h": 844 },
+      { "id": "2:3", "name": "Pricing / Teams", "x": 905.5, "y": -8, "w": 390, "h": 1120 },
+      { "id": "2:4", "name": "Checkout 1", "x": 1420, "y": 0, "w": 390, "h": 844 },
+      { "id": "2:5", "name": "Checkout 2", "x": 40, "y": 1250, "w": 390, "h": 844 },
+      { "id": "2:6", "name": "Checkout 10", "x": 500, "y": 1236, "w": 390, "h": 844 },
+      { "id": "2:7", "name": "Settings", "x": 960, "y": 1300, "w": 390, "h": 640 },
+      { "id": "2:8", "name": "Settings / Billing", "x": 1502, "y": 1260, "w": 390, "h": 844 },
+      { "id": "2:9", "name": "Empty state", "x": 0, "y": 2300, "w": 390, "h": 844 },
+      { "id": "2:10", "name": "Error", "x": 480, "y": 2318.4, "w": 390, "h": 844 }
+    ]
+  },
+  "arrange.apply": { "moved": 9, "gone": 0, "section": false }
+}

@@ -1,0 +1,242 @@
+{
+  "storage": {
+    "find.settings": {"query": "checkout", "replacement": "payment", "scope": "page", "options": {"matchCase": false, "wholeWord": true, "regex": false}, "names": false},
+    "populate.settings": {"mode": "generators", "seed": 1845, "generate": {"dateFormat": "dmy", "clock": "24", "currency": "$"}, "order": "rows", "repeat": true},
+    "tables.rows": "Order\tCustomer\tItems\tTotal\n#2041\tMaya Okafor\t3\t$84.00\n#2042\tJonas Berg\t1\t$19.50\n#2043\tPriya Nair\t12\t$412.00\n#2044\tLena Fischer\t2\t$46.20\n#2045\tTomas Silva\t6\t$138.75",
+    "tables.settings": {"header": true, "zebra": true, "padding": 12, "fontSize": 13, "maxWidth": 280, "blankRows": 4, "blankColumns": 3},
+    "translate.settings": {"languages": ["fr", "de", "ja"], "keep": "", "inPlace": false, "hidden": false},
+    "llm.settings": {"apiKey": "preview", "model": "claude-opus-5-6"}
+  },
+  "selection": {"count": 4, "names": ["Cart", "Delivery", "Payment", "Confirmation"], "types": ["FRAME"], "pageName": "Checkout flow"},
+  "copy.focus": 1,
+  "copy.reveal": 1,
+  "copy.commit": null,
+  "populate.scan": {
+    "targets": [
+      {
+        "id": "30:00",
+        "name": "Order card 1",
+        "x": 0,
+        "y": 0,
+        "direct": false,
+        "layers": [
+          {"id": "30:01", "name": "#name", "text": "Customer name"},
+          {"id": "30:02", "name": "{email}", "text": "name@example.com"},
+          {"id": "30:03", "name": "#phone", "text": "000 000 0000"},
+          {"id": "30:04", "name": "#date", "text": "1 Jan 2025"},
+          {"id": "30:05", "name": "#total", "text": "$0.00"},
+          {"id": "30:06", "name": "#status", "text": "Status"},
+          {"id": "30:09", "name": "Track button", "text": "Track parcel"}
+        ]
+      },
+      {
+        "id": "30:10",
+        "name": "Order card 2",
+        "x": 360,
+        "y": 0,
+        "direct": false,
+        "layers": [
+          {"id": "30:11", "name": "#name", "text": "Customer name"},
+          {"id": "30:12", "name": "{email}", "text": "name@example.com"},
+          {"id": "30:13", "name": "#phone", "text": "000 000 0000"},
+          {"id": "30:14", "name": "#date", "text": "1 Jan 2025"},
+          {"id": "30:15", "name": "#total", "text": "$0.00"},
+          {"id": "30:16", "name": "#status", "text": "Status"},
+          {"id": "30:19", "name": "Track button", "text": "Track parcel"}
+        ]
+      },
+      {
+        "id": "30:20",
+        "name": "Order card 3",
+        "x": 0,
+        "y": 240,
+        "direct": false,
+        "layers": [
+          {"id": "30:21", "name": "#name", "text": "Customer name"},
+          {"id": "30:22", "name": "{email}", "text": "name@example.com"},
+          {"id": "30:23", "name": "#phone", "text": "000 000 0000"},
+          {"id": "30:24", "name": "#date", "text": "1 Jan 2025"},
+          {"id": "30:25", "name": "#total", "text": "$0.00"},
+          {"id": "30:26", "name": "#status", "text": "Status"},
+          {"id": "30:29", "name": "Track button", "text": "Track parcel"}
+        ]
+      },
+      {
+        "id": "30:30",
+        "name": "Order card 4",
+        "x": 360,
+        "y": 240,
+        "direct": false,
+        "layers": [
+          {"id": "30:31", "name": "#name", "text": "Customer name"},
+          {"id": "30:32", "name": "{email}", "text": "name@example.com"},
+          {"id": "30:33", "name": "#phone", "text": "000 000 0000"},
+          {"id": "30:34", "name": "#date", "text": "1 Jan 2025"},
+          {"id": "30:35", "name": "#total", "text": "$0.00"},
+          {"id": "30:36", "name": "#status", "text": "Status"},
+          {"id": "30:39", "name": "Track button", "text": "Track parcel"}
+        ]
+      }
+    ],
+    "hidden": 0,
+    "truncated": false
+  },
+  "populate.apply": {"changed": 20, "unchanged": 0, "missingFont": 0, "gone": 0},
+  "sheet.read": {
+    "rows": [
+      {"id": "21:1", "page": "Checkout flow", "path": "Cart / Heading", "text": "Your cart"},
+      {"id": "21:2", "page": "Checkout flow", "path": "Cart / Count", "text": "3 items"},
+      {"id": "21:3", "page": "Checkout flow", "path": "Cart / Item / Note", "text": "Ships in 2 to 4 days"},
+      {"id": "21:4", "page": "Checkout flow", "path": "Cart / Promo / Link", "text": "Have a promo code?"},
+      {"id": "21:5", "page": "Checkout flow", "path": "Cart / Summary / Row 1", "text": "Subtotal"},
+      {"id": "21:6", "page": "Checkout flow", "path": "Cart / Summary / Button / Label", "text": "Continue to checkout"},
+      {"id": "21:7", "page": "Checkout flow", "path": "Delivery / Heading", "text": "Where should we send it?"},
+      {"id": "21:8", "page": "Checkout flow", "path": "Delivery / Field 1 / Label", "text": "Street address"},
+      {"id": "21:9", "page": "Checkout flow", "path": "Delivery / Field 2 / Label", "text": "Apartment, suite or floor (optional)"},
+      {"id": "21:10", "page": "Checkout flow", "path": "Delivery / Banner / Text", "text": "Standard delivery is free for orders over {amount}"},
+      {"id": "21:11", "page": "Checkout flow", "path": "Delivery / Button / Label", "text": "Save and continue"},
+      {"id": "21:12", "page": "Checkout flow", "path": "Payment / Heading", "text": "How would you like to pay?"},
+      {"id": "21:13", "page": "Checkout flow", "path": "Payment / Option 1 / Label", "text": "Pay with card"},
+      {"id": "21:14", "page": "Checkout flow", "path": "Payment / Option 2 / Label", "text": "Pay later in 3 instalments"},
+      {"id": "21:15", "page": "Checkout flow", "path": "Payment / Note", "text": "Your card is charged when the order ships."},
+      {"id": "21:16", "page": "Checkout flow", "path": "Payment / Button / Label", "text": "Pay {total}"},
+      {"id": "21:17", "page": "Checkout flow", "path": "Payment / Button 2 / Label", "text": "Save and continue"},
+      {"id": "21:18", "page": "Checkout flow", "path": "Confirmation / Heading", "text": "Thanks, {name}. Your order is on its way."},
+      {"id": "21:19", "page": "Checkout flow", "path": "Confirmation / Receipt", "text": "We sent a receipt to {email}"},
+      {"id": "21:20", "page": "Checkout flow", "path": "Confirmation / Button / Label", "text": "Track your parcel"},
+      {"id": "21:21", "page": "Checkout flow", "path": "Confirmation / Help", "text": "Need help? Chat with us any time."},
+      {"id": "21:22", "page": "Checkout flow", "path": "Confirmation / Link", "text": "Continue shopping"}
+    ],
+    "frames": 4,
+    "pages": 1,
+    "hidden": 2,
+    "inInstances": 0
+  },
+  "sheet.preview": {
+    "changes": [
+      {"id": "21:1", "path": "Cart / Heading", "before": "Your cart", "after": "Your basket"},
+      {"id": "21:4", "path": "Cart / Promo / Link", "before": "Have a promo code?", "after": "Add a promo code"},
+      {"id": "21:6", "path": "Cart / Summary / Button / Label", "before": "Continue to checkout", "after": "Go to checkout"},
+      {"id": "21:7", "path": "Delivery / Heading", "before": "Where should we send it?", "after": "Where are we sending it?"},
+      {"id": "21:11", "path": "Delivery / Button / Label", "before": "Save and continue", "after": "Save and go on"},
+      {"id": "21:13", "path": "Payment / Option 1 / Label", "before": "Pay with card", "after": "Pay by card"},
+      {"id": "21:15", "path": "Payment / Note", "before": "Your card is charged when the order ships.", "after": "We charge your card when the order ships."}
+    ],
+    "changeCount": 7,
+    "unchanged": 13,
+    "missing": 2,
+    "missingIds": ["19:8", "19:12"]
+  },
+  "sheet.apply": {"changed": 7, "unchanged": 13, "missing": 2, "missingFont": 0},
+  "find.search": {
+    "matches": [
+      {"id": "12:4", "kind": "text", "path": "Review order / Heading", "start": 12, "end": 20, "before": "Review your ", "match": "checkout", "after": " details", "raw": "checkout", "next": "payment"},
+      {"id": "12:9", "kind": "text", "path": "Cart / Summary / Button / Label", "start": 12, "end": 20, "before": "Continue to ", "match": "checkout", "after": "", "raw": "checkout", "next": "payment"},
+      {"id": "12:17", "kind": "text", "path": "Payment / Toast / Message", "start": 0, "end": 8, "before": "", "match": "Checkout", "after": " failed. Try again.", "raw": "Checkout", "next": "payment"},
+      {"id": "12:23", "kind": "text", "path": "Cart / Footer / Note", "start": 7, "end": 15, "before": "Secure ", "match": "checkout", "after": " in two steps", "raw": "checkout", "next": "payment"},
+      {"id": "12:31", "kind": "text", "path": "Session / Dialog / Body", "start": 5, "end": 13, "before": "Your ", "match": "checkout", "after": " session expired after 2…", "raw": "checkout", "next": "payment"},
+      {"id": "12:31", "kind": "text", "path": "Session / Dialog / Body", "start": 54, "end": 62, "before": "…after 20 minutes. Start ", "match": "checkout", "after": " again to keep your item…", "raw": "checkout", "next": "payment"},
+      {"id": "12:38", "kind": "text", "path": "Sign in / Link", "start": 6, "end": 14, "before": "Guest ", "match": "checkout", "after": "", "raw": "checkout", "next": "payment"},
+      {"id": "12:44", "kind": "text", "path": "Delivery / Banner / Text", "start": 28, "end": 36, "before": "…delivery is applied at ", "match": "checkout", "after": " for orders over $50", "raw": "checkout", "next": "payment"},
+      {"id": "12:52", "kind": "text", "path": "Help / Question 2 / Title", "start": 30, "end": 38, "before": "…change my address after ", "match": "checkout", "after": "?", "raw": "checkout", "next": "payment"},
+      {"id": "12:60", "kind": "text", "path": "Confirmation / Survey / Title", "start": 13, "end": 21, "before": "How was your ", "match": "checkout", "after": "?", "raw": "checkout", "next": "payment"}
+    ],
+    "total": 10,
+    "layers": 9,
+    "truncated": false
+  },
+  "find.replaceOne": "done",
+  "find.replaceAll": {"replaced": 10, "layers": 9, "missingFont": 0, "lockedNames": 0},
+  "tables.read": null,
+  "tables.create": {"id": "40:1", "rows": 6, "columns": 4, "capped": 0},
+  "translate.gather": {
+    "frames": [
+      {
+        "id": "20:1",
+        "name": "Cart",
+        "strings": [
+          {"id": "21:1", "text": "Your cart"},
+          {"id": "21:2", "text": "3 items"},
+          {"id": "21:3", "text": "Ships in 2 to 4 days"},
+          {"id": "21:4", "text": "Have a promo code?"},
+          {"id": "21:5", "text": "Subtotal"},
+          {"id": "21:6", "text": "Continue to checkout"}
+        ]
+      },
+      {
+        "id": "20:2",
+        "name": "Delivery",
+        "strings": [
+          {"id": "21:7", "text": "Where should we send it?"},
+          {"id": "21:8", "text": "Street address"},
+          {"id": "21:9", "text": "Apartment, suite or floor (optional)"},
+          {"id": "21:10", "text": "Standard delivery is free for orders over {amount}"},
+          {"id": "21:11", "text": "Save and continue"}
+        ]
+      },
+      {
+        "id": "20:3",
+        "name": "Payment",
+        "strings": [
+          {"id": "21:12", "text": "How would you like to pay?"},
+          {"id": "21:13", "text": "Pay with card"},
+          {"id": "21:14", "text": "Pay later in 3 instalments"},
+          {"id": "21:15", "text": "Your card is charged when the order ships."},
+          {"id": "21:16", "text": "Pay {total}"},
+          {"id": "21:17", "text": "Save and continue"}
+        ]
+      },
+      {
+        "id": "20:4",
+        "name": "Confirmation",
+        "strings": [
+          {"id": "21:18", "text": "Thanks, {name}. Your order is on its way."},
+          {"id": "21:19", "text": "We sent a receipt to {email}"},
+          {"id": "21:20", "text": "Track your parcel"},
+          {"id": "21:21", "text": "Need help? Chat with us any time."},
+          {"id": "21:22", "text": "Continue shopping"}
+        ]
+      }
+    ],
+    "hidden": 0,
+    "truncated": false
+  },
+  "translate.apply": {"id": "50:1", "name": "Cart · French", "changed": 5, "unchanged": 0, "missingFont": 0, "unmatched": 0},
+  "proofread.gather": {
+    "layers": [
+      {"id": "60:0", "path": "Cart / Heading", "text": "Your cart"},
+      {"id": "60:1", "path": "Cart / Item / Note", "text": "Ships in 2 too 4 days"},
+      {"id": "60:2", "path": "Cart / Promo / Link", "text": "Have a promo code ?"},
+      {"id": "60:3", "path": "Delivery / Heading", "text": "Where should we send it?"},
+      {"id": "60:4", "path": "Delivery / Field 2 / Label", "text": "Apartement, suite or floor (optional)"},
+      {"id": "60:5", "path": "Delivery / Banner / Text", "text": "Standard delivery is free for orders over {amount}"},
+      {"id": "60:6", "path": "Delivery / Button / Label", "text": "Save and continue"},
+      {"id": "60:7", "path": "Payment / Heading", "text": "How would you like to pay?"},
+      {"id": "60:8", "path": "Payment / Note", "text": "Your card are charged when the order ships."},
+      {"id": "60:9", "path": "Payment / Button 2 / Label", "text": "Save and continue"},
+      {"id": "60:10", "path": "Payment / Option 2 / Label", "text": "Pay later in 3 installments"},
+      {"id": "60:11", "path": "Confirmation / Heading", "text": "Thanks, {name}. You're order is on its way."},
+      {"id": "60:12", "path": "Confirmation / Receipt", "text": "We sent a reciept to {email}"},
+      {"id": "60:13", "path": "Confirmation / Help", "text": "Need help? Chat with us any time"}
+    ],
+    "scope": "selection",
+    "hidden": 0,
+    "truncated": false
+  },
+  "proofread.apply": {"applied": [], "stale": [], "missingFont": [], "gone": []},
+  "pseudo.apply": {
+    "frames": 4,
+    "changed": 20,
+    "unchanged": 1,
+    "missingFont": 0,
+    "overflow": [
+      {"id": "70:1", "path": "Cart · pseudo / Summary / Button / Label", "reason": "box", "by": 18},
+      {"id": "70:2", "path": "Delivery · pseudo / Field 2 / Label", "reason": "parent", "by": 42},
+      {"id": "70:3", "path": "Delivery · pseudo / Banner / Text", "reason": "box", "by": 32},
+      {"id": "70:4", "path": "Payment · pseudo / Option 2 / Label", "reason": "parent", "by": 11},
+      {"id": "70:5", "path": "Confirmation · pseudo / Heading", "reason": "box", "by": 64}
+    ],
+    "unmeasured": 0,
+    "truncated": false
+  }
+}

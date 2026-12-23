@@ -1,0 +1,24 @@
+{
+  "name": "Pegboard Copy",
+  "id": "pegboard-copy",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["https://api.anthropic.com"],
+    "reasoning": "Translate and Proofread send the text you choose to the Claude API with your own key. Nothing else leaves the file."
+  },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Populate", "command": "populate" },
+    { "name": "Text sheet", "command": "sheet" },
+    { "name": "Find and replace", "command": "find" },
+    { "name": "Tables", "command": "tables" },
+    { "name": "Translate", "command": "translate" },
+    { "name": "Proofread", "command": "proofread" },
+    { "name": "Pseudo-localize", "command": "pseudo" }
+  ]
+}

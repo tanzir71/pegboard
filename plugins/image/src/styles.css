@@ -1,0 +1,218 @@
+/* Pegboard Image: the parts the kit does not have. Every colour is a kit variable or the person's own data. */
+
+/* A picture that fills its stage without being cropped. */
+.image-fit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Split stage: the original under the result, with a handle to wipe between them. */
+.image-split {
+  isolation: isolate;
+  touch-action: none;
+}
+.image-split-layer {
+  position: absolute;
+  inset: 0;
+}
+.image-split-layer.is-after {
+  background: var(--bg-secondary);
+}
+.image-split-layer.is-after.is-checker {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(45deg, var(--bg-secondary) 25%, transparent 25%, transparent 75%, var(--bg-secondary) 75%),
+    linear-gradient(45deg, var(--bg-secondary) 25%, transparent 25%, transparent 75%, var(--bg-secondary) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+.image-split-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+}
+.image-split-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--bg-brand);
+}
+.image-split-knob {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+}
+.image-split-handle:focus-visible {
+  outline: 0;
+}
+.image-split-handle:focus-visible .image-split-knob {
+  outline: 2px solid var(--bg);
+  outline-offset: -1px;
+}
+/* A small control that floats in a corner of a stage. */
+.image-stage-action {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  border-radius: 5px;
+  background: var(--bg);
+}
+.image-stage-note {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rows of settings that belong together sit without the usual gap between them. */
+.image-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Filters: one row per filter. */
+.image-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.image-filter-head > .k-prop {
+  flex: 1;
+  min-width: 0;
+}
+.image-filter-head > .k-prop > .k-label {
+  width: 70px;
+  color: var(--text);
+}
+.image-filter.is-off .k-prop {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.image-filter-tools {
+  display: flex;
+  flex: none;
+}
+.image-filter-more {
+  display: flex;
+  flex-direction: column;
+  padding: 0 64px 4px 24px;
+}
+.image-filter-more > .k-field {
+  min-height: 32px;
+}
+.image-filter-more .k-label {
+  width: 70px;
+}
+
+/* Noise: the raw tile on one side, the tile laid over a sample on the other. */
+.image-noise-tile {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+.image-noise-sample {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.image-mini {
+  display: block;
+  border-radius: 3px;
+}
+
+/* Mesh: the gradient with its colour points on top. */
+.image-mesh-box {
+  position: relative;
+  touch-action: none;
+}
+.image-mesh-box > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+.image-mesh-point {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  padding: 0;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  outline: 1px solid var(--border-strong);
+  cursor: grab;
+  touch-action: none;
+}
+.image-mesh-point.is-selected {
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  outline: 2px solid var(--border-selected);
+}
+.image-chip-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-left: -4px;
+  border-radius: 50%;
+}
+
+/* Shadows: the sample card, and a small one per preset. */
+.image-shadow-card {
+  width: 124px;
+  height: 78px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.image-shadow-mini {
+  width: 30px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.image-shadow-ground {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 32px;
+  border-radius: 4px;
+}
+/* A shadow cannot be judged on a dark ground, so in the dark theme the samples sit on a light one. */
+.figma-dark .k-preview:has(.image-shadow-card),
+.figma-dark .image-shadow-ground {
+  background: #e6e6e6;
+}
+.figma-dark .image-shadow-card,
+.figma-dark .image-shadow-mini {
+  border-color: transparent;
+  background: #ffffff;
+}

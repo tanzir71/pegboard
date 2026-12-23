@@ -1,0 +1,218 @@
+/* Layout that only this suite needs. Colours come from the kit's variables. */
+
+/* A select small enough to sit at the end of a row. */
+.export-narrow {
+  width: 72px;
+}
+.export-mid {
+  width: 132px;
+}
+
+/* A list that runs edge to edge inside a padded body. */
+.export-list {
+  margin: 0 -12px;
+}
+.export-list .k-crow,
+.export-list .k-row {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* A line across the panel between the settings and the list. */
+.export-list.is-ruled {
+  margin-top: -4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+/* Settings that belong together, without the body's gap between them. */
+.export-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.export-hint {
+  padding: 2px 0;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-hint.is-wrap {
+  white-space: normal;
+}
+
+/* A short label followed by chips on one line. */
+.export-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.export-chips > .k-label {
+  width: 56px;
+}
+/* Rows whose labels line up with the chips' labels. */
+.export-group.is-tight .k-prop > .k-label {
+  width: 52px;
+}
+.export-chips.is-indented {
+  padding: 0 0 6px 60px;
+}
+.export-case {
+  width: 96px;
+}
+
+/* A note that belongs to the setting above it. */
+.export-hint.is-below {
+  padding-bottom: 8px;
+}
+
+/* What the first file will be called, under the name field. */
+.export-example {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 60px;
+  color: var(--text-secondary);
+}
+
+/* Something that is not a row inside an edge-to-edge list. */
+.export-inset {
+  padding: 4px 12px 8px;
+}
+
+/* A page or slide in its own shape, with its place in the file. */
+.export-number {
+  flex: none;
+  width: 16px;
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.export-page {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.export-page-sheet {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg-secondary) center / cover no-repeat;
+  color: var(--icon-secondary);
+}
+.export-arrows {
+  display: flex;
+}
+
+/* A strip of browser tabs in the browser theme that is picked. It takes that theme's own page and text colours
+   through color-scheme, so it can differ from Figma's theme. */
+.export-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.export-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 80px;
+  padding: 0 16px 0 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  color: CanvasText;
+}
+.export-strip.is-light {
+  color-scheme: light;
+  background: color-mix(in srgb, Canvas 90%, CanvasText);
+}
+.export-strip.is-dark {
+  color-scheme: dark;
+  background: Canvas;
+}
+.export-tab {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  width: 168px;
+  height: 36px;
+  padding: 0 10px;
+  margin-right: auto;
+  border-radius: 8px 8px 0 0;
+}
+.export-strip.is-light > .export-tab {
+  background: Canvas;
+}
+.export-strip.is-dark > .export-tab {
+  background: color-mix(in srgb, Canvas 80%, CanvasText);
+}
+.export-tab > .k-icon {
+  opacity: 0.6;
+}
+.export-slot {
+  display: block;
+  flex: none;
+}
+.export-slot > img {
+  display: block;
+}
+
+/* Home screen icons in the shapes phones cut them to. */
+.export-shape {
+  display: block;
+  flex: none;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* Two pictures being compared. The picture keeps the panel's width and scrolls when the page is tall. */
+.export-compare {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+.export-compare-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+}
+.export-compare-pair.is-single {
+  display: block;
+}
+.export-compare .export-compare-sheet {
+  position: relative;
+  border-radius: 4px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.export-compare-sheet > img {
+  display: block;
+  width: 100%;
+  max-height: none;
+}
+.export-compare-sheet > img.is-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.export-compare-pair > figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Pictures of the selected layers on the home card. */
+.export-strip-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

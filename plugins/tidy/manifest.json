@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Tidy",
+  "id": "pegboard-tidy",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Rename", "command": "rename" },
+    { "name": "Select similar", "command": "similar" },
+    { "name": "Instances", "command": "instances" },
+    { "name": "Fonts", "command": "fonts" },
+    { "name": "Clean", "command": "clean" },
+    { "name": "Arrange", "command": "arrange" }
+  ]
+}

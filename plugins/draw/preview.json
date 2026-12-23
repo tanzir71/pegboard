@@ -1,0 +1,29 @@
+{
+  "selection": { "count": 3, "names": ["Card / Pricing", "Card / Teams", "Card / Enterprise"], "types": ["FRAME"], "pageName": "Onboarding" },
+  "storage": {
+    "charts.csv": ",Signups\nMon,42\nTue,58\nWed,35\nThu,71\nFri,64\nSat,49",
+    "qr.link": "https://example.com/spring-menu"
+  },
+  "charts.palette": ["#6A4366", "#5A6E8C", "#D9B45F", "#2E7A5A"],
+  "charts.draw": { "layers": 24 },
+  "flows.selection": {
+    "layers": [
+      { "id": "12:4", "name": "Sign up", "x": 0, "y": 0, "w": 280, "h": 150 },
+      { "id": "12:9", "name": "Verify email", "x": 420, "y": 0, "w": 280, "h": 150 },
+      { "id": "12:14", "name": "Pick a plan", "x": 420, "y": 270, "w": 280, "h": 150 },
+      { "id": "12:21", "name": "Workspace", "x": 840, "y": 270, "w": 280, "h": 150 }
+    ],
+    "total": 4,
+    "connectors": 14
+  },
+  "flows.connect": { "created": 3, "updated": 0 },
+  "flows.scan": { "total": 14, "moved": 3, "missing": 0, "strayLabels": 0 },
+  "flows.reroute": { "rerouted": 3, "removed": 0, "strayLabels": 0 },
+  "isometric.inspect": { "count": 3, "projected": 1, "autoLayout": 0, "instance": 0 },
+  "isometric.apply": { "applied": 3, "extruded": 3, "autoLayout": 0, "instance": 0, "failed": 0, "reason": "" },
+  "isometric.reset": { "restored": 1, "untouched": 2 },
+  "blobs.insert": { "layers": 1 },
+  "patterns.insert": { "marks": 825 },
+  "patterns.applyTile": { "applied": 3, "skipped": 0, "created": false },
+  "qr.insert": { "size": 240 }
+}

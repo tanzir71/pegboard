@@ -1,0 +1,60 @@
+/* Tidy's own parts. Built from the kit's variables, so they follow the host's light and dark theme. */
+
+/* The value inside a chip: quieter than its label, in whatever colour the chip has. Long values are cut. */
+.tidy-chipval {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+/* A number box with its label inside, like the fields in Figma's own panels. */
+.tidy-mini {
+  flex: none;
+}
+
+/* The space that opens under a picked row. */
+.tidy-inset {
+  padding: 4px 12px 12px;
+}
+
+/* A bar that stays at the bottom of a scrolling list while a row is picked. */
+.tidy-dock {
+  position: sticky;
+  bottom: 0;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.tidy-dock > .k-notice {
+  margin: 4px 0;
+}
+
+/* A font sample on a grey tile. */
+.tidy-sample {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+/* The drawing of the layout a set of frames will get. */
+.tidy-plan rect {
+  fill: var(--bg);
+  stroke: var(--icon-tertiary);
+  stroke-width: 1;
+}
+.tidy-plan text {
+  fill: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* The small drawings on the layout tiles take the tile's own colour. */
+.tidy-glyph {
+  flex: none;
+  fill: currentColor;
+}

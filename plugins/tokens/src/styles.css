@@ -1,0 +1,196 @@
+/* Parts the Tokens suite adds to the kit. Every colour here is a kit variable, so light and dark both work.
+   The only literal colours in the suite are the person's own, set inline on swatches. */
+
+/* Two values of one variable side by side: mode A and mode B, or before and after. */
+.tokens-pair {
+  display: flex;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.tokens-pair > span {
+  flex: 1;
+  min-width: 0;
+}
+.tokens-pair > .is-none {
+  background: repeating-linear-gradient(135deg, var(--bg-tertiary) 0 2px, var(--bg) 2px 5px);
+}
+
+/* A value that is not a colour, shown where a swatch would be. */
+.tokens-value {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The variables of one collection, under its row. */
+.tokens-nest {
+  margin-left: 13px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+/* A problem whose reason is a sentence: the text wraps instead of being cut off. */
+.tokens-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+}
+.tokens-issue > .k-icon {
+  margin-top: 1px;
+  color: var(--icon-warning);
+}
+.tokens-issue-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Options that stay in view above the footer while the rows scroll. */
+.tokens-dock {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.tokens-dock-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 32px;
+}
+.tokens-dock-line > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The file being imported. Also a drop target for another file. */
+.tokens-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 8px;
+  border: 1px dashed var(--icon-tertiary);
+  border-radius: 8px;
+}
+.tokens-source.is-over {
+  border-color: var(--border-selected);
+  background: var(--bg-selected);
+}
+.tokens-source input[type='file'] {
+  display: none;
+}
+
+/* Scales: the live preview. */
+.tokens-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+.tokens-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 11), minmax(0, 1fr));
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tokens-strip-labels {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 11), minmax(0, 1fr));
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tokens-strip-labels > .is-base {
+  color: var(--text);
+  font-weight: 600;
+}
+.tokens-type {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.tokens-type-sample {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tokens-type-meta {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tokens-space {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 16px;
+}
+.tokens-space-name {
+  flex: none;
+  width: 16px;
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tokens-space-track {
+  flex: 1;
+  min-width: 0;
+}
+.tokens-space-bar {
+  height: 8px;
+  min-width: 1px;
+  border-radius: 2px;
+  background: var(--bg-brand);
+}
+.tokens-space-value {
+  flex: none;
+  width: 40px;
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keeps a row without a checkbox in line with the rows that have one. */
+.tokens-nobox {
+  flex: none;
+  width: 16px;
+}
+.tokens-space-bar {
+  display: block;
+}

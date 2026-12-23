@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plugin preview</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9e9ec; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #333; }
+  body.dark { background: #1b1b1f; color: #bbb; }
+  .bar { margin-bottom: 12px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; }
+  iframe { display: block; width: 360px; height: 600px; border: 1px solid #c9c9cf; background: #fff; }
+  body.dark iframe { border-color: #3a3a42; }
+  /* bare=1: only the panel, flush to the corner, for screenshots. */
+  body.bare { padding: 0; }
+  body.bare .bar, body.bare figcaption { display: none; }
+  body.bare .frames { gap: 0; }
+  body.bare iframe { border: 0; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="frames" id="frames"></div>
+<script>
+// Query: plugin=<folder> (required), tool=<id>[,<id>...] (optional, one frame each), theme=light|dark,
+// bare=1 (panel only, for screenshots).
+const q = new URLSearchParams(location.search);
+const plugin = q.get('plugin') || 'tokens';
+const tools = (q.get('tool') || '').split(',');
+const theme = q.get('theme') === 'dark' ? 'dark' : 'light';
+if (theme === 'dark') document.body.classList.add('dark');
+if (q.get('bare')) document.body.classList.add('bare');
+document.getElementById('bar').textContent = `plugins/${plugin}/dist/ui.html · ${theme} · calls answered from plugins/${plugin}/preview.json`;
+
+const storage = {};
+const selection = { count: 2, names: ['Card / Pricing', 'Card / Teams'], types: ['FRAME'], pageName: 'Page 1' };
+
+async function main() {
+  let fixtures = {};
+  try {
+    const res = await fetch(`/plugins/${plugin}/preview.json`);
+    if (res.ok) fixtures = await res.json();
+  } catch (_e) { /* no fixtures: every tool call is rejected with a clear message */ }
+  // "storage" seeds saved settings and "selection" replaces the sample selection, so a panel that starts
+  // from something typed (a search, pasted data) can open in a filled state.
+  Object.assign(storage, fixtures.storage || {});
+  Object.assign(selection, fixtures.selection || {});
+
+  const frames = tools.map((tool) => {
+    const fig = document.createElement('figure');
+    const cap = document.createElement('figcaption');
+    cap.textContent = tool || 'home';
+    const frame = document.createElement('iframe');
+    frame.src = `/plugins/${plugin}/dist/ui.html`;
+    frame.addEventListener('load', () => frame.contentDocument.documentElement.classList.add(`figma-${theme}`));
+    fig.append(cap, frame);
+    document.getElementById('frames').append(fig);
+    return { tool, frame };
+  });
+
+  // For screenshots: headless Chrome's virtual clock stops while a request is open, so these two slow requests
+  // give real time to work the clock does not cover, such as decoding images, after the panel's own timers ran.
+  if (q.get('settle') === '1') {
+    for (const at of [800, 2500]) setTimeout(() => fetch('/settle').catch(() => undefined), at);
+  }
+
+  window.addEventListener('message', (e) => {
+    const msg = e.data && e.data.pluginMessage;
+    if (!msg || msg.rpc !== 'req') return;
+    const entry = frames.find((f) => f.frame.contentWindow === e.source);
+    if (!entry) return;
+    const reply = (res) => entry.frame.contentWindow.postMessage({ pluginMessage: { rpc: 'res', id: msg.id, ...res } }, '*');
+    if (msg.method === 'boot') return reply({ ok: true, result: { command: entry.tool, editorType: 'figma', selection, fileName: 'Preview file' } });
+    if (msg.method === 'storage.get') return reply({ ok: true, result: storage[msg.params] });
+    if (msg.method === 'storage.set') { storage[msg.params.key] = msg.params.value; return reply({ ok: true }); }
+    if (msg.method === 'notify' || msg.method === 'resize' || msg.method === 'close') return reply({ ok: true });
+    if (msg.method in fixtures) return reply({ ok: true, result: fixtures[msg.method] });
+    reply({ ok: false, error: `Preview has no answer for ${msg.method}` });
+  });
+}
+main();
+</script>
+</body>
+</html>

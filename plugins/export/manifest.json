@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Export",
+  "id": "pegboard-export",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Compress", "command": "compress" },
+    { "name": "Batch export", "command": "batch" },
+    { "name": "PDF", "command": "pdf" },
+    { "name": "Slides", "command": "slides" },
+    { "name": "Favicons", "command": "favicons" },
+    { "name": "Compare", "command": "compare" }
+  ]
+}

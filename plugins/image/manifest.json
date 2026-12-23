@@ -1,0 +1,19 @@
+{
+  "name": "Pegboard Image",
+  "id": "pegboard-image",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Trace", "command": "trace" },
+    { "name": "Filters", "command": "filters" },
+    { "name": "Noise", "command": "noise" },
+    { "name": "Mesh gradients", "command": "mesh" },
+    { "name": "Shadows", "command": "shadows" }
+  ]
+}

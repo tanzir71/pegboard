@@ -1,0 +1,20 @@
+{
+  "name": "Pegboard Draw",
+  "id": "pegboard-draw",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "All tools", "command": "home" },
+    { "separator": true },
+    { "name": "Charts", "command": "charts" },
+    { "name": "Flows", "command": "flows" },
+    { "name": "Isometric", "command": "isometric" },
+    { "name": "Blobs and waves", "command": "blobs" },
+    { "name": "Patterns", "command": "patterns" },
+    { "name": "QR codes", "command": "qr" }
+  ]
+}
