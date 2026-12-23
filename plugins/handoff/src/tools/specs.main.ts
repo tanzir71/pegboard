@@ -1,14 +1,23 @@
-// Specs, sandbox side: draws the plan from lib/specs.ts onto the canvas as one group named "Specs".
-// The group and its frame point at each other through plugin data, so a second run replaces the first.
-import { pause, solidPaint } from '@ofp/sandbox';
+// Specs, sandbox side: builds the spec sheet beside a component, and draws redlines from lib/specs.ts over a frame as
+// one group named "Specs". Both point at their layer through plugin data, so a second run replaces the first.
+import { pageOf, pause, solidPaint } from '@ofp/sandbox';
 import { hexToRgb, type RGB } from '@ofp/shared';
 import { collectColours, collectTextStyles, normalizeHex, planSpecs, readableOn, type ColourUse, type SpecLabel, type SpecStatus, type TextStyleUse } from '../lib/specs';
+import { DARK, LIGHT, SHEET_SECTIONS, modePairs, sectionCounts, specSheet, type ComponentDoc, type SheetSection } from '../lib/specSheet';
+import { buildBoxes } from './build.main';
+import { placeBeside, placeCopy, readDoc, subjectOf, type Subject } from './doc.main';
 import { snapshotNode } from './snapshot.main';
 
 /** On a frame: the id of its Specs group. */
 const GROUP_KEY = 'specs';
 /** On a Specs group: the id of the frame it annotates. */
 const OWNER_KEY = 'specsFor';
+/** On a component or frame: the ids of its spec sheets, light first. */
+const SHEETS_KEY = 'specSheets';
+/** On a spec sheet: the id of the layer it is about. */
+const SHEET_OWNER_KEY = 'specSheetFor';
+/** Space between two sheets. */
+const SHEET_GAP = 80;
 const TARGETS = ['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'];
 const CALLOUT_GAP = 40;
 const MAX_CALLOUT_ROWS = 24;
@@ -42,6 +51,53 @@ export interface SpecsDrawResult {
   truncated: boolean;
   /** True when an earlier Specs group for this frame was replaced. */
   replaced: boolean;
+}
+
+export interface SheetRead {
+  /** Null when nothing usable is selected; `reason` then says why. */
+  doc: ComponentDoc | null;
+  reason: string;
+  /** A sheet made earlier for this component still exists and will be replaced. */
+  hasSheet: boolean;
+}
+
+export interface SheetParams {
+  sections: SheetSection[];
+  /** Marker and measure colour, "#RRGGBB". */
+  colour: string;
+  /** One sheet in light mode and one in dark mode. */
+  both: boolean;
+}
+
+export interface SheetResult {
+  name: string;
+  sheets: number;
+  sections: number;
+  replaced: boolean;
+}
+
+/**
+ * What the selection is about, and the layer the sheet belongs to. That is the component itself, or the selected
+ * instance when the component lives in a library or on another page, where nothing can be placed or remembered.
+ */
+async function sheetTarget(): Promise<{ subject: Subject; anchor: SceneNode } | { subject: null; reason: string }> {
+  const node = figma.currentPage.selection[0];
+  if (!node) return { subject: null, reason: '' };
+  const owner = await sceneNode(node.getPluginData(SHEET_OWNER_KEY));
+  const from = owner || node;
+  const subject = await subjectOf(from);
+  if (!subject) return { subject: null, reason: 'Select a component, an instance or a frame to describe.' };
+  const here = !(subject as ComponentNode).remote && pageOf(subject) === figma.currentPage;
+  return { subject, anchor: here ? subject : from };
+}
+
+async function linkedSheets(anchor: SceneNode): Promise<SceneNode[]> {
+  const out: SceneNode[] = [];
+  for (const id of anchor.getPluginData(SHEETS_KEY).split(' ')) {
+    const sheet = await sceneNode(id);
+    if (sheet && sheet.getPluginData(SHEET_OWNER_KEY) === anchor.id) out.push(sheet);
+  }
+  return out;
 }
 
 const BLANK: SpecStatus = { kind: 'none', reason: '', name: '', width: 0, height: 0, autoLayout: false, hasSpecs: false };
@@ -106,6 +162,75 @@ async function labelFont(): Promise<FontName> {
 }
 
 export const specsHandlers = {
+  /** The selected component as its sheet will describe it. Called on open and on every selection change. */
+  'specs.read': async (): Promise<SheetRead> => {
+    const target = await sheetTarget();
+    if (!target.subject) return { doc: null, reason: target.reason, hasSheet: false };
+    return { doc: await readDoc(target.subject), reason: '', hasSheet: (await linkedSheets(target.anchor)).length > 0 };
+  },
+
+  /** Build the sheet beside the component, or where the earlier one stands now. */
+  'specs.sheet': async (params: SheetParams): Promise<SheetResult> => {
+    const target = await sheetTarget();
+    if (!target.subject) throw new Error(target.reason || 'Select a component to describe.');
+    const { subject, anchor } = target;
+    const colour = normalizeHex(params.colour);
+    if (!colour) throw new Error('The marker colour is not a valid hex colour.');
+    const doc = await readDoc(subject);
+    const counts = sectionCounts(doc);
+    const sections = SHEET_SECTIONS.map((s) => s.value).filter((s) => params.sections.indexOf(s) !== -1 && counts[s].count > 0);
+    if (sections.length === 0) throw new Error('Nothing to write. Tick at least one section.');
+    const both = params.both && modePairs(doc.variables).length > 0;
+
+    const old = await linkedSheets(anchor);
+    const made: FrameNode[] = [];
+    try {
+      const plans = both ? [specSheet(doc, { sections, colour }, LIGHT, 'light'), specSheet(doc, { sections, colour }, DARK, 'dark')] : [specSheet(doc, { sections, colour }, LIGHT, null)];
+      for (const plan of plans) {
+        const sheet = await buildBoxes(plan, { copy: (box) => placeCopy(box.copyOf as string, box.props) });
+        sheet.clipsContent = true;
+        sheet.setPluginData(SHEET_OWNER_KEY, anchor.id);
+        made.push(sheet);
+      }
+      let { x, y } = placeBeside(anchor, made.reduce((n, sheet) => n + sheet.width + SHEET_GAP, -SHEET_GAP), Math.max(...made.map((sheet) => sheet.height)), made);
+      made.forEach((sheet, i) => {
+        // A sheet that was moved stays where it was put.
+        const before = old[i];
+        if (before && before.parent && before.parent.type !== 'INSTANCE') {
+          (before.parent as FrameNode).insertChild((before.parent as FrameNode).children.indexOf(before), sheet);
+          sheet.x = before.x;
+          sheet.y = before.y;
+        } else {
+          sheet.x = x;
+          sheet.y = y;
+        }
+        if (sheet.parent === figma.currentPage) {
+          x = sheet.x + sheet.width + SHEET_GAP;
+          y = sheet.y;
+        }
+      });
+    } catch (err) {
+      for (const sheet of made) if (!sheet.removed) sheet.remove();
+      throw err;
+    }
+    for (const sheet of old) sheet.remove();
+    anchor.setPluginData(SHEETS_KEY, made.map((s) => s.id).join(' '));
+    figma.viewport.scrollAndZoomIntoView([anchor, ...made]);
+    figma.commitUndo();
+    return { name: doc.name, sheets: made.length, sections: sections.length, replaced: old.length > 0 };
+  },
+
+  /** Delete the sheets of the selected component. */
+  'specs.sheetRemove': async (): Promise<{ removed: number }> => {
+    const target = await sheetTarget();
+    if (!target.subject) return { removed: 0 };
+    const sheets = await linkedSheets(target.anchor);
+    for (const sheet of sheets) sheet.remove();
+    target.anchor.setPluginData(SHEETS_KEY, '');
+    if (sheets.length > 0) figma.commitUndo();
+    return { removed: sheets.length };
+  },
+
   /** What the selection is, and whether it can be specced. Called on open and on every selection change. */
   'specs.status': async (): Promise<SpecStatus> => (await target()).status,
 

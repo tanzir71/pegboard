@@ -15,7 +15,9 @@ import { NOISE_PRESETS, noisePresetOf } from '../presets/noise';
 
 const KINDS: ReadonlyArray<Option<NoiseKind>> = [
   { value: 'gaussian', label: 'Film grain' },
-  { value: 'uniform', label: 'Even grain' },
+  { value: 'uniform', label: 'Rough grain' },
+  { value: 'even', label: 'Even specks' },
+  { value: 'halftone', label: 'Halftone dots' },
   { value: 'clouds', label: 'Clouds' },
   { value: 'ridges', label: 'Ridges' },
   { value: 'lines', label: 'Lines' },
@@ -107,6 +109,8 @@ export function Noise() {
 
   const clouds = isCloudy(settings.kind);
   const lines = settings.kind === 'lines';
+  const dots = settings.kind === 'halftone';
+  const free = !lines && !dots && settings.kind !== 'even';
   const inked = settings.blend === 'MULTIPLY' || settings.blend === 'SCREEN';
   const shownSize = settings.size / settings.density;
   const tile = { backgroundImage: tileUrl ? `url(${tileUrl})` : 'none', backgroundSize: `${shownSize}px ${shownSize}px` };
@@ -166,16 +170,16 @@ export function Noise() {
 
         <div class="image-group">
           <Slider label="Amount" value={settings.intensity} min={0} max={100} suffix="%" onInput={(intensity) => change({ intensity })} />
-          <Slider label={clouds ? 'Cloud size' : lines ? 'Line gap' : 'Grain size'} value={settings.scale} min={1} max={16} onInput={(scale) => change({ scale })} />
-          {clouds && <Slider label="Fine detail" value={settings.octaves} min={1} max={6} onInput={(octaves) => change({ octaves })} />}
+          <Slider label={clouds ? 'Cloud size' : lines ? 'Line gap' : dots ? 'Dot size' : 'Grain size'} value={settings.scale} min={1} max={16} onInput={(scale) => change({ scale })} />
+          {(clouds || dots) && <Slider label="Fine detail" value={settings.octaves} min={1} max={6} onInput={(octaves) => change({ octaves })} />}
           {inked && !lines && <Slider label="Coverage" value={settings.coverage} min={1} max={100} suffix="%" onInput={(coverage) => change({ coverage })} />}
-          {!lines && <Slider label="Stretch" value={settings.stretch} min={1} max={64} suffix="×" onInput={(stretch) => change({ stretch })} />}
+          {free && <Slider label="Stretch" value={settings.stretch} min={1} max={64} suffix="×" onInput={(stretch) => change({ stretch })} />}
           {clouds && <Slider label="Warp" value={settings.warp} min={0} max={100} suffix="%" onInput={(warp) => change({ warp })} />}
           {!lines && <Slider label="Colour" value={settings.colour} min={0} max={100} suffix="%" onInput={(colour) => change({ colour })} />}
           <Slider label="Contrast" value={settings.contrast} min={-100} max={100} onInput={(contrast) => change({ contrast })} />
           <Slider label="Opacity" value={settings.opacity} min={0} max={100} suffix="%" onInput={(opacity) => change({ opacity })} />
         </div>
-        {(settings.stretch > 1 || lines) && <Segmented label="Direction" value={settings.direction} options={clouds || lines ? DIRECTIONS.slice(0, 2) : DIRECTIONS} onChange={(direction) => change({ direction })} />}
+        {((free && settings.stretch > 1) || lines) && <Segmented label="Direction" value={settings.direction} options={clouds || lines ? DIRECTIONS.slice(0, 2) : DIRECTIONS} onChange={(direction) => change({ direction })} />}
         {inked && settings.colour === 0 && <Colour label="Tint" value={settings.tint || (settings.blend === 'SCREEN' ? '#FFFFFF' : '#000000')} onInput={(tint) => change({ tint })} />}
         <Segmented label="Tile" value={String(settings.size) as '128' | '256' | '512'} options={SIZES} onChange={(size) => change({ size: Number(size) })} />
         <Segmented label="Apply as" value={settings.mode} options={MODES} onChange={(mode) => change({ mode })} />

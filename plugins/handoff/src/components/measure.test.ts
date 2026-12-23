@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureLines, unionBox } from './measure';
+import { aroundLines, measureLines, unionBox } from './measure';
 
 const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
 
@@ -42,5 +42,30 @@ describe('measureLines', () => {
 describe('unionBox', () => {
   it('covers both', () => {
     expect(unionBox(box(10, 20, 30, 10), box(-5, 25, 10, 50))).toEqual(box(-5, 20, 45, 55));
+  });
+});
+
+describe('aroundLines', () => {
+  const near = (id: string, x: number, y: number, width: number, height: number) => ({ id, name: id, ...box(x, y, width, height) });
+  const parent = box(0, 0, 300, 200);
+  const layer = box(100, 80, 50, 40);
+  const read = (siblings: Parameters<typeof aroundLines>[2], p: Parameters<typeof aroundLines>[1] = parent) => aroundLines(layer, p, siblings).map((l) => [l.side, l.length, l.to ? l.to.id : null]);
+
+  it('measures to the edges of the parent when nothing is in between', () => {
+    expect(read([])).toEqual([['top', 80, null], ['right', 150, null], ['bottom', 80, null], ['left', 100, null]]);
+  });
+  it('stops at the nearest sibling that stands in that direction', () => {
+    const siblings = [near('far', 0, 80, 20, 40), near('near', 40, 70, 40, 20), near('above', 90, 10, 100, 54), near('corner', 200, 0, 20, 20)];
+    expect(read(siblings)).toEqual([['top', 16, 'above'], ['right', 150, null], ['bottom', 80, null], ['left', 20, 'near']]);
+  });
+  it('runs through the middle of what the two share', () => {
+    const line = aroundLines(layer, parent, [near('s', 170, 100, 30, 60)]).filter((l) => l.side === 'right')[0];
+    expect(line).toMatchObject({ axis: 'x', x: 150, y: 110, length: 20 });
+  });
+  it('leaves out layers that overlap, and sides where the layer sticks out', () => {
+    expect(read([near('over', 120, 90, 100, 100)], box(110, 0, 300, 200))).toEqual([['top', 80, null], ['right', 260, null], ['bottom', 80, null]]);
+  });
+  it('knows only siblings when there is no parent', () => {
+    expect(read([near('below', 100, 130, 50, 10)], null)).toEqual([['bottom', 10, 'below']]);
   });
 });

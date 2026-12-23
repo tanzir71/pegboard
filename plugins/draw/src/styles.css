@@ -45,86 +45,10 @@
   color: var(--text);
 }
 
-/* Six chart types in one row: the longest word needs all of its tile. */
-.draw-kinds .k-tiles {
-  gap: 6px;
-}
-.draw-kinds .k-tilebtn {
-  padding: 6px 1px;
-}
-
-/* The chart data rows: a dot, the label, one value per series, and remove. */
-.draw-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.draw-row {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) repeat(var(--n, 1), 68px) 20px;
-  align-items: center;
-  gap: 6px;
-}
-.draw-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c, var(--bg-tertiary));
-}
-.draw-num input {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-/* A series name over its column, with the series colour above it. */
-.draw-colhead {
-  padding-top: 3px;
-  border-top: 2px solid var(--c, var(--border));
-}
-.draw-colhead input {
-  font-weight: 500;
-}
-
-/* Three overlapping colour dots inside a palette chip. */
-.draw-dots {
-  display: inline-flex;
-  padding-left: 3px;
-}
-.draw-dots > i {
-  width: 10px;
-  height: 10px;
-  margin-left: -3px;
-  border: 1px solid var(--bg);
-  border-radius: 50%;
-}
-
 /* Small drawings inside tiles. */
 .draw-glyph {
   display: block;
   flex: none;
-}
-
-/* Pattern swatches: wider than tall, so ten fit in two short rows. */
-.draw-cells .k-cell {
-  aspect-ratio: 5 / 3;
-  color: var(--icon-secondary);
-}
-.draw-cells .k-cell.is-selected {
-  color: var(--icon-brand);
-}
-.draw-cells .k-cell > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.draw-cells .k-cell > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.draw-cells .k-cell svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 /* A run of one-line settings on an even 32px pitch, like a property panel. */
@@ -236,15 +160,6 @@
 .figma-light .draw-stage.is-bleed.is-dark .k-preview {
   color-scheme: dark;
   background: Canvas;
-}
-
-/* A table with several series is coloured by its column heads, so its rows carry no dot. */
-.draw-row.is-plain {
-  grid-template-columns: minmax(0, 1fr) repeat(var(--n, 1), 68px) 20px;
-}
-.draw-corner-label {
-  padding: 5px 0 0 9px;
-  color: var(--text-secondary);
 }
 
 /* Short switches, two to a line. The gap keeps a switch away from the next label. */

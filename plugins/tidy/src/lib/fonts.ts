@@ -6,9 +6,19 @@ export interface FontRef {
   style: string;
 }
 
+/** A font as one run of text uses it. */
+export interface FontUse extends FontRef {
+  size?: number;
+}
+
+export interface SizeUse {
+  size: number;
+  layers: number;
+}
+
 /** The fonts of one text layer. */
 export interface TextFonts {
-  fonts: FontRef[];
+  fonts: FontUse[];
   /** The layer sits inside an instance, where it is listed but never changed. */
   inInstance: boolean;
 }
@@ -22,6 +32,8 @@ export interface StyleUse {
   textStyles: number;
   /** The font is not installed or enabled for this file. */
   missing: boolean;
+  /** Sizes it is used at, small to large. Left out when the layers came without sizes. */
+  sizes?: SizeUse[];
 }
 
 export interface FamilyUse {
@@ -33,6 +45,10 @@ export interface FamilyUse {
   /** True when any used style is missing. */
   missing: boolean;
   styles: StyleUse[];
+  /** Values of local variables that name this family. */
+  variables?: number;
+  /** A short text layer set in the family, to show it by. */
+  sample?: { id: string; text: string };
 }
 
 export interface AvailableFamily {
@@ -185,8 +201,17 @@ export function tallyFonts(layers: ReadonlyArray<TextFonts>, available: { has(ke
   for (const layer of layers) {
     const seenStyles: Record<string, boolean> = {};
     const seenFamilies: Record<string, boolean> = {};
+    const seenSizes: Record<string, boolean> = {};
     for (const ref of layer.fonts) {
       const key = fontKey(ref.family, ref.style);
+      if (ref.size !== undefined && !seenSizes[`${key}\n${ref.size}`]) {
+        seenSizes[`${key}\n${ref.size}`] = true;
+        const s = style(ref);
+        const sizes = s.sizes || (s.sizes = []);
+        const known = sizes.filter((entry) => entry.size === ref.size)[0];
+        if (known) known.layers++;
+        else sizes.push({ size: ref.size, layers: 1 });
+      }
       if (!seenStyles[key]) {
         seenStyles[key] = true;
         const s = style(ref);
@@ -207,6 +232,11 @@ export function tallyFonts(layers: ReadonlyArray<TextFonts>, available: { has(ke
     if (!s) continue;
     s.textStyles++;
     families[ref.family].textStyles++;
+  }
+
+  for (const key of Object.keys(styles)) {
+    const sizes = styles[key].sizes;
+    if (sizes) sizes.sort((a, b) => a.size - b.size);
   }
 
   return order
@@ -251,12 +281,83 @@ export interface FontPair {
   to: FontRef;
 }
 
-/** The replacements to send to the sandbox, leaving out styles that map onto themselves. */
-export function buildPairs(fromFamily: string, toFamily: string, mapping: ReadonlyArray<{ from: string; to: string }>): FontPair[] {
+/**
+ * The replacements to send to the sandbox. Styles that map onto themselves are left out,
+ * unless `keepSame` asks for them because the size changes.
+ */
+export function buildPairs(fromFamily: string, toFamily: string, mapping: ReadonlyArray<{ from: string; to: string }>, keepSame = false): FontPair[] {
   const out: FontPair[] = [];
   for (const m of mapping) {
-    if (fromFamily === toFamily && m.from === m.to) continue;
+    if (!keepSame && fromFamily === toFamily && m.from === m.to) continue;
     out.push({ from: { family: fromFamily, style: m.from }, to: { family: toFamily, style: m.to } });
   }
   return out;
+}
+
+/** What needs attention first: missing families, then the most used, then by name. */
+export function byAttention(families: ReadonlyArray<FamilyUse>): FamilyUse[] {
+  return families.slice().sort((a, b) => Number(b.missing) - Number(a.missing) || b.layers - a.layers || naturalCompare(a.family, b.family));
+}
+
+/** The sizes a family is used at, over all its styles or one of them. */
+export function sizesOf(family: FamilyUse, style: string | null): SizeUse[] {
+  const bySize: Record<string, SizeUse> = {};
+  for (const s of family.styles) {
+    if (style !== null && s.style !== style) continue;
+    for (const entry of s.sizes || []) {
+      const known = bySize[entry.size];
+      if (known) known.layers += entry.layers;
+      else bySize[entry.size] = { ...entry };
+    }
+  }
+  return Object.keys(bySize)
+    .map((k) => bySize[k])
+    .sort((a, b) => a.size - b.size);
+}
+
+/** Which text to change and what into. A size left null means any size, or keep the size. */
+export interface FontQuery {
+  pairs: FontPair[];
+  fromSize: number | null;
+  toSize: number | null;
+}
+
+/** A stretch of text in one font and size. */
+export interface FontRun {
+  start: number;
+  end: number;
+  family: string;
+  style: string;
+  size: number;
+}
+
+export interface FontChange {
+  start: number;
+  end: number;
+  from: Required<FontUse>;
+  to: Required<FontUse>;
+}
+
+/** The runs a query changes. A run that would come out the same is not a change. */
+export function changesFor(runs: ReadonlyArray<FontRun>, query: FontQuery): FontChange[] {
+  const out: FontChange[] = [];
+  for (const run of runs) {
+    if (query.fromSize !== null && Math.abs(run.size - query.fromSize) > 0.01) continue;
+    const pair = query.pairs.filter((p) => p.from.family === run.family && p.from.style === run.style)[0];
+    if (!pair) continue;
+    const size = query.toSize === null ? run.size : query.toSize;
+    if (pair.to.family === run.family && pair.to.style === run.style && size === run.size) continue;
+    out.push({ start: run.start, end: run.end, from: { family: run.family, style: run.style, size: run.size }, to: { family: pair.to.family, style: pair.to.style, size } });
+  }
+  return out;
+}
+
+/**
+ * Whether a text variable holds a font family: its scope says so, or it can be used anywhere and its value is a family
+ * this file knows.
+ */
+export function holdsFamily(scopes: ReadonlyArray<string>, value: unknown, known: { has(family: string): boolean }): value is string {
+  if (typeof value !== 'string' || value === '') return false;
+  if (scopes.indexOf('FONT_FAMILY') !== -1) return true;
+  return scopes.indexOf('ALL_SCOPES') !== -1 && known.has(value);
 }

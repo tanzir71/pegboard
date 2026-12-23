@@ -1,14 +1,22 @@
-// Rebind, UI side: lists the raw colours and numbers that equal a variable, lets you look at the layers, then binds them.
+// Rebind, UI side. Raw values lists the colours and numbers that equal a variable, lets you look at the layers, then
+// binds them. Swap (rebind.swap.tsx) changes what is already bound.
 import { useEffect, useState } from 'preact/hooks';
-import { Badge, Body, Button, Chips, Empty, Footer, IconButton, Notice, Progress, Readout, Row, Segmented, Select, Slider, Swatch, useSelection, useToast, type ChipOption, type Option } from '@ofp/kit';
+import { Badge, Body, Button, Chips, Empty, Footer, IconButton, Notice, Progress, Readout, Row, Segmented, Select, Slider, Swatch, Tabs, useSelection, useStored, useToolStart, useToast, type ChipOption, type Option } from '@ofp/kit';
 import { num, pluralize, rgbToHex } from '@ofp/shared';
 import { client } from '../client';
 import { Dock, DockLine, ValueTile } from '../components/parts';
 import type { NumberUse } from '../lib/match';
 import type { RebindResult, RebindScan } from './rebind.main';
+import { SwapVariables } from './rebind.swap';
 
 type Scope = 'selection' | 'page';
 type Kind = 'all' | 'colors' | 'numbers';
+type Side = 'raw' | 'swap';
+
+const SIDES: ReadonlyArray<Option<Side>> = [
+  { value: 'raw', label: 'Raw values' },
+  { value: 'swap', label: 'Swap' },
+];
 
 const SCOPES: ReadonlyArray<Option<Scope>> = [
   { value: 'page', label: 'Page' },
@@ -18,6 +26,27 @@ const USE: Record<NumberUse, string> = { radius: 'Corner radius', gap: 'Item spa
 const ALL = '__all';
 
 export function Rebind() {
+  const start = useToolStart();
+  const [stored, setStored, ready] = useStored<Side>('rebind.side', 'raw');
+  // Another tool can open this one on a side. A click on a tab after that wins.
+  const [sent, setSent] = useState(start === 'swap');
+  const side = sent ? 'swap' : stored;
+  return (
+    <>
+      <Tabs
+        value={side}
+        tabs={SIDES}
+        onChange={(next) => {
+          setSent(false);
+          setStored(next);
+        }}
+      />
+      {(ready || sent) && (side === 'swap' ? <SwapVariables /> : <RawValues />)}
+    </>
+  );
+}
+
+function RawValues() {
   const toast = useToast();
   const selection = useSelection();
   const [scope, setScope] = useState<Scope>(selection.count > 0 ? 'selection' : 'page');
@@ -161,11 +190,12 @@ export function Rebind() {
             </div>
           </>
         )}
-        {scan && found > 0 && (
+        {scan && (found > 0 || scan.faded > 0) && (
           <Notice>
-            {scan.insideInstances > 0 ? `${pluralize(scan.insideInstances, 'layer')} in instances also match. Bind the main component and they follow. ` : ''}
-            {scan.mixedText > 0 ? `${pluralize(scan.mixedText, 'text layer')} with mixed colours were not read. ` : ''}
-            {alike > 0 ? `${pluralize(alike, 'row')} fit more than one variable, and the one with the narrowest scope is used. ` : ''}
+            {scan.insideInstances > 0 ? `${pluralize(scan.insideInstances, 'layer')} in instances also ${scan.insideInstances === 1 ? 'matches' : 'match'}. Bind the main component and ${scan.insideInstances === 1 ? 'it follows' : 'they follow'}. ` : ''}
+            {scan.mixedText > 0 ? `${pluralize(scan.mixedText, 'text layer')} with mixed colours ${scan.mixedText === 1 ? 'was' : 'were'} not read. ` : ''}
+            {scan.faded > 0 ? `${pluralize(scan.faded, 'colour')} left alone: ${scan.faded === 1 ? 'it has' : 'they have'} an opacity that no matching variable has. ` : ''}
+            {alike > 0 ? `${pluralize(alike, 'row')} ${alike === 1 ? 'fits' : 'fit'} more than one variable, and the one with the narrowest scope is used. ` : ''}
             Values are compared with each collection's default mode.
           </Notice>
         )}

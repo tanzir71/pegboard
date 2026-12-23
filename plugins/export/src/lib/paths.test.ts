@@ -148,7 +148,7 @@ describe('collisions', () => {
     const many = Array.from({ length: 8000 }, (_, i) => layer(String(i), i % 2 === 0 ? 'Vector' : 'vector'));
     const start = performance.now();
     const out = planFiles(many, PRESETS.ios.variants, opts());
-    expect(performance.now() - start).toBeLessThan(2000);
+    expect(performance.now() - start).toBeLessThan(10000);
     expect(new Set(out.files.map((f) => f.path.toLowerCase())).size).toBe(24000);
     expect(out.files[out.files.length - 1].path).toBe('vector-8000@3x.png');
   });

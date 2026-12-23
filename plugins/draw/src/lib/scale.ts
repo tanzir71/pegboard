@@ -126,23 +126,3 @@ export function formatNumber(value: number, decimals = 0): string {
   const negative = value < 0 && Number(fixed) !== 0;
   return (negative ? '-' : '') + grouped + rest;
 }
-
-/** A value label: whole numbers stay whole, fractions keep up to two decimals. */
-export function formatValue(value: number): string {
-  if (Math.round(value) === value) return formatNumber(value, 0);
-  const decimals = Math.abs(value) >= 100 ? 1 : 2;
-  const text = formatNumber(value, decimals);
-  return text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
-}
-
-/** An axis label. Large axes are shortened to k and M so the labels stay narrow. */
-export function formatTick(value: number, ticks: Ticks): string {
-  const top = Math.max(Math.abs(ticks.min), Math.abs(ticks.max));
-  if (top >= 1e6) return trimZeros(formatNumber(value / 1e6, ticks.step >= 1e6 ? 0 : ticks.step >= 1e5 ? 1 : 2)) + (value === 0 ? '' : 'M');
-  if (top >= 1e4) return trimZeros(formatNumber(value / 1e3, ticks.step >= 1e3 ? 0 : ticks.step >= 100 ? 1 : 2)) + (value === 0 ? '' : 'k');
-  return formatNumber(value, ticks.decimals);
-}
-
-function trimZeros(text: string): string {
-  return text.indexOf('.') === -1 ? text : text.replace(/0+$/, '').replace(/\.$/, '');
-}

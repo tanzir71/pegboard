@@ -42,6 +42,28 @@ export async function resolveScope(arg: ScopeArg, exact = false): Promise<{ root
   return { roots, info: { kind: 'selection', ids: roots.map((n) => n.id), label: scopeLabel('selection', roots.map((n) => n.name)) } };
 }
 
+/** A layer that can stand for one screen. */
+export type Holder = SceneNode & ChildrenMixin;
+
+const HOLDERS: Partial<Record<SceneNode['type'], true>> = { FRAME: true, COMPONENT: true, COMPONENT_SET: true, INSTANCE: true, SECTION: true, GROUP: true };
+
+/** The one frame a tool works on: the first id asked for when it is still there, else the selected layer. */
+export async function pickHolder(scope: ScopeArg, say: { many: string; single: string }): Promise<Holder> {
+  let node: BaseNode | null = null;
+  if (Array.isArray(scope) && scope.length > 0) {
+    const found = await figma.getNodeByIdAsync(scope[0]);
+    if (found && !found.removed && pageOf(found) === figma.currentPage) node = found;
+  }
+  if (!node) {
+    const sel = figma.currentPage.selection;
+    if (sel.length === 0) throw new Error('Select a frame first.');
+    if (sel.length > 1) throw new Error(say.many);
+    node = sel[0];
+  }
+  if (node.type === 'PAGE' || node.type === 'DOCUMENT' || !HOLDERS[(node as SceneNode).type] || !('children' in node)) throw new Error(say.single);
+  return node as Holder;
+}
+
 /** Progress of one walk. Set `skip` after a node is handed out to leave its children alone. */
 export interface Pace {
   done: number;

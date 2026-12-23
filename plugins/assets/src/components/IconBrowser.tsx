@@ -1,15 +1,15 @@
 // The search, pick and insert panel shared by Icons and by Flags and logos.
 // The grid is the panel: search on top, results as cells, "insert as" settings docked above the footer.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Badge, Body, Button, Cell, Cells, Empty, Footer, IconTile, Notice, Progress, Row, SearchField, SectionHeader, useStored, useToast, type IconName } from '@ofp/kit';
+import { useEffect, useState } from 'preact/hooks';
+import { Badge, Body, Button, Cell, Cells, Empty, Footer, IconTile, Notice, Progress, Row, SearchField, SectionHeader, type IconName } from '@ofp/kit';
 import { creditNote, describeSets, findSet, groupThousands, licenceChanged, parseIconId, type CollectionInfo, type IconSet } from '../lib/iconify';
 import { loadCollections, loadIconSvg } from '../net/iconify';
 import type { InsertParams, InsertResult } from '../sandbox/place';
-import { bodySvg, countOf, takesStroke, withStroke } from './glyph';
-import { errorText } from './hooks';
+import { countOf, takesStroke, withStroke } from './glyph';
 import { sizedSvg } from './iconData';
-import { useIconSearch, type Hit, type SearchOptions } from './useIconSearch';
+import { useIconSearch, type SearchOptions } from './useIconSearch';
+import { useInserter, type Hit } from './useInserter';
 
 export interface BrowserProps {
   /** Every set this panel may show. Nothing outside it is ever requested. */
@@ -34,7 +34,7 @@ export interface BrowserProps {
   /** Filter chips under the search line. */
   chips?: ComponentChildren;
   search?: SearchOptions;
-  /** Completes a stored pick: adds a bundled icon's drawing, or moves a flag to the shape shown now. */
+  /** Moves a stored pick to what is shown now, for example a flag to another shape. */
   resolve?: (hit: Hit) => Hit;
   /** Shown under the grid, for example a button that widens the search. */
   after?: ComponentChildren;
@@ -63,13 +63,27 @@ function unique<T>(items: T[]): T[] {
 }
 
 export function IconBrowser(props: BrowserProps) {
-  const toast = useToast();
   const search = useIconSearch(props.searchFor ?? props.query, props.prefixes, props.ready, props.search);
-  const [stored, setStored] = useStored<Hit[]>(props.pickKey, []);
-  const setPicked = (hits: Hit[]) => setStored(hits.map((h) => ({ id: h.id, title: h.title })));
-  const resolve = props.resolve;
-  const picked = useMemo(() => (resolve ? stored.map(resolve) : stored), [stored, props.search?.localKey]);
-  const [run, setRun] = useState<{ done: number; total: number } | null>(null);
+  const { picked, isPicked, toggle, clear, run, insertAll } = useInserter({
+    pickKey: props.pickKey,
+    noun: props.noun,
+    plural: props.plural,
+    size: props.size,
+    insert: props.insert,
+    resolve: props.resolve,
+    resolveKey: props.search?.localKey,
+    build: async (hit) => {
+      const ref = parseIconId(hit.id);
+      const set = ref ? findSet(props.sets, ref.prefix) : null;
+      if (!ref || !set) throw new Error('That item is not in an allowed set.');
+      // Sets with their own colours (flags, full-colour logos) are taken as they are.
+      const color = set.palette ? undefined : props.color;
+      // What the grid already holds needs no second request.
+      const drawn = search.preview(hit);
+      const svg = drawn ? sizedSvg(drawn, { height: props.size, color }) : await loadIconSvg(hit.id, { height: props.size, color });
+      return { svg: props.stroke !== null && takesStroke(ref.prefix) ? withStroke(svg, props.stroke) : svg, name: ref.name };
+    },
+  });
   const scope = props.sets.filter((s) => props.prefixes.indexOf(s.prefix) !== -1);
 
   // Live set details: the licence the service reports today, checked against the one this plugin lists.
@@ -79,50 +93,6 @@ export function IconBrowser(props: BrowserProps) {
     loadCollections(props.sets.map((s) => s.prefix), ctrl.signal).then(setLive, () => undefined);
     return () => ctrl.abort();
   }, [props.sets]);
-
-  const isPicked = (id: string) => picked.some((h) => h.id === id);
-  const toggle = (hit: Hit) => {
-    if (run) return;
-    setPicked(isPicked(hit.id) ? picked.filter((h) => h.id !== hit.id) : picked.concat(hit));
-  };
-
-  const insertAll = async () => {
-    if (run || picked.length === 0) return;
-    const todo = picked.slice();
-    setRun({ done: 0, total: todo.length });
-    const left: Hit[] = [];
-    let added = 0;
-    let reason = '';
-    for (let i = 0; i < todo.length; i++) {
-      const hit = todo[i];
-      const ref = parseIconId(hit.id);
-      const set = ref ? findSet(props.sets, ref.prefix) : null;
-      try {
-        if (!ref || !set) throw new Error('That item is not in an allowed set.');
-        // Sets with their own colours (flags, full-colour logos) are taken as they are.
-        const color = set.palette ? undefined : props.color;
-        // What the grid already holds needs no second request.
-        const drawn = hit.body === undefined ? search.preview(hit) : undefined;
-        let svg =
-          hit.body !== undefined
-            ? bodySvg(hit.body, hit.grid || 24, { height: props.size, color })
-            : drawn
-              ? sizedSvg(drawn, { height: props.size, color })
-              : await loadIconSvg(hit.id, { height: props.size, color });
-        if (props.stroke !== null && takesStroke(ref.prefix)) svg = withStroke(svg, props.stroke);
-        await props.insert({ svg, name: ref.name, size: props.size });
-        added++;
-      } catch (err) {
-        left.push(hit);
-        reason = reason || errorText(err);
-      }
-      setRun({ done: i + 1, total: todo.length });
-    }
-    setRun(null);
-    setPicked(left);
-    if (added > 0) toast(`Added ${countOf(added, props.noun, props.plural)}`);
-    if (left.length > 0) toast(`${countOf(left.length, props.noun, props.plural)} not added. ${reason}`, true);
-  };
 
   // The sets to show a licence for: those of the picked items, else the one set the grid is showing.
   const setsOf = (hits: ReadonlyArray<Hit>) =>
@@ -224,7 +194,7 @@ export function IconBrowser(props: BrowserProps) {
       )}
       <Footer meta={meta}>
         {picked.length > 0 && (
-          <Button variant="quiet" disabled={!!run} onClick={() => setPicked([])}>
+          <Button variant="quiet" disabled={!!run} onClick={clear}>
             Clear
           </Button>
         )}

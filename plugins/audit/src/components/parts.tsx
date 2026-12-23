@@ -15,6 +15,15 @@ export function Sample(props: { fg: string; bg: string }) {
   );
 }
 
+/** An icon as a dot, or a control as an outlined box, in its real colour on its real background. */
+export function ShapeTile(props: { kind: 'icon' | 'edge'; fg: string; bg: string }) {
+  return (
+    <span class="audit-sample" style={{ background: props.bg }} aria-hidden="true">
+      <span class={`audit-shape is-${props.kind}`} style={props.kind === 'icon' ? { background: props.fg } : { borderColor: props.fg }} />
+    </span>
+  );
+}
+
 /** A target drawn to scale against the dashed minimum square. */
 export function SizeTile(props: { width: number; height: number; min: number; ok: boolean }) {
   const box = sizeSketch(props.width, props.height, props.min);
@@ -39,6 +48,11 @@ export function GapTile() {
 /** The position of a stop in the tab order. */
 export function NumberTile(props: { n: number }) {
   return <span class="audit-num">{props.n}</span>;
+}
+
+/** A layer's own number, such as a padding of 17, where other rows show a colour. */
+export function ValueTile(props: { children?: ComponentChildren }) {
+  return <span class="audit-value">{props.children}</span>;
 }
 
 /** A name set in its own family, weight and size, up to 24 px, so a list of them reads like a type scale. */

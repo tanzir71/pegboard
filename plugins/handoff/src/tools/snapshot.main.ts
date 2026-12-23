@@ -2,10 +2,37 @@
 // Code, Inspect, Specs and Email all start here, so everything after this file is pure.
 // Mixed values (several fonts or fills in one layer) fall back to the first character's value and are flagged.
 import { pause } from '@ofp/sandbox';
-import { blankLayout, blankNode, gradientAngle, isItalicStyle, round2, weightFromStyle, type SnapEffect, type SnapKind, type SnapLayout, type SnapNode, type SnapPaint, type SnapStroke, type SnapText, type Sizing, type Snapshot } from '../lib/snapshot';
+import { NOTES_KEY, altText, parseNotes } from '../lib/notes';
+import {
+  blankLayout,
+  blankNode,
+  gradientPlace,
+  isItalicStyle,
+  round2,
+  tidyCells,
+  weightFromStyle,
+  type SnapEffect,
+  type SnapInstance,
+  type SnapKind,
+  type SnapLayout,
+  type SnapLimits,
+  type SnapLineHeight,
+  type SnapNode,
+  type SnapPaint,
+  type SnapProp,
+  type SnapRun,
+  type SnapStroke,
+  type SnapText,
+  type SnapVariable,
+  type Sizing,
+  type Snapshot,
+} from '../lib/snapshot';
+import { VariableReader } from './variables.main';
 
 /** Above this many layers the tree is cut off and the snapshot says so. */
 export const MAX_LAYERS = 1500;
+/** Enough for any one design. Past this the values per mode are left out, not the names. */
+const MAX_VARIABLES = 400;
 
 export interface SnapshotOptions {
   maxLayers?: number;
@@ -14,7 +41,12 @@ export interface SnapshotOptions {
 }
 
 interface Ctx {
-  variables: Map<string, string | undefined>;
+  reader: VariableReader;
+  /** Variable ids met so far, in order. */
+  variables: string[];
+  /** Component set or component, by the id of the main component. */
+  components: Map<string, { key: string; name: string } | null>;
+  names: Map<string, string>;
   styles: Map<string, string | undefined>;
   count: number;
   max: number;
@@ -49,16 +81,10 @@ const GROUPS = ['GROUP', 'TRANSFORM_GROUP'];
 
 async function variableName(ctx: Ctx, alias: VariableAlias | undefined): Promise<string | undefined> {
   if (!alias || typeof alias.id !== 'string') return undefined;
-  if (ctx.variables.has(alias.id)) return ctx.variables.get(alias.id);
-  let name: string | undefined;
-  try {
-    const variable = await figma.variables.getVariableByIdAsync(alias.id);
-    name = variable ? variable.name : undefined;
-  } catch (_e) {
-    name = undefined;
-  }
-  ctx.variables.set(alias.id, name);
-  return name;
+  const variable = await ctx.reader.variable(alias.id);
+  if (!variable) return undefined;
+  if (ctx.variables.indexOf(alias.id) === -1) ctx.variables.push(alias.id);
+  return variable.name;
 }
 
 async function styleName(ctx: Ctx, id: string | Mixed | undefined): Promise<string | undefined> {
@@ -95,9 +121,14 @@ async function readPaints(ctx: Ctx, paints: ReadonlyArray<Paint>, width: number,
         stops.push(stop);
       }
       const type = p.type === 'GRADIENT_LINEAR' ? 'linear' : p.type === 'GRADIENT_RADIAL' ? 'radial' : p.type === 'GRADIENT_ANGULAR' ? 'angular' : 'diamond';
-      out.push({ kind: 'gradient', type, angle: type === 'linear' ? gradientAngle(p.gradientTransform, width, height) : 0, stops, opacity: round2(opacity) });
+      out.push(Object.assign({ kind: 'gradient' as const, type, stops, opacity: round2(opacity) } as const, gradientPlace(type, p.gradientTransform, width, height)));
     } else if (p.type === 'IMAGE') {
-      out.push({ kind: 'image', scaleMode: p.scaleMode.toLowerCase() as 'fill' | 'fit' | 'crop' | 'tile', opacity: round2(opacity) });
+      const image: SnapPaint = { kind: 'image', scaleMode: p.scaleMode.toLowerCase() as 'fill' | 'fit' | 'crop' | 'tile', opacity: round2(opacity) };
+      if (p.imageHash) image.hash = p.imageHash;
+      const filters = p.filters as Record<string, number | undefined> | undefined;
+      if (p.scaleMode === 'CROP' || p.rotation || (filters && Object.keys(filters).some((k) => !!filters[k]))) image.edited = true;
+      if (p.scaleMode === 'TILE' && p.scalingFactor) image.tile = round2(p.scalingFactor);
+      out.push(image);
     } else {
       out.push({ kind: 'other', type: p.type });
     }
@@ -130,6 +161,12 @@ async function readEffects(ctx: Ctx, effects: ReadonlyArray<Effect>): Promise<Sn
   return out;
 }
 
+/** Track sizes as CSS, or undefined when every track has an equal share. */
+function tracks(sizes: ReadonlyArray<GridTrackSize> | undefined): string[] | undefined {
+  if (!sizes || sizes.length === 0 || sizes.every((t) => t.type === 'FLEX' && (t.value === undefined || t.value === 1))) return undefined;
+  return sizes.map((t) => (t.type === 'FIXED' ? `${round2(t.value || 0)}px` : t.type === 'FLEX' ? `minmax(0, ${t.value || 1}fr)` : 'auto'));
+}
+
 function readLayout(node: SceneNode): SnapLayout {
   const layout = blankLayout();
   if (!('layoutMode' in node) || node.layoutMode === 'NONE') return layout;
@@ -139,6 +176,12 @@ function readLayout(node: SceneNode): SnapLayout {
     layout.columns = node.gridColumnCount;
     layout.gap = round2(node.gridColumnGap);
     layout.crossGap = round2(node.gridRowGap);
+    const columns = tracks(node.gridColumnSizes);
+    const rows = tracks(node.gridRowSizes);
+    if (columns) layout.columnTracks = columns;
+    if (rows) layout.rowTracks = rows;
+    // Equal rows only share the height when there is a height to share.
+    else if (node.gridRowCount > 1 && node.layoutSizingVertical !== 'HUG') layout.rowTracks = [`repeat(${node.gridRowCount}, minmax(0, 1fr))`];
     return layout;
   }
   layout.wrap = node.layoutWrap === 'WRAP';
@@ -149,6 +192,7 @@ function readLayout(node: SceneNode): SnapLayout {
   const counter = node.counterAxisAlignItems;
   layout.align = counter === 'CENTER' ? 'center' : counter === 'MAX' ? 'end' : counter === 'BASELINE' ? 'baseline' : 'start';
   layout.spreadLines = layout.wrap && node.counterAxisAlignContent === 'SPACE_BETWEEN';
+  if (layout.gap < 0 && node.itemReverseZIndex) layout.firstOnTop = true;
   return layout;
 }
 
@@ -204,6 +248,7 @@ async function readStroke(ctx: Ctx, node: SceneNode, mixed: string[]): Promise<S
     align: node.strokeAlign === 'OUTSIDE' ? 'outside' : node.strokeAlign === 'CENTER' ? 'center' : 'inside',
     dashed: 'dashPattern' in node && node.dashPattern.length > 0,
   };
+  if ('strokesIncludedInLayout' in node && node.strokesIncludedInLayout) stroke.inLayout = true;
   const style = await styleName(ctx, 'strokeStyleId' in node ? node.strokeStyleId : undefined);
   if (style) stroke.style = style;
   return stroke;
@@ -221,6 +266,42 @@ function firstOf<T>(value: T | Mixed, fromFirst: () => T | Mixed, label: string,
   }
 }
 
+const lineHeightOf = (value: LineHeight | null): SnapLineHeight => (!value || value.unit === 'AUTO' ? { unit: 'auto' } : { unit: value.unit === 'PIXELS' ? 'px' : 'percent', value: round2(value.value) });
+const spacingOf = (value: LetterSpacing | null): SnapText['letterSpacing'] => (value ? { unit: value.unit === 'PIXELS' ? 'px' : 'percent', value: round2(value.value) } : { unit: 'percent', value: 0 });
+const caseOf = (value: TextCase): SnapText['textCase'] => (value === 'UPPER' ? 'upper' : value === 'LOWER' ? 'lower' : value === 'TITLE' ? 'title' : value === 'SMALL_CAPS' || value === 'SMALL_CAPS_FORCED' ? 'small-caps' : 'none');
+const decorationOf = (value: TextDecoration): SnapText['decoration'] => (value === 'UNDERLINE' ? 'underline' : value === 'STRIKETHROUGH' ? 'strikethrough' : 'none');
+
+/** The stretches of a text layer with their own look, plus whether the whole layer is a list. */
+async function readRuns(ctx: Ctx, node: TextNode): Promise<{ runs: SnapRun[]; list?: SnapText['list'] }> {
+  if (node.characters.length === 0) return { runs: [] };
+  const parts = node.getStyledTextSegments(['fontName', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'fills', 'hyperlink', 'listOptions']);
+  const runs: SnapRun[] = [];
+  for (const p of parts) {
+    const fills = await readPaints(ctx, p.fills, node.width, node.height);
+    const run: SnapRun = {
+      characters: p.characters,
+      fontFamily: p.fontName.family,
+      fontStyle: p.fontName.style,
+      fontWeight: p.fontWeight,
+      italic: isItalicStyle(p.fontName.style),
+      fontSize: round2(p.fontSize),
+      lineHeight: lineHeightOf(p.lineHeight),
+      letterSpacing: spacingOf(p.letterSpacing),
+      textCase: caseOf(p.textCase),
+      decoration: decorationOf(p.textDecoration),
+    };
+    const top = fills[fills.length - 1];
+    if (top) run.fill = top;
+    if (p.hyperlink && p.hyperlink.type === 'URL') run.link = p.hyperlink.value;
+    runs.push(run);
+  }
+  const kinds = parts.map((p) => p.listOptions.type);
+  const list = kinds.every((k) => k === 'ORDERED') ? 'ordered' : kinds.every((k) => k === 'UNORDERED') ? 'unordered' : undefined;
+  return { runs, list };
+}
+
+const linePixels = (t: SnapText): number => (t.lineHeight.unit === 'px' ? t.lineHeight.value : t.lineHeight.unit === 'percent' ? (t.fontSize * t.lineHeight.value) / 100 : t.fontSize * 1.2) || t.fontSize;
+
 async function readText(ctx: Ctx, node: TextNode, mixed: string[]): Promise<SnapText> {
   const font = firstOf<FontName>(node.fontName, () => node.getRangeFontName(0, 1), 'font', mixed) || { family: 'Inter', style: 'Regular' };
   const size = firstOf<number>(node.fontSize, () => node.getRangeFontSize(0, 1), 'font size', mixed) || 12;
@@ -237,17 +318,26 @@ async function readText(ctx: Ctx, node: TextNode, mixed: string[]): Promise<Snap
     fontWeight: weight,
     italic: isItalicStyle(font.style),
     fontSize: round2(size),
-    lineHeight: !lineHeight || lineHeight.unit === 'AUTO' ? { unit: 'auto' } : { unit: lineHeight.unit === 'PIXELS' ? 'px' : 'percent', value: round2(lineHeight.value) },
-    letterSpacing: spacing ? { unit: spacing.unit === 'PIXELS' ? 'px' : 'percent', value: round2(spacing.value) } : { unit: 'percent', value: 0 },
+    lineHeight: lineHeightOf(lineHeight),
+    letterSpacing: spacingOf(spacing),
     alignH: node.textAlignHorizontal === 'CENTER' ? 'center' : node.textAlignHorizontal === 'RIGHT' ? 'right' : node.textAlignHorizontal === 'JUSTIFIED' ? 'justify' : 'left',
     alignV: node.textAlignVertical === 'CENTER' ? 'center' : node.textAlignVertical === 'BOTTOM' ? 'bottom' : 'top',
-    textCase: textCase === 'UPPER' ? 'upper' : textCase === 'LOWER' ? 'lower' : textCase === 'TITLE' ? 'title' : textCase === 'SMALL_CAPS' || textCase === 'SMALL_CAPS_FORCED' ? 'small-caps' : 'none',
-    decoration: decoration === 'UNDERLINE' ? 'underline' : decoration === 'STRIKETHROUGH' ? 'strikethrough' : 'none',
+    textCase: caseOf(textCase),
+    decoration: decorationOf(decoration),
     truncate: node.textTruncation === 'ENDING' || node.textAutoResize === 'TRUNCATE',
     maxLines: node.maxLines || 0,
   };
+  // A box of a fixed height that cuts its text off shows as many lines as fit, without saying how many that is.
+  if (text.truncate && text.maxLines === 0 && node.textAutoResize !== 'WIDTH_AND_HEIGHT') text.maxLines = Math.max(1, Math.floor((node.height + 0.5) / linePixels(text)));
   const style = await styleName(ctx, styleId || undefined);
   if (style) text.style = style;
+  try {
+    const { runs, list } = await readRuns(ctx, node);
+    if (runs.length > 1) text.runs = runs;
+    if (list) text.list = list;
+  } catch (_e) {
+    // The first character's look still stands, and `mixed` says what was left out.
+  }
   return text;
 }
 
@@ -264,6 +354,15 @@ const BOUND_FIELDS: Array<[string, string]> = [
   ['topLeftRadius', 'radius'],
   ['strokeWeight', 'strokeWeight'],
   ['opacity', 'opacity'],
+  ['minWidth', 'minWidth'],
+  ['maxWidth', 'maxWidth'],
+  ['minHeight', 'minHeight'],
+  ['maxHeight', 'maxHeight'],
+  ['fontSize', 'fontSize'],
+  ['lineHeight', 'lineHeight'],
+  ['letterSpacing', 'letterSpacing'],
+  ['fontFamily', 'fontFamily'],
+  ['fontWeight', 'fontWeight'],
 ];
 
 async function readBound(ctx: Ctx, node: SceneNode): Promise<Record<string, string>> {
@@ -271,12 +370,20 @@ async function readBound(ctx: Ctx, node: SceneNode): Promise<Record<string, stri
   const bound = ('boundVariables' in node ? node.boundVariables : undefined) as Record<string, unknown> | undefined;
   if (!bound) return out;
   for (const [field, key] of BOUND_FIELDS) {
-    const alias = bound[field];
-    if (!alias || Array.isArray(alias) || out[key]) continue;
+    const entry = bound[field];
+    // Text fields hold a list with one entry per stretch. Only a single one speaks for the whole layer.
+    const alias = Array.isArray(entry) ? (entry.length === 1 ? entry[0] : undefined) : entry;
+    if (!alias || out[key]) continue;
     const name = await variableName(ctx, alias as VariableAlias);
     if (name) out[key] = name;
   }
   return out;
+}
+
+/** 0 to 3 quarter turns to the left, or null for anything in between. */
+function quarterTurns(rotation: number): number | null {
+  const turns = Math.round(rotation / 90);
+  return Math.abs(rotation - turns * 90) < 0.01 ? ((turns % 4) + 4) % 4 : null;
 }
 
 function kindOf(node: SceneNode): SnapKind {
@@ -292,8 +399,100 @@ function kindOf(node: SceneNode): SnapKind {
     const full = arc.innerRadius === 0 && Math.abs(Math.abs(arc.endingAngle - arc.startingAngle) - Math.PI * 2) < 0.001;
     return full ? 'ellipse' : 'vector';
   }
-  if (node.type === 'LINE') return Math.abs(node.rotation) < 0.01 || Math.abs(Math.abs(node.rotation) - 180) < 0.01 ? 'line' : 'vector';
+  if (node.type === 'LINE') return quarterTurns(node.rotation) === null ? 'vector' : 'line';
   return 'vector';
+}
+
+/** Figma puts "#12:3" behind the names of text, boolean and swap properties. */
+export const propertyName = (raw: string): string => raw.replace(/#[^#]*$/, '');
+
+const PROP_TYPES: Record<string, SnapProp['type']> = { VARIANT: 'variant', BOOLEAN: 'boolean', TEXT: 'text', INSTANCE_SWAP: 'swap' };
+
+async function nodeName(ctx: Ctx, id: string): Promise<string> {
+  const known = ctx.names.get(id);
+  if (known !== undefined) return known;
+  const node = await figma.getNodeByIdAsync(id);
+  const name = !node ? '' : node.parent && node.parent.type === 'COMPONENT_SET' ? node.parent.name : node.name;
+  ctx.names.set(id, name);
+  return name;
+}
+
+async function readInstance(ctx: Ctx, node: InstanceNode): Promise<SnapInstance | null> {
+  try {
+    const main = await node.getMainComponentAsync();
+    if (!main) return null;
+    let found = ctx.components.get(main.id);
+    if (found === undefined) {
+      const set = main.parent && main.parent.type === 'COMPONENT_SET' ? main.parent : null;
+      found = { key: set ? set.id : main.id, name: set ? set.name : main.name };
+      ctx.components.set(main.id, found);
+    }
+    if (!found) return null;
+    const props: SnapProp[] = [];
+    const set = node.componentProperties;
+    for (const raw of Object.keys(set)) {
+      const type = PROP_TYPES[set[raw].type];
+      if (!type) continue;
+      const value = set[raw].value;
+      props.push({ name: propertyName(raw), type, value: type === 'swap' ? await nodeName(ctx, String(value)) : value });
+    }
+    return { key: found.key, name: found.name, props };
+  } catch (_e) {
+    // The component's library is gone, or its variants conflict. The layer is then read as a plain frame.
+    return null;
+  }
+}
+
+function readRefs(node: SceneNode): SnapNode['refs'] {
+  let raw: { [field in 'visible' | 'characters' | 'mainComponent']?: string } | null = null;
+  try {
+    raw = 'componentPropertyReferences' in node ? node.componentPropertyReferences : null;
+  } catch (_e) {
+    raw = null;
+  }
+  if (!raw) return undefined;
+  const refs: NonNullable<SnapNode['refs']> = {};
+  if (raw.characters) refs.text = propertyName(raw.characters);
+  if (raw.visible) refs.visible = propertyName(raw.visible);
+  if (raw.mainComponent) refs.swap = propertyName(raw.mainComponent);
+  return refs.text || refs.visible || refs.swap ? refs : undefined;
+}
+
+/** Where a click on this layer goes: a web address, or the name of another frame. */
+async function readLink(ctx: Ctx, node: SceneNode): Promise<{ link?: string; goesTo?: string }> {
+  if (node.type === 'TEXT') {
+    const target = node.hyperlink;
+    if (target && target !== figma.mixed && target.type === 'URL') return { link: target.value };
+  }
+  if (!('reactions' in node)) return {};
+  for (const reaction of node.reactions) {
+    if (!reaction.trigger || (reaction.trigger.type !== 'ON_CLICK' && reaction.trigger.type !== 'ON_PRESS')) continue;
+    for (const action of reaction.actions || (reaction.action ? [reaction.action] : [])) {
+      if (action.type === 'URL') return { link: action.url };
+      if (action.type === 'NODE' && String(action.navigation) === 'NAVIGATE' && action.destinationId) return { goesTo: await nodeName(ctx, action.destinationId) };
+    }
+  }
+  return {};
+}
+
+function readLimits(node: SceneNode): SnapLimits | undefined {
+  if (!('minWidth' in node)) return undefined;
+  const limits: SnapLimits = {};
+  for (const field of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const) {
+    const value = node[field];
+    if (typeof value === 'number' && value > 0) limits[field] = round2(value);
+  }
+  return Object.keys(limits).length > 0 ? limits : undefined;
+}
+
+function readAlt(node: SceneNode): string | undefined {
+  const texts = parseNotes(node.getPluginData(NOTES_KEY)).map((n) => n.text);
+  if ('annotations' in node) for (const a of node.annotations) texts.push(a.label || a.labelMarkdown || '');
+  for (const text of texts) {
+    const alt = altText(text);
+    if (alt !== null) return alt;
+  }
+  return undefined;
 }
 
 function localPosition(node: SceneNode): { x: number; y: number } {
@@ -330,7 +529,19 @@ async function read(ctx: Ctx, node: SceneNode, parentIsAuto: boolean, depth: num
     clips: 'clipsContent' in node ? node.clipsContent : false,
     bound: await readBound(ctx, node),
   });
-  if (kind === 'line') snap.rotation = 0;
+  if (kind === 'line') {
+    const turns = quarterTurns(snap.rotation) || 0;
+    const length = snap.width;
+    snap.line = { upright: turns % 2 === 1, before: turns < 2 };
+    snap.rotation = 0;
+    // The layer's own corner is at the start of the line, which is its far end after a turn.
+    if (turns === 2) snap.x = round2(snap.x - length);
+    if (turns === 1) snap.y = round2(snap.y - length);
+    if (turns % 2 === 1) {
+      snap.width = 0;
+      snap.height = length;
+    }
+  }
   if ('blendMode' in node) snap.blend = BLEND[node.blendMode] || 'normal';
   if (kind === 'frame') snap.layout = readLayout(node);
 
@@ -360,6 +571,40 @@ async function read(ctx: Ctx, node: SceneNode, parentIsAuto: boolean, depth: num
   if (node.type === 'TEXT') snap.text = await readText(ctx, node, mixed);
   snap.mixed = mixed;
 
+  const limits = readLimits(node);
+  if (limits) snap.limits = limits;
+  if (depth > 0 || node.type === 'INSTANCE') {
+    const refs = readRefs(node);
+    if (refs) snap.refs = refs;
+  }
+  if (node.type === 'INSTANCE') {
+    const instance = await readInstance(ctx, node);
+    if (instance) snap.instance = instance;
+  }
+  const { link, goesTo } = await readLink(ctx, node);
+  if (link) snap.link = link;
+  if (goesTo) snap.goesTo = goesTo;
+  const alt = readAlt(node);
+  if (alt !== undefined) snap.alt = alt;
+  const parent = node.parent;
+  const around = parent && 'absoluteBoundingBox' in parent ? parent.absoluteBoundingBox : null;
+  if (snap.rotation !== 0 && box) {
+    snap.art = { x: around ? round2(box.x - around.x) : snap.x, y: around ? round2(box.y - around.y) : snap.y, width: round2(box.width), height: round2(box.height) };
+  }
+  // A straight path has no thickness either, and a picture of nothing would be nothing. Its stroke gives it a size.
+  const ink = kind === 'vector' && box && (box.width < 1 || box.height < 1) && 'absoluteRenderBounds' in node ? node.absoluteRenderBounds : null;
+  if (ink) snap.art = { x: around ? round2(ink.x - around.x) : snap.x, y: around ? round2(ink.y - around.y) : snap.y, width: round2(ink.width), height: round2(ink.height) };
+  if (depth > 0 && (!parentIsAuto || snap.absolute) && 'constraints' in node) {
+    const right = node.constraints.horizontal === 'MAX';
+    const bottom = node.constraints.vertical === 'MAX';
+    if (right || bottom) snap.pin = { right, bottom };
+  }
+  if (parentIsAuto && !snap.absolute && parent && 'layoutMode' in parent && parent.layoutMode === 'GRID' && 'gridColumnSpan' in node) {
+    snap.cell = { column: node.gridColumnAnchorIndex + 1, row: node.gridRowAnchorIndex + 1, columnSpan: node.gridColumnSpan, rowSpan: node.gridRowSpan };
+    if (node.gridChildHorizontalAlign === 'CENTER' || node.gridChildHorizontalAlign === 'MAX') snap.cell.alignX = node.gridChildHorizontalAlign === 'MAX' ? 'end' : 'center';
+    if (node.gridChildVerticalAlign === 'CENTER' || node.gridChildVerticalAlign === 'MAX') snap.cell.alignY = node.gridChildVerticalAlign === 'MAX' ? 'end' : 'center';
+  }
+
   if ((kind === 'frame' || kind === 'group') && 'children' in node && depth < ctx.maxDepth) {
     const auto = snap.layout.mode !== 'none';
     for (const child of node.children) {
@@ -370,6 +615,7 @@ async function read(ctx: Ctx, node: SceneNode, parentIsAuto: boolean, depth: num
       }
       snap.children.push(await read(ctx, child, auto, depth + 1));
     }
+    if (snap.layout.mode === 'grid') tidyCells(snap.children, snap.layout.columns);
   }
   return snap;
 }
@@ -377,7 +623,10 @@ async function read(ctx: Ctx, node: SceneNode, parentIsAuto: boolean, depth: num
 /** Read a layer and everything visible inside it. */
 export async function snapshotNode(node: SceneNode, options: SnapshotOptions = {}): Promise<Snapshot> {
   const ctx: Ctx = {
-    variables: new Map(),
+    reader: new VariableReader(),
+    variables: [],
+    components: new Map(),
+    names: new Map(),
     styles: new Map(),
     count: 0,
     max: options.maxLayers === undefined ? MAX_LAYERS : options.maxLayers,
@@ -387,7 +636,14 @@ export async function snapshotNode(node: SceneNode, options: SnapshotOptions = {
   const parent = node.parent;
   const parentIsAuto = !!parent && 'layoutMode' in parent && parent.layoutMode !== 'NONE';
   const root = await read(ctx, node, parentIsAuto, 0);
-  return { root, count: ctx.count, truncated: ctx.truncated };
+  const snapshot: Snapshot = { root, count: ctx.count, truncated: ctx.truncated };
+  const variables: SnapVariable[] = [];
+  for (const id of ctx.variables.slice(0, MAX_VARIABLES)) {
+    const known = await ctx.reader.describe(id);
+    if (known) variables.push(known);
+  }
+  if (variables.length > 0) snapshot.variables = variables;
+  return snapshot;
 }
 
 /** The layer's parent without its children, so CSS can tell how the layer is placed. Null at the top of a page. */

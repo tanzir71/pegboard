@@ -71,11 +71,40 @@ export interface WireSpec {
 const DIGIT_EM = 0.62;
 const MIN_FONT = 8;
 
+/** What the label says: the size, the proportions, or the person's own words. */
+export type WireWords = 'size' | 'ratio' | 'text';
+
+export interface Ratio {
+  id: string;
+  width: number;
+  height: number;
+}
+
+/** Common proportions, wide to tall. */
+export const RATIOS: ReadonlyArray<Ratio> = [
+  [21, 9], [16, 9], [3, 2], [4, 3], [5, 4], [1, 1], [4, 5], [3, 4], [2, 3], [9, 16],
+].map(([width, height]) => ({ id: `${width}:${height}`, width, height }));
+
+/** "16:9" when the box is within a hundredth of a common shape, else "1.91:1". */
+export function ratioText(width: number, height: number): string {
+  const aspect = Math.max(1, width) / Math.max(1, height);
+  for (const r of RATIOS) if (Math.abs(aspect / (r.width / r.height) - 1) < 0.01) return r.id;
+  return aspect >= 1 ? `${Math.round(aspect * 100) / 100}:1` : `1:${Math.round(100 / aspect) / 100}`;
+}
+
+/** A box of these proportions with the given longest side. */
+export function boxSize(id: string, longest: number): { width: number; height: number } {
+  const r = RATIOS.filter((x) => x.id === id)[0] || RATIOS[3];
+  const k = Math.min(10000, Math.max(8, longest)) / Math.max(r.width, r.height);
+  return { width: Math.max(1, Math.round(r.width * k)), height: Math.max(1, Math.round(r.height * k)) };
+}
+
 /** Sizes for the cross and label of a wireframe box, scaled to the box. */
-export function wireframeSpec(width: number, height: number): WireSpec {
+export function wireframeSpec(width: number, height: number, words: WireWords = 'size', text = ''): WireSpec {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
-  const label = `${Math.round(w)} × ${Math.round(h)}`;
+  const own = text.trim();
+  const label = words === 'ratio' ? ratioText(w, h) : words === 'text' && own !== '' ? own : `${Math.round(w)} × ${Math.round(h)}`;
   const short = Math.min(w, h);
   const wanted = Math.min(32, Math.max(10, Math.round(short * 0.12)));
   // The label and its chip must fit across the box with some air on both sides.
@@ -109,9 +138,19 @@ export function wirePalette(tintHex: string): WirePalette {
   return { tint, line: step(0.16), text: step(0.5) };
 }
 
-/** Path data for the diagonal cross of a width x height box. */
-export function crossPath(width: number, height: number): string {
-  const w = Math.round(width * 100) / 100;
-  const h = Math.round(height * 100) / 100;
-  return `M 0 0 L ${w} ${h} M ${w} 0 L 0 ${h}`;
+/** How far along its diagonal a box's cross starts, as a share: 0 at a square corner, further in at a rounded one. */
+export function cornerShare(width: number, height: number, radius: number): number {
+  const r = Math.min(radius, width / 2, height / 2);
+  return r > 0 ? (r * (width + height - Math.sqrt(2 * width * height))) / (width * width + height * height) : 0;
+}
+
+/** Corner radii from the top left clockwise, or an oval. */
+export type WireShape = ReadonlyArray<number> | 'oval';
+
+/** The diagonal cross of a width x height box, ending on the outline of its shape: path data, and its top-left corner. */
+export function crossOf(width: number, height: number, shape: WireShape = []): { path: string; x: number; y: number } {
+  const n = (v: number) => Math.round(v * 100) / 100;
+  const [a, b, c, d] = [0, 1, 2, 3].map((i) => (shape === 'oval' ? (1 - Math.SQRT1_2) / 2 : cornerShare(width, height, shape[i] || 0)));
+  const path = `M ${n(width * a)} ${n(height * a)} L ${n(width * (1 - c))} ${n(height * (1 - c))} M ${n(width * (1 - b))} ${n(height * b)} L ${n(width * d)} ${n(height * (1 - d))}`;
+  return { path, x: n(width * Math.min(a, d)), y: n(height * Math.min(a, b)) };
 }

@@ -2,7 +2,7 @@
   "name": "pegboard",
   "version": "0.1.0",
   "private": true,
-  "description": "Nine open-source Figma plugin suites with 56 tools, covering jobs that popular paid plugins charge for.",
+  "description": "Nine open-source Figma plugin suites with 69 tools, covering jobs that popular paid plugins charge for.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -35,7 +35,6 @@
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
     "imagetracerjs": "1.2.6",
-    "lucide-static": "^1.96.0",
     "pako": "^3.0.3",
     "pdf-lib": "1.17.1",
     "preact": "^11.3.0",

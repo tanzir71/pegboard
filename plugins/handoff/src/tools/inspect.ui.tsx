@@ -1,14 +1,42 @@
-// Inspect, UI side: two selected layers and the distance between them, then every value of one layer, ready to copy.
+// Inspect, UI side: a layer among its neighbours or its box model, or two layers and the distance between them, then
+// every value of the layer and its code in four languages, ready to copy.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Body, Button, CodeBlock, Empty, Footer, IconButton, Notice, Progress, SectionHeader, Swatch, useSelection, useToast } from '@ofp/kit';
-import { pluralize } from '@ofp/shared';
+import { Body, Button, CodeBlock, Empty, Footer, IconButton, Notice, Progress, SectionHeader, Segmented, Swatch, useSelection, useStored, useToast, type Option } from '@ofp/kit';
+import { num, pluralize } from '@ofp/shared';
 import { client } from '../client';
+import { AroundStage } from '../components/AroundStage';
+import { BoxModel } from '../components/BoxModel';
 import { DistanceStage } from '../components/DistanceStage';
+import { aroundLines, type AroundLine } from '../components/measure';
 import { LayerCard, sizeText, useCopy } from '../components/parts';
+import { compose } from '../lib/compose';
 import { declLines, nodeStyle } from '../lib/css';
 import { distanceBetween, distanceLabel, inspectSections, pageBox, type InspectRow } from '../lib/inspect';
-import { layoutLabel } from '../lib/snapshot';
+import { layoutLabel, type SnapNode } from '../lib/snapshot';
+import { swiftui } from '../lib/swiftui';
+import { declsToClasses } from '../lib/tailwind';
 import type { InspectResult } from './inspect.main';
+
+type View = 'around' | 'box';
+const VIEWS: ReadonlyArray<Option<View>> = [
+  { value: 'around', label: 'Distances' },
+  { value: 'box', label: 'Box model' },
+];
+type Language = 'css' | 'tailwind' | 'swiftui' | 'compose';
+const LANGUAGES: ReadonlyArray<Option<Language>> = [
+  { value: 'css', label: 'CSS' },
+  { value: 'tailwind', label: 'Tailwind' },
+  { value: 'swiftui', label: 'SwiftUI' },
+  { value: 'compose', label: 'Compose' },
+];
+const SIDES: Record<AroundLine['side'], string> = { top: 'Above', right: 'Right', bottom: 'Below', left: 'Left' };
+
+function codeFor(language: Language, node: SnapNode, parent: SnapNode | null): string {
+  if (language === 'swiftui') return swiftui(node);
+  if (language === 'compose') return compose(node, parent);
+  const decls = nodeStyle(node, parent, { units: 'px', useVariables: true }).decls;
+  return language === 'css' ? declLines(decls).join('\n') : declsToClasses(decls).join(' ');
+}
 
 /** One value: label left, value right. A click copies the value; the variable or style name copies itself. */
 function Value(props: { row: InspectRow; onCopy: (value: string) => void }) {
@@ -44,6 +72,8 @@ export function Inspect() {
   const selection = useSelection();
   const [read, setRead] = useState<InspectResult | null>(null);
   const [active, setActive] = useState(0);
+  const [view, setView] = useStored<View>('inspect.view', 'around');
+  const [language, setLanguage] = useStored<Language>('inspect.language', 'css');
 
   useEffect(() => {
     let alive = true;
@@ -63,7 +93,8 @@ export function Inspect() {
   const layers = read ? read.layers : [];
   const layer = layers[Math.min(active, layers.length - 1)];
   const sections = useMemo(() => (layer ? inspectSections(layer.node) : []), [layer]);
-  const css = useMemo(() => (layer ? declLines(nodeStyle(layer.node, layer.parent, { units: 'px', useVariables: true }).decls) : []), [layer]);
+  const code = useMemo(() => (layer ? codeFor(language, layer.node, layer.parent) : ''), [layer, language]);
+  const around = useMemo(() => (layer && layers.length === 1 ? aroundLines(pageBox(layer.node), layer.parent ? pageBox(layer.parent) : null, layer.siblings || []) : []), [layer]);
   const distance = useMemo(() => (layers.length === 2 ? distanceBetween(pageBox(layers[0].node), pageBox(layers[1].node)) : null), [read]);
 
   if (!read) {
@@ -110,6 +141,23 @@ export function Inspect() {
             </div>
           </div>
         )}
+        {layers.length === 1 && (
+          <div class="k-stack">
+            {around.length > 0 && <Segmented value={view} options={VIEWS} onChange={setView} />}
+            {around.length > 0 && view === 'around' ? (
+              <>
+                <AroundStage node={node} parent={layer.parent} siblings={layer.siblings || []} lines={around} />
+                <div class="handoff-pairs">
+                  {around.map((l) => (
+                    <Value key={l.side} row={{ label: `${SIDES[l.side]}, to ${l.to ? l.to.name : 'the edge'}`, value: `${num(l.length, 2)}px` }} onCopy={copy} />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <BoxModel node={node} />
+            )}
+          </div>
+        )}
         <LayerCard type={node.type} name={node.name} sub={`${sizeText(node.width, node.height)}${node.layout.mode === 'none' ? '' : ` · ${layoutLabel(node.layout)} auto-layout`}`}>
           {other && <IconButton icon="arrow-left-right" label={`Show ${other.name} instead`} onClick={() => setActive(active === 0 ? 1 : 0)} />}
         </LayerCard>
@@ -122,17 +170,16 @@ export function Inspect() {
             ))}
           </div>
         ))}
-        {css.length > 0 && (
-          <div>
-            <SectionHeader title="CSS" />
-            <CodeBlock code={css.join('\n')} />
-          </div>
-        )}
+        <div class="k-stack">
+          <SectionHeader title="Code" />
+          <Segmented value={language} options={LANGUAGES} onChange={setLanguage} />
+          {code === '' ? <span class="k-muted">This layer has no look of its own to write down.</span> : <CodeBlock code={code} />}
+        </div>
         {node.mixed.length > 0 && <Notice>This layer mixes several values for {node.mixed.join(', ')}. The first one is shown.</Notice>}
       </Body>
-      <Footer meta={css.length > 0 ? pluralize(css.length, 'declaration') : 'No CSS for this layer'}>
-        <Button variant="primary" disabled={css.length === 0} onClick={() => copyWith(css.join('\n'), 'CSS')}>
-          Copy CSS
+      <Footer meta={language === 'tailwind' ? pluralize(code === '' ? 0 : code.split(' ').length, 'class', 'classes') : pluralize(code === '' ? 0 : code.split('\n').length, 'line')}>
+        <Button variant="primary" disabled={code === ''} onClick={() => copyWith(code, LANGUAGES.filter((l) => l.value === language)[0].label)}>
+          Copy {LANGUAGES.filter((l) => l.value === language)[0].label}
         </Button>
       </Footer>
     </>

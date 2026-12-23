@@ -1,6 +1,7 @@
 // Sandbox helpers shared by the tools of this suite: paints from hex, SVG insertion and the finishing steps.
 import { hexToRgb } from '@ofp/shared';
 import { placeOnPage, solidPaint } from '@ofp/sandbox';
+import type { Matrix2 } from './lib/iso';
 
 /** A solid paint from "#RRGGBB". Anything unreadable becomes ink, so a bad value never stops a draw. */
 export function paint(hex: string, opacity = 1): SolidPaint {
@@ -37,6 +38,19 @@ export function unwrap(frame: FrameNode, name: string): SceneNode {
   if (!frame.removed) frame.remove();
   node.name = name;
   return node;
+}
+
+/** How a layer is turned, sheared or mirrored on the page, by itself or by what it sits in. Null when it stands upright. */
+export function leaning(node: SceneNode): Matrix2 | null {
+  const [a, b] = node.absoluteTransform;
+  const upright = Math.abs(a[0] - 1) + Math.abs(a[1]) + Math.abs(b[0]) + Math.abs(b[1] - 1) < 1e-3;
+  return upright ? null : [[a[0], a[1]], [b[0], b[1]]];
+}
+
+/** A copy of a layer, on the page. A component gives an instance, so that no second component is made. Null for what has no copy. */
+export function copyOf(node: BaseNode): (SceneNode & LayoutMixin) | null {
+  if (!('rescale' in node) || node.type === 'COMPONENT_SET') return null;
+  return (node.type === 'COMPONENT' ? node.createInstance() : (node as SceneNode).clone()) as SceneNode & LayoutMixin;
 }
 
 /** Put a new layer on the page, select it, and make the whole action one undo step. */

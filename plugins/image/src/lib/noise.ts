@@ -1,9 +1,10 @@
 // Noise tiles. Everything is built on a grid of random values that wraps around, so the left edge of a tile
 // continues its right edge and the top continues the bottom.
+import { BLUE_SIDE, blueNoise } from './blue-noise';
 import { cellValue, toGaussian } from './random';
 import { hexToBytes } from './raster';
 
-export type NoiseKind = 'uniform' | 'gaussian' | 'clouds' | 'ridges' | 'lines';
+export type NoiseKind = 'uniform' | 'gaussian' | 'even' | 'halftone' | 'clouds' | 'ridges' | 'lines';
 export type NoiseDirection = 'x' | 'y' | 'both';
 export type NoiseBlend = 'OVERLAY' | 'SOFT_LIGHT' | 'MULTIPLY' | 'SCREEN';
 /** Which grey leaves the layer below unchanged: mid for overlay and soft light, white for multiply, black for screen. */
@@ -120,6 +121,33 @@ export function noiseField(options: NoiseOptions, channel: number): Float32Array
     for (let i = 0; i < out.length; i++) {
       const at = options.direction === 'y' ? i % size : Math.floor(i / size);
       out[i] = at % period < period / 2 ? 1 : 0;
+    }
+    return out;
+  }
+
+  if (kind === 'even') {
+    // Specks that keep their distance. Grains of 1, 2, 4 or 8 px, at least 64 across, or the tile would not repeat.
+    const cell = Math.min(size / BLUE_SIDE, Math.pow(2, Math.round(Math.log2(Math.max(1, options.scale)))));
+    const map = blueNoise();
+    const turn = (n: number) => Math.floor(cellValue(n, channel, 31, options.seed) * BLUE_SIDE);
+    const [dx, dy] = [turn(1), turn(2)];
+    for (let y = 0; y < size; y++) {
+      const row = ((Math.floor(y / cell) + dy) % BLUE_SIDE) * BLUE_SIDE;
+      for (let x = 0; x < size; x++) out[y * size + x] = map[row + ((Math.floor(x / cell) + dx) % BLUE_SIDE)];
+    }
+    return out;
+  }
+
+  if (kind === 'halftone') {
+    // A printer's screen at 45 degrees over soft clouds: the darker the cloud, the larger the dot.
+    const cloud = noiseField({ ...options, kind: 'clouds', scale: size / 64, stretch: 1, warp: 0 }, channel);
+    const dots = Math.max(2, Math.round(size / (3 + 2 * Math.max(1, options.scale))));
+    const step = (2 * Math.PI * dots) / size;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const screen = 0.5 + (Math.cos((x + y) * step) + Math.cos((x - y) * step)) / 4;
+        out[y * size + x] = (cloud[y * size + x] + screen) / 2;
+      }
     }
     return out;
   }
@@ -264,7 +292,7 @@ export function cleanNoise(value: unknown): NoiseSettings {
   if (!value || typeof value !== 'object') return base;
   const v = value as Partial<NoiseSettings>;
   const n = (raw: unknown, lo: number, hi: number, fallback: number) => (typeof raw === 'number' && isFinite(raw) ? Math.round(Math.min(hi, Math.max(lo, raw))) : fallback);
-  const kinds: NoiseKind[] = ['uniform', 'gaussian', 'clouds', 'ridges', 'lines'];
+  const kinds: NoiseKind[] = ['uniform', 'gaussian', 'even', 'halftone', 'clouds', 'ridges', 'lines'];
   const blends: NoiseBlend[] = ['OVERLAY', 'SOFT_LIGHT', 'MULTIPLY', 'SCREEN'];
   return {
     kind: kinds.indexOf(v.kind as NoiseKind) === -1 ? base.kind : (v.kind as NoiseKind),

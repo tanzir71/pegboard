@@ -1,6 +1,7 @@
 // Layered shadows: several drop shadows stacked so the result has a tight dark edge near the object
 // and a wide soft fade further out, the way a real shadow does.
 import { hexToRgb, num, type RGB } from '@ofp/shared';
+import { medianCut, sampleOpaque, settle, type PaletteColor } from './palette';
 
 /** "even" spaces the shadows evenly and gives every one the full strength, for a solid block. */
 export type Easing = 'linear' | 'in' | 'out' | 'inout' | 'even';
@@ -27,6 +28,8 @@ export interface ShadowSettings {
   highlight: number;
   /** 0 to 100: the strength of one thin shadow all the way round, which draws the edge of the object. */
   edge: number;
+  /** 0 to 100: shading inside the object, lit on one side and dark on the other, as if it were soft clay. */
+  clay: number;
 }
 
 /** The most shadows Figma puts on one layer. */
@@ -44,7 +47,7 @@ export interface ShadowLayer {
   light?: boolean;
 }
 
-export const DEFAULT_SHADOW: ShadowSettings = { layers: 5, distance: 24, blur: 48, spread: 0, opacity: 18, angle: 0, color: '#12181F', easing: 'in', inner: false, highlight: 0, edge: 0 };
+export const DEFAULT_SHADOW: ShadowSettings = { layers: 5, distance: 24, blur: 48, spread: 0, opacity: 18, angle: 0, color: '#12181F', easing: 'in', inner: false, highlight: 0, edge: 0, clay: 0 };
 
 /** Progress 0 to 1 bent by an easing curve. Always 0 at 0 and 1 at 1. */
 export function ease(t: number, easing: Easing): number {
@@ -66,7 +69,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The stack of shadows for these settings, tightest first. */
 export function buildShadows(settings: ShadowSettings): ShadowLayer[] {
-  const room = MOST - (settings.edge > 0 ? 1 : 0);
+  const clay = settings.inner ? 0 : Math.min(1, Math.max(0, settings.clay / 100));
+  const room = MOST - (settings.edge > 0 ? 1 : 0) - (clay > 0 ? 2 : 0);
   const count = Math.min(settings.highlight > 0 ? Math.floor(room / 2) : room, Math.max(1, Math.round(settings.layers)));
   const even = settings.easing === 'even';
   const target = Math.min(1, Math.max(0, settings.opacity / 100));
@@ -114,7 +118,52 @@ export function buildShadows(settings: ShadowSettings): ShadowLayer[] {
     // The light side falls off the way the dark side does, starting from its own strength.
     for (const l of stack.slice(settings.edge > 0 ? 1 : 0)) stack.push({ ...l, x: 0 - l.x + 0, y: 0 - l.y + 0, alpha: Math.round((share * l.alpha * 1000) / top) / 1000, light: true });
   }
+  if (clay > 0) {
+    // An inner shadow falls from the side it is pushed away from, so the dark one is pushed towards the light.
+    const size = 6 + settings.distance * 0.2;
+    const dark = { x: round2(-dirX * size) + 0, y: round2(-dirY * size) + 0, blur: round2(size * 1.8), spread: 0, alpha: Math.round(clay * 400) / 1000, inner: true };
+    const lit = { x: 0 - dark.x + 0, y: 0 - dark.y + 0, blur: dark.blur, spread: 0, alpha: Math.round(clay * 700) / 1000, inner: true, light: true };
+    stack.push(dark, lit);
+  }
   return stack;
+}
+
+/**
+ * A shadow colour taken from a picture: its strongest colour, by how much of it there is and how vivid it is, made dark.
+ * Null when nothing in the picture is solid.
+ */
+export function shadowColour(data: Uint8ClampedArray): string | null {
+  const samples = sampleOpaque(data);
+  let best: PaletteColor | null = null;
+  let most = -1;
+  const colours = settle(samples, medianCut(samples, 8));
+  const counts = colours.map(() => 0);
+  for (let i = 0; i < samples.length; i++) {
+    const [r, g, b] = [(samples[i] >> 16) & 255, (samples[i] >> 8) & 255, samples[i] & 255];
+    let near = 0;
+    let gap = Infinity;
+    colours.forEach((c, k) => {
+      const d = (c.r - r) * (c.r - r) + (c.g - g) * (c.g - g) + (c.b - b) * (c.b - b);
+      if (d < gap) {
+        gap = d;
+        near = k;
+      }
+    });
+    counts[near]++;
+  }
+  colours.forEach((c, k) => {
+    const top = Math.max(c.r, c.g, c.b);
+    const vivid = top > 24 ? (top - Math.min(c.r, c.g, c.b)) / top : 0;
+    const score = (counts[k] / samples.length) * (0.05 + vivid * vivid);
+    if (counts[k] > 0 && score > most) {
+      most = score;
+      best = c;
+    }
+  });
+  if (!best) return null;
+  const { r, g, b } = best as PaletteColor;
+  const scale = 112 / Math.max(112, r, g, b);
+  return `#${[r, g, b].map((v) => Math.round(v * scale).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
 function rgbOf(color: string): RGB {
@@ -196,5 +245,6 @@ export function cleanSettings(value: unknown): ShadowSettings {
     inner: v.inner === true,
     highlight: n(v.highlight, 0, 100, 0),
     edge: n(v.edge, 0, 100, 0),
+    clay: n(v.clay, 0, 100, 0),
   };
 }

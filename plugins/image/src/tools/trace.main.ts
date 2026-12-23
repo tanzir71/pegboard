@@ -1,7 +1,8 @@
 // Trace, sandbox side: hands the selected layer's pixels to the UI and places the traced vectors beside it.
 import { placeOnPage, walk } from '@ofp/sandbox';
-import { translation } from '../lib/geometry';
-import { anchorFor, boundingBox, firstSelected, insertAfter, readPixels, renderBox, sizeOf, topImagePaint, type PixelSource } from '../sandbox/pixels';
+import { IDENTITY, multiply, translation, type Matrix } from '../lib/geometry';
+import { boundsThrough, pictureMatrix, redrawn, shownArea, svgSize, type Size } from '../lib/picture';
+import { anchorFor, boundingBox, firstSelected, insertAfter, pageTransform, readPixels, renderBox, sceneNodeOrNull, sizeOf, topImagePaint, type PixelSource } from '../sandbox/pixels';
 
 // Set on every inserted trace: the id of the layer it was traced from. Later traces line up to the right of earlier ones.
 const TRACED_KEY = 'pegboard-traced-from';
@@ -16,20 +17,49 @@ export interface TraceInserted {
   height: number;
 }
 
-export const traceHandlers = {
-  /** The first selected layer as image bytes: its image fill, or a PNG render of the layer when it has none. */
-  'trace.read': (): Promise<PixelSource> => readPixels(firstSelected(), figma.currentPage.selection.length),
+/** The traced SVG laid out like the picture in the layer, and where that sits on the page. */
+async function layOut(svg: string, source: SceneNode): Promise<{ svg: string; size: Size; place: Matrix }> {
+  const drawn = svgSize(svg) as Size;
+  const found = topImagePaint(source);
+  if (!found) {
+    const box = renderBox(source);
+    return { svg: redrawn(svg, scaleTo(drawn, box), box), size: box, place: translation(box.x, box.y) };
+  }
+  const image = figma.getImageByHash(found.paint.imageHash as string);
+  let picture = drawn;
+  try {
+    if (image) picture = await image.getSizeAsync();
+  } catch (_e) {
+    // The proportions of the trace will do. Only a tile needs the real size.
+  }
+  const layer = sizeOf(source);
+  const fit = pictureMatrix(found.paint, picture, layer);
+  const area = shownArea(fit, picture, layer);
+  const inside = multiply(translation(-area.x, -area.y), multiply(fit, scaleTo(drawn, picture)));
+  return { svg: redrawn(svg, inside, area), size: area, place: multiply(pageTransform(source), translation(area.x, area.y)) };
+}
 
-  /** Turn the traced SVG into vector layers, sized like the source layer and placed to its right. */
+const scaleTo = (from: Size, to: Size): Matrix => [
+  [to.width / from.width, 0, 0],
+  [0, to.height / from.height, 0],
+];
+
+export const traceHandlers = {
+  /** The first selected layer as image bytes: the image it shows, or a PNG render of the layer when it has none. */
+  'trace.read': (): Promise<PixelSource> => readPixels(firstSelected(), figma.currentPage.selection.length, true),
+
+  /** Turn the traced SVG into vector layers that match the picture in the source layer, crop and turn included, to its right. */
   'trace.insert': async (p: { nodeId: string; svg: string }): Promise<TraceInserted> => {
+    const source = await sceneNodeOrNull(p.nodeId);
+    const laid = source && svgSize(p.svg) ? await layOut(p.svg, source) : null;
     let frame: FrameNode;
     try {
-      frame = figma.createNodeFromSvg(p.svg);
+      frame = figma.createNodeFromSvg(laid ? laid.svg : p.svg);
     } catch (_e) {
       throw new Error('Figma could not read the traced SVG. Try fewer colours or less detail.');
     }
-    const found = await figma.getNodeByIdAsync(p.nodeId);
-    const source = found && !found.removed && found.type !== 'PAGE' && found.type !== 'DOCUMENT' ? (found as SceneNode) : null;
+    // The group that carried the scale has done its work: its shapes keep the size they got.
+    if (frame.children.length === 1 && frame.children[0].type === 'GROUP') figma.ungroup(frame.children[0]);
 
     if (!source) {
       frame.name = 'Traced image';
@@ -37,42 +67,30 @@ export const traceHandlers = {
       figma.currentPage.selection = [frame];
     } else {
       frame.name = `${source.name} traced`;
-      // Same size as the picture in the layer: a fill covers or fits its layer, a render matches the layer's rendered bounds.
-      const paint = topImagePaint(source);
-      let factor: number;
-      if (paint) {
-        const size = sizeOf(source);
-        const fx = size.width / frame.width;
-        const fy = size.height / frame.height;
-        factor = paint.paint.scaleMode === 'FIT' ? Math.min(fx, fy) : Math.max(fx, fy);
-      } else {
-        factor = renderBox(source).width / frame.width;
-      }
-      if (isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 0.001) {
-        try {
-          frame.rescale(factor);
-        } catch (_e) {
-          // The traced size stays when Figma refuses the scale (for example a layer thinner than 0.01 px).
-        }
-      }
+      const place = laid ? laid.place : IDENTITY;
       const box = boundingBox(source);
+      const taken = boundsThrough(place, frame);
+      // The empty edge a fitted picture leaves in its layer is kept, so both line up.
+      const inset = Math.max(0, taken.x - box.x);
       const anchor = anchorFor(source, 'beside');
       const edge = boundingBox(anchor);
       let right = Math.max(box.x + box.width, edge.x + edge.width);
-      const siblings = anchor.parent ? anchor.parent.children : [];
+      const siblings = (anchor.parent ? anchor.parent.children : []) as ReadonlyArray<SceneNode>;
+      const others: Array<{ x: number; y: number; width: number; height: number }> = [];
       for (const sibling of siblings) {
-        if (sibling.getPluginData(TRACED_KEY) !== source.id) continue;
+        if (sibling === anchor || sibling === frame) continue;
         const b = boundingBox(sibling);
-        right = Math.max(right, b.x + b.width);
+        if (sibling.getPluginData(TRACED_KEY) === source.id) right = Math.max(right, b.x + b.width);
+        if (sibling.visible) others.push(b);
       }
       // Move past whatever already stands there, for example the next screen in a row.
-      const others = siblings.filter((s) => s !== anchor && s !== frame && s.visible).map(boundingBox).sort((a, b) => a.x - b.x);
+      others.sort((a, b) => a.x - b.x);
       for (const b of others) {
-        const overlaps = b.x < right + GAP + frame.width && b.x + b.width > right && b.y < box.y + frame.height && b.y + b.height > box.y;
+        const overlaps = b.x < right + GAP + inset + taken.width && b.x + b.width > right && b.y < taken.y + taken.height && b.y + b.height > taken.y;
         if (overlaps) right = b.x + b.width;
       }
       frame.setPluginData(TRACED_KEY, source.id);
-      insertAfter(frame, anchor, translation(right + GAP, box.y));
+      insertAfter(frame, anchor, multiply(translation(right + GAP + inset - taken.x, 0), place));
       figma.viewport.scrollAndZoomIntoView([source, frame]);
     }
 

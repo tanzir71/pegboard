@@ -35,16 +35,28 @@ const TERMS: ReadonlyArray<string[]> = PHRASES.concat(WORDS).map((t) => t.split(
 // "Tab bar", "Button group", "Link list": the word right after says this is the holder, not the control.
 const HOLDERS: ReadonlyArray<string> = ['bar', 'group', 'list', 'set', 'row', 'stack', 'container', 'wrapper', 'panel', 'content', 'section'];
 
-/** Lower-case words of a layer name. Digits stuck to a word are split off: "Tab2" -> tab, 2. */
-export function nameWords(name: string): string[] {
-  return words(name.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2'));
+/** Layer names repeat a lot and every scan asks about each one, so answers are kept. Starts over when it grows large. */
+function remembered<T>(work: (name: string) => T): (name: string) => T {
+  const known = new Map<string, T>();
+  return (name) => {
+    let value = known.get(name);
+    if (value === undefined) {
+      if (known.size > 4000) known.clear();
+      value = work(name);
+      known.set(name, value);
+    }
+    return value;
+  };
 }
+
+/** Lower-case words of a layer name. Digits stuck to a word are split off: "Tab2" -> tab, 2. */
+export const nameWords = remembered((name): ReadonlyArray<string> => words(name.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2')));
 
 /**
  * The interactive term a layer name contains, or null.
  * Whole words only and case-insensitive: "Tab" and "tab-item" match, "Table", "Tabs" and "Tab bar" do not.
  */
-export function interactiveTerm(name: string): string | null {
+export const interactiveTerm = remembered((name): string | null => {
   const tokens = nameWords(name);
   for (let i = 0; i < tokens.length; i++) {
     for (const term of TERMS) {
@@ -63,7 +75,7 @@ export function interactiveTerm(name: string): string | null {
     }
   }
   return null;
-}
+});
 
 /** Prototype triggers a person sets off by pointing or tapping. Timers, keys and media cues do not make a target. */
 export function isPointerTrigger(type: string | null | undefined): boolean {

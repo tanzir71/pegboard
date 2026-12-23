@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILTER_SPECS, applyFilter, applyStack, cleanStack, contrastSlope, createFilter, createPass, hueMatrix, moveFilter, numberOf, paramsOf, summarise, textOf, type Filter, type FilterKind, type ParamValue } from './filters';
+import { FILTER_SPECS, GROUPS, applyFilter, applyStack, cleanStack, contrastSlope, createFilter, createPass, hueMatrix, moveFilter, numberOf, paramsOf, summarise, textOf, type Filter, type FilterKind, type ParamValue } from './filters';
 import { linearToByte, byteToLinear, luma } from './raster';
 
 /** RGBA bytes from a list of [r, g, b] or [r, g, b, a] pixels. */
@@ -13,8 +13,11 @@ const one = (kind: FilterKind, values: Record<string, ParamValue>, pixel: number
 describe('filter list', () => {
   it('offers every adjustment and effect once', () => {
     const kinds = FILTER_SPECS.map((s) => s.kind);
-    expect(kinds).toEqual(['brightness', 'contrast', 'saturation', 'hue', 'exposure', 'temperature', 'greyscale', 'sepia', 'invert', 'threshold', 'posterise', 'pixelate', 'blur', 'sharpen', 'duotone', 'gradientmap', 'dither', 'halftone', 'grain', 'vignette', 'shift', 'scanlines']);
-    expect(FILTER_SPECS.filter((s) => s.group === 'adjust').length).toBe(6);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    // The first ones are stored in people's files and settings: they stay, under the same names.
+    const first: FilterKind[] = ['brightness', 'contrast', 'saturation', 'hue', 'exposure', 'temperature', 'greyscale', 'sepia', 'invert', 'threshold', 'posterise', 'pixelate', 'blur', 'sharpen', 'duotone', 'gradientmap', 'dither', 'halftone', 'grain', 'vignette', 'shift', 'scanlines'];
+    for (const kind of first) expect(kinds).toContain(kind);
+    for (const group of GROUPS) expect(FILTER_SPECS.filter((s) => s.group === group).length, group).toBeGreaterThan(4);
   });
   it('creates a filter with its defaults', () => {
     expect(createFilter('pixelate', 7)).toEqual({ id: 7, kind: 'pixelate', on: true, values: { size: 8 } });

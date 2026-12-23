@@ -1,7 +1,8 @@
 // Mesh gradients: a handful of colour points, blended across an image.
 // Each pixel is the average of every point's colour, weighted by 1 / distance^power, mixed in linear light.
-import { createRandom } from './random';
+import { cellValue, createRandom } from './random';
 import { byteToLinear, hexToBytes } from './raster';
+import { cleanNamed, saveNamed, type Named } from './saved';
 
 export interface MeshPoint {
   /** 0 (left) to 1 (right). */
@@ -106,6 +107,43 @@ export function renderMesh(points: MeshPoint[], width: number, height: number, p
   return out;
 }
 
+/**
+ * Even, fine grain over rows y0 to y1, in place. It hides the steps an 8-bit gradient shows, and gives it some tooth.
+ * `amount` is 0 to 100; `cell` is how many px a grain measures.
+ */
+export function grainRows(data: Uint8ClampedArray, width: number, y0: number, y1: number, amount: number, seed: number, cell = 1): void {
+  if (amount <= 0) return;
+  const reach = (Math.min(100, amount) / 100) * 72;
+  for (let y = y0; y < y1; y++) {
+    const cy = Math.floor(y / cell);
+    let last = -1;
+    let push = 0;
+    for (let x = 0, o = y * width * 4; x < width; x++, o += 4) {
+      const cx = Math.floor(x / cell);
+      if (cx !== last) {
+        // Two draws from one number: added together they crowd around zero, as film grain does.
+        const u = cellValue(cx, cy, 7, seed) * 4096;
+        const high = Math.floor(u);
+        push = (high / 4096 + (u - high) - 1) * reach;
+        last = cx;
+      }
+      data[o] += push;
+      data[o + 1] += push;
+      data[o + 2] += push;
+    }
+  }
+}
+
+/** The colour of the gradient at a place, for a point dropped there. */
+export function colourAt(points: MeshPoint[], x: number, y: number, power: number, ratio: number): string {
+  const size = ratio >= 1 ? { width: 64, height: Math.max(1, Math.round(64 / ratio)) } : { width: Math.max(1, Math.round(64 * ratio)), height: 64 };
+  const row = Math.min(size.height - 1, Math.floor(y * size.height));
+  const data = new Uint8ClampedArray(size.width * size.height * 4);
+  renderMeshRows(planMesh(points, size.width, size.height, power), data, row, row + 1);
+  const at = (row * size.width + Math.min(size.width - 1, Math.floor(x * size.width))) * 4;
+  return `#${[0, 1, 2].map((c) => data[at + c].toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
 /** `list` in a random order, as a new list. */
 function shuffled<T>(list: ReadonlyArray<T>, rand: () => number): T[] {
   const out = list.slice();
@@ -185,6 +223,8 @@ export interface MeshSettings {
   points: MeshPoint[];
   /** 0 to 100. */
   softness: number;
+  /** 0 to 100. */
+  grain: number;
   seed: number;
   /** Size the image to the selected layer, or to `width` by `height`. */
   sizeMode: 'match' | 'custom';
@@ -206,7 +246,25 @@ export const DEFAULT_POINTS: MeshPoint[] = [
   { x: 0.85, y: 1, color: '#832B0F' },
 ];
 
-export const DEFAULT_MESH: MeshSettings = { points: DEFAULT_POINTS, softness: 78, seed: 1, sizeMode: 'match', width: 1600, height: 1000, target: 'fill' };
+export const DEFAULT_MESH: MeshSettings = { points: DEFAULT_POINTS, softness: 78, grain: 0, seed: 1, sizeMode: 'match', width: 1600, height: 1000, target: 'fill' };
+
+/** A gradient worth keeping. */
+export interface MeshRecipe {
+  points: MeshPoint[];
+  softness: number;
+  grain: number;
+}
+export type SavedMesh = MeshRecipe & Named;
+
+export const cleanSavedMeshes = (value: unknown): SavedMesh[] =>
+  cleanNamed<MeshRecipe>(value, (item) => {
+    const v = item as Partial<MeshRecipe> | null;
+    const points = v ? cleanPoints(v.points, []) : [];
+    const { softness, grain } = cleanMesh(v);
+    return points.length > 0 ? { points, softness, grain } : null;
+  });
+
+export const saveMesh = (list: ReadonlyArray<SavedMesh>, name: string, { points, softness, grain }: MeshRecipe): SavedMesh[] => saveNamed<MeshRecipe>(list, name, { points, softness, grain });
 
 /** Stored settings, checked and held inside the ranges the panel offers. */
 export function cleanMesh(value: unknown): MeshSettings {
@@ -217,6 +275,7 @@ export function cleanMesh(value: unknown): MeshSettings {
   return {
     points: cleanPoints(v.points, base.points),
     softness: n(v.softness, 0, 100, base.softness),
+    grain: n(v.grain, 0, 100, base.grain),
     seed: n(v.seed, 0, 99999, base.seed),
     sizeMode: v.sizeMode === 'custom' ? 'custom' : 'match',
     width: n(v.width, 16, MAX_OUTPUT, base.width),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleEmail, sampleToolRow } from './sample';
 import { blankLayout, blankNode, type SnapNode } from './snapshot';
-import { DIMENSION_OFFSET, MAX_BANDS, collectColours, collectTextStyles, gapBands, normalizeHex, paddingBands, planSpecs, readableOn } from './specs';
+import { DIMENSION_OFFSET, MAX_BANDS, bandLabel, collectColours, collectTextStyles, gapBands, normalizeHex, paddingBands, planSpecs, readableOn } from './specs';
 
 const row = sampleToolRow().root;
 const box = (x: number, y: number, width: number, height: number, over: Partial<SnapNode> = {}) => blankNode({ kind: 'rect', type: 'RECTANGLE', x, y, width, height, ...over });
@@ -74,13 +74,28 @@ describe('gap bands', () => {
   });
 });
 
+describe('bandLabel', () => {
+  const pad = (width: number, height: number, value: number) => ({ kind: 'padding' as const, x: 10, y: 20, width, height, value });
+  it('puts the number in the middle of a band that has room for it', () => {
+    expect(bandLabel(pad(100, 24, 24), 'top')).toEqual({ text: '24', x: 60, y: 32, anchorX: 'center', anchorY: 'middle' });
+    expect(bandLabel(pad(32, 60, 32), 'left')).toMatchObject({ x: 26, anchorX: 'center' });
+  });
+  it('pushes the number of a thin band away from the content', () => {
+    expect(bandLabel(pad(100, 6, 6), 'top')).toMatchObject({ y: 26, anchorY: 'bottom' });
+    expect(bandLabel(pad(100, 6, 6), 'bottom')).toMatchObject({ y: 20, anchorY: 'top' });
+    expect(bandLabel(pad(12, 20, 12), 'left')).toMatchObject({ x: 22, y: 30, anchorX: 'right' });
+    expect(bandLabel(pad(12, 20, 12), 'right')).toMatchObject({ x: 10, y: 30, anchorX: 'left' });
+    expect(bandLabel({ ...pad(8, 20, 8), kind: 'gap' }, 'row')).toMatchObject({ x: 14, y: 40, anchorX: 'center', anchorY: 'top' });
+  });
+});
+
 describe('planSpecs', () => {
   it('annotates only the selected frame at depth 1', () => {
     const plan = planSpecs(row, { size: false, spacing: true, depth: 1 });
     expect(plan.frames).toBe(1);
     expect(plan.bands).toHaveLength(7);
     expect(plan.lines).toEqual([]);
-    expect(plan.labels[0]).toEqual({ text: '12', x: 168, y: 6, anchorX: 'center', anchorY: 'middle' });
+    expect(plan.labels[0]).toEqual({ text: '12', x: 168, y: 12, anchorX: 'center', anchorY: 'bottom' });
   });
   it('goes into nested frames at depth 2, offset by where they sit', () => {
     const plan = planSpecs(row, { size: false, spacing: true, depth: 2 });

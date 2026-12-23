@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexToRgb, simulateVision, type VisionType } from '@ofp/shared';
-import { VISION_TYPES, captionSize, fitExport, freeSpotRight, simulateColor, simulatePixels, slices, visionInfo, visionMatrix } from './vision';
+import { COLOUR_SIMS, LOW_SIMS, SIMULATIONS, captionSize, fitExport, freeSpotRight, placeGrid, simInfo, simLabel, simMatrix, simulateColor, simulatePixels, slices, strengthOf, visionMatrix, type ColourSim } from './vision';
 
 const TYPES: VisionType[] = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'];
 const SAMPLES = ['#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF', '#6A4366', '#EBCE87', '#2E7A5A', '#B8434F', '#4A6290', '#0A0C10', '#F1F3F5', '#808080', '#FF00FF', '#12181F'];
@@ -23,7 +23,8 @@ describe('visionMatrix', () => {
 
 describe('simulatePixels', () => {
   it('matches simulateVision to within one 8-bit step', () => {
-    for (const type of TYPES) {
+    // Tritanopia uses the full two-sided projection here, so only its red and yellow side is the shared one.
+    for (const type of TYPES.filter((t) => t !== 'tritanopia')) {
       for (const hex of SAMPLES) {
         const c = hexToRgb(hex)!;
         const slow = simulateVision(c, type);
@@ -70,6 +71,58 @@ describe('simulatePixels', () => {
     const px = new Uint8ClampedArray([0, 0, 255, 255]);
     expect(() => simulatePixels(px, px, 'tritanopia', 0, 50)).not.toThrow();
     expect(px[3]).toBe(255);
+  });
+});
+
+describe('tritanopia', () => {
+  it('uses the shared matrix on one side of the greys and the second Brettel matrix on the other', () => {
+    const near = (a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) => Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b)) * 255;
+    const red = hexToRgb('#D92D20')!;
+    expect(near(simulateColor(red, 'tritanopia'), simulateVision(red, 'tritanopia'))).toBeLessThanOrEqual(1);
+    const blue = hexToRgb('#0000FF')!;
+    expect(near(simulateColor(blue, 'tritanopia'), simulateVision(blue, 'tritanopia'))).toBeGreaterThan(20);
+    // Linear blue 1 lands on (0, 0.1232, 0.24796): 0, 98, 136 through the sRGB curve.
+    const px = new Uint8ClampedArray([0, 0, 255, 255]);
+    simulatePixels(px, px, 'tritanopia', 0, 1);
+    expect(Array.from(px)).toEqual([0, 98, 136, 255]);
+  });
+});
+
+describe('partial forms', () => {
+  const PARTIAL: ColourSim[] = ['protanomaly', 'deuteranomaly', 'tritanomaly', 'achromatomaly'];
+
+  it('keeps greys grey at every strength: each row of each matrix adds up to 1', () => {
+    for (const type of PARTIAL) {
+      for (let s = 0; s <= 20; s++) {
+        const m = simMatrix(type, s / 20);
+        for (let row = 0; row < 3; row++) expect(m[row * 3] + m[row * 3 + 1] + m[row * 3 + 2], `${type} ${s}`).toBeCloseTo(1, 5);
+      }
+    }
+  });
+
+  it('uses the published table at its own steps and interpolates between them', () => {
+    expect(simMatrix('deuteranomaly', 0.6)[0]).toBeCloseTo(0.498864, 6);
+    expect(simMatrix('protanomaly', 1)).toEqual([0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998]);
+    expect(simMatrix('tritanomaly', 0.55)[7]).toBeCloseTo((0.248708 + 0.317922) / 2, 6);
+    expect(simMatrix('deuteranomaly', 0)).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    expect(simMatrix('deuteranomaly', 0.05)[0]).toBeCloseTo((1 + 0.866435) / 2, 6);
+  });
+
+  it('moves a colour further as the strength goes up', () => {
+    const green = hexToRgb('#16A34A')!;
+    const shift = (s: number) => {
+      const c = simulateColor(green, 'deuteranomaly', s);
+      return Math.abs(c.r - green.r) + Math.abs(c.g - green.g) + Math.abs(c.b - green.b);
+    };
+    expect(shift(0)).toBeLessThan(0.01);
+    expect(shift(0.3)).toBeGreaterThan(shift(0.1));
+    expect(shift(0.9)).toBeGreaterThan(shift(0.3));
+  });
+
+  it('fades achromatomaly halfway to grey', () => {
+    const m = simMatrix('achromatomaly', 0.5);
+    expect(m[0]).toBeCloseTo((1 + 0.2126) / 2, 4);
+    expect(m[1]).toBeCloseTo(0.7152 / 2, 4);
   });
 });
 
@@ -133,11 +186,36 @@ describe('freeSpotRight', () => {
   });
 });
 
+describe('placeGrid', () => {
+  it('fills rows of four and leaves room for the captions', () => {
+    const one = placeGrid(1, { width: 300, height: 200 }, 40, 20);
+    expect(one).toEqual({ spots: [{ x: 0, y: 0 }], width: 300, height: 220 });
+    const six = placeGrid(6, { width: 300, height: 200 }, 40, 20);
+    expect(six.spots[3]).toEqual({ x: 1020, y: 0 });
+    expect(six.spots[4]).toEqual({ x: 0, y: 260 });
+    expect(six.width).toBe(1320);
+    expect(six.height).toBe(480);
+  });
+});
+
 describe('labels', () => {
-  it('describes the four simulations', () => {
-    expect(VISION_TYPES.map((v) => v.value)).toEqual(TYPES);
-    expect(visionInfo('tritanopia').name).toBe('Tritanopia');
-    expect(new Set(VISION_TYPES.map((v) => v.short)).size).toBe(4);
+  it('lists eight kinds of colour vision and eight of low vision, each with its own name', () => {
+    expect(COLOUR_SIMS.map((v) => v.value)).toEqual(['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia', 'protanomaly', 'deuteranomaly', 'tritanomaly', 'achromatomaly']);
+    expect(LOW_SIMS).toHaveLength(8);
+    expect(simInfo('tritanopia').name).toBe('Tritanopia');
+    expect(new Set(SIMULATIONS.map((v) => v.short)).size).toBe(16);
+  });
+
+  it('puts the strength in the caption only where there is one', () => {
+    expect(simLabel('deuteranopia', 100)).toBe('Deuteranopia');
+    expect(simLabel('deuteranomaly', 60)).toBe('Deuteranomaly, 60%');
+  });
+
+  it('keeps a saved strength and ignores one that makes no sense', () => {
+    expect(strengthOf('protanomaly', { protanomaly: 35 })).toBe(35);
+    expect(strengthOf('protanomaly', { protanomaly: 900 })).toBe(60);
+    expect(strengthOf('blur', null)).toBe(40);
+    expect(strengthOf('protanopia', { protanopia: 20 })).toBe(100);
   });
 
   it('scales the caption with the frame', () => {

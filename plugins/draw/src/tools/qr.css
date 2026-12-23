@@ -1,0 +1,58 @@
+/* QR codes. */
+
+/* A row of small drawings to choose from, in the shape of the kit's segmented control. */
+.draw-glyphseg button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+/* The first codes of a list, as they will stand on the canvas. Each on white, because a code only scans on a light ground. */
+.draw-sheet {
+  display: grid;
+  grid-template-columns: repeat(4, 68px);
+  gap: 8px 10px;
+}
+.draw-sheet > figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.draw-sheet .draw-paper {
+  width: 68px;
+  height: 68px;
+  border-radius: 3px;
+}
+.draw-sheet figcaption {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Date and time boxes side by side, with the browser's own pickers. */
+.draw-when {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.draw-when .k-input {
+  padding: 0 6px;
+}
+.figma-light .draw-when {
+  color-scheme: light;
+}
+.figma-dark .draw-when {
+  color-scheme: dark;
+}
+.draw-when input::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
+  opacity: 0.6;
+}

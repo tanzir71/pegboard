@@ -3,10 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../handlers';
 import { blobPath, shapeSvg, wavePaths } from '../lib/blobs';
-import { parseChartData } from '../lib/chartData';
-import { DEFAULT_CHART, countMarks, layoutChart } from '../lib/chartLayout';
 import { planeMatrix } from '../lib/iso';
-import { DEFAULT_PATTERN, fillSvg } from '../lib/patterns';
 import { encodeQr, qrSvg } from '../lib/qr';
 import { FakeNode, installFakeFigma, type Fake } from '../testing/fakeFigma';
 import type { FlowStyle } from './flows.main';
@@ -21,93 +18,6 @@ beforeEach(async () => {
 });
 
 const solid = (r: number, g: number, b: number) => [{ type: 'SOLID', color: { r, g, b } }];
-const leaves = (node: FakeNode): FakeNode[] => node.descendants().filter((n) => n.type !== 'GROUP');
-const DATA = parseChartData('month,revenue,costs\nJul,42,30\nAug,48,31\nSep,45,35').data;
-
-describe('charts', () => {
-  it('builds a bar chart as a frame of named groups, one per series', async () => {
-    const layout = layoutChart(DATA, DEFAULT_CHART);
-    const res = await handlers['charts.draw']({ layout });
-    const frame = fake.page.children[0];
-    expect(frame.type).toBe('FRAME');
-    expect(frame.name).toBe('Bar chart');
-    expect([frame.width, frame.height]).toEqual([640, 360]);
-    expect(frame.children.map((c) => `${c.type} ${c.name}`)).toEqual(['GROUP Gridlines', 'GROUP revenue', 'GROUP costs', 'GROUP Axis', 'GROUP Axis labels', 'GROUP Legend']);
-    const revenue = frame.children[1];
-    expect(revenue.children.map((c) => `${c.type} ${c.name}`)).toEqual(['RECTANGLE Jul', 'RECTANGLE Aug', 'RECTANGLE Sep']);
-    const bar = layout.series[0].bars[0];
-    expect(revenue.children[0].x).toBeCloseTo(bar.x, 6);
-    expect(revenue.children[0].y).toBeCloseTo(bar.y, 6);
-    expect(revenue.children[0].height).toBeCloseTo(bar.h, 6);
-    // Every mark of the model became one layer, and the handler says how many.
-    expect(leaves(frame)).toHaveLength(countMarks(layout));
-    expect(res.layers).toBe(countMarks(layout));
-    expect(fake.page.selection).toEqual([frame]);
-    expect(fake.undoSteps).toBe(1);
-  });
-
-  it('writes labels as Inter text placed by its anchor', async () => {
-    const layout = layoutChart(DATA, DEFAULT_CHART);
-    await handlers['charts.draw']({ layout });
-    const labels = fake.page.children[0].children[4].children;
-    expect(labels.map((t) => t.characters)).toEqual(layout.ticks.concat(layout.categories).map((t) => t.text));
-    const first = labels[0];
-    expect(first.type).toBe('TEXT');
-    expect(first.fontName).toEqual({ family: 'Inter', style: 'Regular' });
-    // Tick labels are right-aligned to their point and centred on it top to bottom.
-    expect(first.x + first.width).toBeCloseTo(layout.ticks[0].x, 6);
-    expect(first.y + first.height / 2).toBeCloseTo(layout.ticks[0].y, 6);
-  });
-
-  it('turns gridlines into line layers that run from start to end', async () => {
-    const layout = layoutChart(DATA, DEFAULT_CHART);
-    await handlers['charts.draw']({ layout });
-    const line = fake.page.children[0].children[0].children[0];
-    expect(line.type).toBe('LINE');
-    expect(line.width).toBeCloseTo(layout.grid[0].x2 - layout.grid[0].x1, 6);
-    expect(line.height).toBe(0);
-    expect(line.relativeTransform).toEqual([
-      [1, -0, layout.grid[0].x1],
-      [0, 1, layout.grid[0].y1],
-    ]);
-  });
-
-  it('draws lines as open vectors and donut slices as ellipse arcs', async () => {
-    await handlers['charts.draw']({ layout: layoutChart(DATA, { ...DEFAULT_CHART, type: 'line', legend: false, axis: false, grid: false }) });
-    const series = fake.page.children[0].children[0];
-    expect(series.children[0].type).toBe('VECTOR');
-    const paths = series.children[0].vectorPaths as Array<{ windingRule: string; data: string }>;
-    expect(paths[0].windingRule).toBe('NONE');
-    expect(/^M [\d.]+ [\d.]+ L [\d.]+ [\d.]+ L [\d.]+ [\d.]+$/.test(paths[0].data)).toBe(true);
-    expect(series.children.filter((c) => c.type === 'ELLIPSE')).toHaveLength(3);
-
-    const donut = layoutChart(DATA, { ...DEFAULT_CHART, type: 'donut', legend: false });
-    await handlers['charts.draw']({ layout: donut });
-    const frame = fake.page.children[1];
-    expect(frame.name).toBe('Donut chart');
-    const slices = frame.children[0].children;
-    expect(slices.map((s) => s.name)).toEqual(['Jul', 'Aug', 'Sep']);
-    const arc = slices[0].arcData as { startingAngle: number; endingAngle: number; innerRadius: number };
-    expect(arc.startingAngle).toBeCloseTo(-Math.PI / 2, 10);
-    expect(arc.endingAngle - arc.startingAngle).toBeCloseTo((42 / 135) * Math.PI * 2, 10);
-    expect(arc.innerRadius).toBe(0.6);
-    // The second chart lands to the right of the first, not on top of it.
-    expect(frame.x).toBeGreaterThan(640);
-  });
-
-  it('reads a palette from the fills of the selection', () => {
-    const a = fake.add('RECTANGLE', 'a', 0, 0, 10, 10);
-    const b = fake.add('RECTANGLE', 'b', 0, 0, 10, 10);
-    const c = fake.add('RECTANGLE', 'c', 0, 0, 10, 10);
-    a.fills = solid(1, 0, 0);
-    b.fills = solid(0, 0, 1);
-    c.fills = solid(1, 0, 0);
-    fake.select([a, b, c]);
-    expect(handlers['charts.palette']()).toEqual(['#FF0000', '#0000FF']);
-    fake.select([fake.add('GROUP', 'no fill', 0, 0, 10, 10)]);
-    expect(() => handlers['charts.palette']()).toThrow('Select one or more layers with a solid fill to use their colours.');
-  });
-});
 
 describe('flows', () => {
   const STYLE: FlowStyle = { style: 'elbow', start: 'none', end: 'arrow', weight: 2, color: '#6A4366', dash: 'dashed', label: '' };
@@ -226,8 +136,10 @@ describe('flows', () => {
     expect(await handlers['flows.scan']()).toEqual({ total: 2, moved: 2, missing: 0, strayLabels: 0 });
     expect(network(connectors()[0]).vertices[3]).toMatchObject({ x: 200, y: 105 });
     expect(await handlers['flows.reroute']()).toEqual({ rerouted: 2, removed: 0, strayLabels: 0 });
-    // The second layer is now below the first, so the route leaves the bottom and enters the top.
-    expect(network(connectors()[0]).vertices.map((v) => [v.x, v.y])).toEqual([[50, 50], [50, 175], [250, 175], [250, 300]]);
+    // The second layer is now below the first, so the route leaves the bottom and enters the top. The connector to the
+    // third layer leaves from that top as well, so the two sit 24 px apart around the middle.
+    expect(network(connectors()[0]).vertices.map((v) => [v.x, v.y])).toEqual([[50, 50], [50, 175], [238, 175], [238, 300]]);
+    expect(network(connectors()[1]).vertices[0]).toMatchObject({ x: 262, y: 300 });
     expect(JSON.parse(connectors()[0].getPluginData('flow')).b).toEqual([200, 300, 100, 50]);
     expect(await handlers['flows.scan']()).toEqual({ total: 2, moved: 0, missing: 0, strayLabels: 0 });
   });
@@ -281,7 +193,7 @@ describe('isometric', () => {
   it('shears a layer onto the plane about its own middle and remembers where it was', () => {
     const card = fake.add('FRAME', 'Card', 100, 200, 200, 120);
     fake.select([card]);
-    expect(handlers['isometric.inspect']()).toEqual({ count: 1, projected: 0, autoLayout: 0, instance: 0 });
+    expect(handlers['isometric.inspect']()).toEqual({ count: 1, projected: 0, autoLayout: 0, instance: 0, loose: 0 });
     expect(handlers['isometric.apply'](PARAMS)).toEqual({ applied: 1, extruded: 0, autoLayout: 0, instance: 0, failed: 0, reason: '' });
     const m = planeMatrix('top', 30);
     expect(linear(card)[0][0]).toBeCloseTo(m[0][0], 10);
@@ -329,7 +241,7 @@ describe('isometric', () => {
     expect(left.relativeTransform[1][2]).toBeCloseTo(t[1][2] + t[1][1] * 120, 8);
     // Selecting the group, a face or the layer all mean the same thing.
     fake.select([left]);
-    expect(handlers['isometric.inspect']()).toEqual({ count: 1, projected: 1, autoLayout: 0, instance: 0 });
+    expect(handlers['isometric.inspect']()).toEqual({ count: 1, projected: 1, autoLayout: 0, instance: 0, loose: 0 });
     expect(handlers['isometric.reset']()).toEqual({ restored: 1, untouched: 0 });
     expect(fake.page.children).toEqual([under, card, over]);
     expect(card.relativeTransform).toEqual([[1, 0, 100], [0, 1, 200]]);
@@ -365,7 +277,7 @@ describe('isometric', () => {
     const instance = fake.add('INSTANCE', 'Button', 400, 0, 120, 40);
     const label = fake.add('TEXT', 'Label', 8, 8, 60, 20, instance);
     fake.select([row, pinned, label, instance]);
-    expect(handlers['isometric.inspect']()).toEqual({ count: 4, projected: 0, autoLayout: 1, instance: 1 });
+    expect(handlers['isometric.inspect']()).toEqual({ count: 4, projected: 0, autoLayout: 1, instance: 1, loose: 0 });
     expect(handlers['isometric.apply'](PARAMS)).toEqual({ applied: 2, extruded: 0, autoLayout: 1, instance: 1, failed: 0, reason: '' });
     expect(row.relativeTransform).toEqual([[1, 0, 0], [0, 1, 0]]);
     expect(pinned.getPluginData('iso')).not.toBe('');
@@ -375,7 +287,7 @@ describe('isometric', () => {
   });
 });
 
-describe('blobs, patterns and QR codes', () => {
+describe('blobs and QR codes', () => {
   it('inserts a single shape as one vector', () => {
     const svg = shapeSvg(200, 200, [{ d: blobPath({ seed: 7, complexity: 6, contrast: 0.5, size: 200 }), opacity: 1 }], { fill: '#6A4366' });
     expect(handlers['blobs.insert']({ svg, name: 'Blob' })).toEqual({ layers: 1 });
@@ -391,39 +303,10 @@ describe('blobs, patterns and QR codes', () => {
     expect(() => handlers['blobs.insert']({ svg: 'not svg', name: 'x' })).toThrow('Figma could not read the generated shape.');
   });
 
-  it('inserts a pattern as a clipped frame of marks over its background', () => {
-    const out = fillSvg(DEFAULT_PATTERN, 240, 240);
-    expect(handlers['patterns.insert']({ svg: out.svg, name: 'Dots pattern', width: 240, height: 240, background: '#FFFFFF' })).toEqual({ marks: 100 });
-    const frame = fake.page.children[0];
-    expect(frame.name).toBe('Dots pattern');
-    expect(frame.clipsContent).toBe(true);
-    expect(frame.fills).toEqual([{ type: 'SOLID', color: { r: 1, g: 1, b: 1 }, opacity: 1 }]);
-    expect(frame.children).toHaveLength(100);
-    handlers['patterns.insert']({ svg: out.svg, name: 'Clear', width: 240, height: 240, background: null });
-    expect(fake.page.children[1].fills).toEqual([]);
-  });
-
-  it('fills the selection with a repeating image tile, or makes a rectangle for it', () => {
-    const bytes = new Uint8Array([137, 80, 78, 71]);
-    const made = handlers['patterns.applyTile']({ bytes, scale: 2, name: 'Dots pattern', width: 800, height: 600 });
-    expect(made).toEqual({ applied: 1, skipped: 0, created: true });
-    const rect = fake.page.children[0];
-    expect([rect.type, rect.name, rect.width, rect.height]).toEqual(['RECTANGLE', 'Dots pattern', 800, 600]);
-    expect(rect.fills).toEqual([{ type: 'IMAGE', imageHash: 'image-4', scaleMode: 'TILE', scalingFactor: 0.5 }]);
-
-    const card = fake.add('FRAME', 'Card', 0, 0, 100, 100);
-    const group = fake.add('GROUP', 'Group', 0, 0, 100, 100);
-    delete (group as Record<string, unknown>).fills;
-    fake.select([card, group]);
-    expect(handlers['patterns.applyTile']({ bytes, scale: 1, name: 'x', width: 1, height: 1 })).toEqual({ applied: 1, skipped: 1, created: false });
-    expect(card.fills).toEqual([{ type: 'IMAGE', imageHash: 'image-4', scaleMode: 'TILE', scalingFactor: 1 }]);
-    expect(() => handlers['patterns.applyTile']({ bytes: new Uint8Array(0), scale: 1, name: 'x', width: 1, height: 1 })).toThrow('Figma could not read the tile image.');
-  });
-
-  it('inserts a QR code as one vector in a frame that carries the background', () => {
+  it('inserts a QR code as one vector in a frame that carries the background', async () => {
     const qr = encodeQr('https://example.com', 'M');
     const style = { size: 256, quiet: 4, shape: 'square' as const, fg: '#000000', bg: '#FFFFFF' };
-    expect(handlers['qr.insert']({ svg: qrSvg(qr, style, false), name: 'QR code', size: 256, background: style.bg })).toEqual({ size: 256 });
+    expect(await handlers['qr.insert']({ svg: qrSvg(qr, style, false), name: 'QR code', size: 256, background: style.bg })).toEqual({ size: 256 });
     const frame = fake.page.children[0];
     expect(frame.name).toBe('QR code');
     expect(frame.children.map((n) => `${n.type} ${n.name}`)).toEqual(['VECTOR Modules']);

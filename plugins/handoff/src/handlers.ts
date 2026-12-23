@@ -3,6 +3,7 @@ import { assetsHandlers } from './tools/assets.main';
 import { codeHandlers } from './tools/code.main';
 import { emailHandlers } from './tools/email.main';
 import { inspectHandlers } from './tools/inspect.main';
+import { notesHandlers } from './tools/notes.main';
 import { specsHandlers } from './tools/specs.main';
 import { variantsHandlers } from './tools/variants.main';
 
@@ -11,6 +12,7 @@ export const handlers = {
   ...inspectHandlers,
   ...specsHandlers,
   ...variantsHandlers,
+  ...notesHandlers,
   ...emailHandlers,
   ...assetsHandlers,
 };

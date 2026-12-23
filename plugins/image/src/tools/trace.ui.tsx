@@ -1,14 +1,16 @@
 // Trace, UI side: the original and the traced vectors side by side in a split stage. A small, fast trace follows
 // the sliders; the full trace runs when the vectors are inserted or saved.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Badge, Body, Button, Chip, Empty, Footer, Notice, Progress, Segmented, Slider, Toggle, safeName, saveFile, useStored, useToast, type Option } from '@ofp/kit';
+import { Badge, Body, Button, Chip, Empty, Footer, IconButton, Notice, Progress, Segmented, Slider, Toggle, safeName, saveFile, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
+import { Colour } from '../components/Colour';
 import { PresetPicker, Thumb } from '../components/PresetPicker';
 import { SplitStage } from '../components/SplitStage';
 import { breathe, drawSvg, errorText, pixelsAt } from '../components/canvas';
 import { useObjectUrl, useSource } from '../components/hooks';
-import { DEFAULT_TRACE, PATH_WARNING, PIXEL_MAX_SIDE, TRACE_MAX_SIDE, TRACE_MIN_SIDE, cleanTraceSettings, createTraceJob, monoThreshold, type Tone, type TraceResult, type TraceSettings } from '../lib/trace';
+import { hexToBytes, luma } from '../lib/raster';
+import { DEFAULT_TRACE, PATH_WARNING, PIXEL_MAX_SIDE, TRACE_MAX_SIDE, TRACE_MIN_SIDE, cleanTraceSettings, createTraceJob, monoThreshold, type Tone, type TraceResult, type TraceSettings, type TraceSwatch } from '../lib/trace';
 import { TRACE_PRESETS, tracePresetOf } from '../presets/trace';
 
 /** Long side of the small trace that follows the sliders. */
@@ -22,6 +24,18 @@ const TONES: ReadonlyArray<Option<Tone>> = [
   { value: 'mono', label: 'Black and white' },
 ];
 
+type Draw = 'fill' | 'outline' | 'centre';
+const DRAWS: ReadonlyArray<Option<Draw>> = [
+  { value: 'fill', label: 'Shapes' },
+  { value: 'outline', label: 'Outlines' },
+  { value: 'centre', label: 'Centre line' },
+];
+const LAYERS: ReadonlyArray<Option<'cut' | 'stacked'>> = [
+  { value: 'cut', label: 'Cut out' },
+  { value: 'stacked', label: 'Stacked' },
+];
+
+const isLight = (hex: string) => luma(...hexToBytes(hex)) > 128;
 const count = (n: number) => n.toLocaleString('en-US');
 
 export function Trace() {
@@ -34,6 +48,12 @@ export function Trace() {
   const [full, setFull] = useState<TraceResult | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // Colours changed by hand, for the picture and the split they were changed in. Any other split starts afresh.
+  const [edits, setEdits] = useState<{ key: string; swatches: TraceSwatch[] } | null>(null);
+  const [picked, setPicked] = useState(-1);
+  const splitKey = JSON.stringify([source ? source.nodeId : '', settings.tone, settings.colours, settings.pixel, settings.dropBackground, settings.dropWhite, settings.centre]);
+  const swatches = edits && edits.key === splitKey ? edits.swatches : undefined;
+  useEffect(() => setPicked(-1), [splitKey]);
   const quickRun = useRef(0);
   const fullRun = useRef(0);
 
@@ -63,7 +83,7 @@ export function Trace() {
     }
     const timer = setTimeout(async () => {
       try {
-        const job = createTraceJob(rasters.small, settings, rasters.scale);
+        const job = createTraceJob(rasters.small, settings, rasters.scale, swatches);
         while (job.step()) {
           await breathe();
           if (quickRun.current !== id) return;
@@ -74,7 +94,7 @@ export function Trace() {
       }
     }, 120);
     return () => clearTimeout(timer);
-  }, [rasters, settings]);
+  }, [rasters, settings, swatches]);
 
   // Where Auto splits this picture, for the slider to show.
   const found = useMemo(() => (rasters && settings.auto ? monoThreshold(rasters.small, settings) : settings.threshold), [rasters, settings.auto, settings.evenPaper, settings.threshold]);
@@ -84,6 +104,8 @@ export function Trace() {
   const bitmapUrl = useObjectUrl(source ? source.bytes : null, source ? source.mime : 'image/png');
 
   const change = (patch: Partial<TraceSettings>) => setStored({ ...settings, ...patch });
+  const palette = swatches || (shown ? shown.swatches : []);
+  const repaint = (index: number, as: string) => setEdits({ key: splitKey, swatches: palette.map((s, i) => (i === index ? { ...s, as } : s)) });
 
   /** The trace at full size. Reuses the last one while the image and settings are unchanged. Null when overtaken. */
   const traceFull = async (): Promise<TraceResult | null> => {
@@ -92,7 +114,7 @@ export function Trace() {
     const id = ++fullRun.current;
     setProgress(0);
     try {
-      const job = createTraceJob(rasters.traced, settings, 1);
+      const job = createTraceJob(rasters.traced, settings, 1, swatches);
       while (job.step()) {
         setProgress(job.total > 0 ? job.done / job.total : 0);
         await breathe();
@@ -157,6 +179,8 @@ export function Trace() {
 
   const tracing = progress !== null;
   const mono = settings.tone === 'mono';
+  const draw: Draw = settings.centre && mono ? 'centre' : settings.outline ? 'outline' : 'fill';
+  const current = picked >= 0 && picked < palette.length ? palette[picked] : null;
   const heavy = full !== null && full.paths > PATH_WARNING;
 
   return (
@@ -180,6 +204,33 @@ export function Trace() {
           <span class="k-muted">{tracing ? 'Tracing at full size' : full ? 'Full size' : 'Quick preview'}</span>
         </div>
         {tracing && <Progress value={progress || 0} />}
+        {palette.length > 0 && (
+          <div class="image-inks">
+            <div class="image-inks-row">
+              {palette.map((s, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  class={`image-ink${i === picked ? ' is-selected' : ''}${s.as ? '' : ' is-out'}`}
+                  style={{ background: s.as || s.found, color: isLight(s.found) ? 'black' : 'white' }}
+                  aria-pressed={i === picked}
+                  aria-label={s.as ? `Colour ${s.as}` : `${s.found}, left out`}
+                  title={s.as ? s.as : `${s.found}, left out`}
+                  onClick={() => setPicked(i === picked ? -1 : i)}
+                />
+              ))}
+            </div>
+            {current && (
+              <div class="k-line">
+                <div class="k-grow">
+                  <Colour value={current.as || current.found} onInput={(hex) => repaint(picked, hex)} />
+                </div>
+                <IconButton icon={current.as ? 'eye' : 'eye-off'} label={current.as ? 'Leave this colour out' : 'Draw this colour'} onClick={() => repaint(picked, current.as ? '' : current.found)} />
+                <IconButton icon="undo" label="Back to the colours found" disabled={!swatches} onClick={() => setEdits(null)} />
+              </div>
+            )}
+          </div>
+        )}
         {heavy && <Notice kind="warn">{`${count(full ? full.paths : 0)} paths is a lot: Figma gets slow above ${count(PATH_WARNING)}. Lower the colours or the detail, or insert it anyway.`}</Notice>}
         {rasters.shrunk && (
           <Notice>{`Traced at ${count(rasters.traced.width)} × ${count(rasters.traced.height)} px, down from ${count(source.canvas.width)} × ${count(source.canvas.height)}, to keep the vectors workable.`}</Notice>
@@ -212,6 +263,7 @@ export function Trace() {
           )}
         />
         <Segmented value={settings.tone} options={TONES} onChange={(tone) => change({ tone })} />
+        <Segmented label="Draw as" value={draw} options={mono ? DRAWS : DRAWS.slice(0, 2)} onChange={(as) => change({ outline: as === 'outline', centre: as === 'centre' })} />
         <div class="image-group">
           {mono ? (
             <div class="k-line">
@@ -229,10 +281,21 @@ export function Trace() {
           {!settings.pixel && <Slider label="Smoothing" value={settings.smoothing} min={0} max={100} onInput={(smoothing) => change({ smoothing })} />}
           <Slider label="Blur first" value={settings.blur} min={0} max={5} suffix=" px" onInput={(blur) => change({ blur })} />
           {mono && <Toggle label="Lift shadows off the paper" checked={settings.evenPaper} onChange={(evenPaper) => change({ evenPaper })} />}
-          <Toggle label="Leave out the background colour" checked={settings.dropBackground} onChange={(dropBackground) => change({ dropBackground })} />
-          <Toggle label="Outlines only, no fill" checked={settings.outline} onChange={(outline) => change({ outline })} />
-          <Toggle label="Keep square pixels" checked={settings.pixel} onChange={(pixel) => change({ pixel })} />
-          {!settings.outline && <Toggle label="Close hairline gaps between shapes" checked={settings.closeGaps} onChange={(closeGaps) => change({ closeGaps })} />}
+          {draw === 'centre' && (
+            <div class="k-line">
+              <div class="k-grow">
+                <Slider label="Line width" value={settings.line || 1} min={1} max={24} suffix=" px" onInput={(line) => change({ line })} />
+              </div>
+              <Chip selected={settings.line === 0} title="As wide as each stroke was drawn" onClick={() => change({ line: settings.line === 0 ? 3 : 0 })}>
+                As drawn
+              </Chip>
+            </div>
+          )}
+          {draw === 'fill' && !mono && <Segmented label="Layers" value={settings.stacked ? 'stacked' : 'cut'} options={LAYERS} onChange={(v) => change({ stacked: v === 'stacked' })} />}
+          {draw !== 'centre' && <Toggle label="Leave out white" checked={settings.dropWhite} onChange={(dropWhite) => change({ dropWhite })} />}
+          {draw !== 'centre' && <Toggle label="Leave out the background colour" checked={settings.dropBackground} onChange={(dropBackground) => change({ dropBackground })} />}
+          {draw !== 'centre' && <Toggle label="Keep square pixels" checked={settings.pixel} onChange={(pixel) => change({ pixel })} />}
+          {draw === 'fill' && !(settings.stacked && !mono) && <Toggle label="Close hairline gaps between shapes" checked={settings.closeGaps} onChange={(closeGaps) => change({ closeGaps })} />}
         </div>
       </Body>
       <Footer meta={`${source.name} · ${count(rasters.traced.width)} × ${count(rasters.traced.height)}`}>

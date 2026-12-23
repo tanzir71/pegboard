@@ -63,7 +63,7 @@ describe('matchColor', () => {
 
   it('finds the variable with the same hex code', () => {
     const match = matchColor(rgb('#6A4366'), 1, 'frame', all, 0);
-    expect(match).toMatchObject({ candidate: plum, distance: 0, foldOpacity: false, alike: 0 });
+    expect(match).toMatchObject({ candidate: plum, distance: 0, alike: 0 });
     expect(matchColor(rgb('#6A4367'), 1, 'frame', all, 0)).toBeNull();
   });
   it('accepts a near colour only inside the tolerance and prefers the closest', () => {
@@ -84,11 +84,9 @@ describe('matchColor', () => {
     const twin = cc('ink/2', '#12181F');
     expect(matchColor(rgb('#12181F'), 1, 'shape', [inkAny, twin, ink], 0)).toMatchObject({ candidate: inkAny, alike: 1 });
   });
-  it('leaves the opacity of a paint alone when the variable is opaque', () => {
-    expect(matchColor(rgb('#6A4366'), 0.3, 'frame', all, 0)).toMatchObject({ candidate: plum, foldOpacity: false });
-  });
-  it('matches a translucent variable only to a paint with the same opacity', () => {
-    expect(matchColor(rgb('#000000'), 0.5, 'frame', all, 0)).toMatchObject({ candidate: veil, foldOpacity: true });
+  it('matches only a paint with the same opacity, whether the variable is see-through or not', () => {
+    expect(matchColor(rgb('#6A4366'), 0.3, 'frame', all, 0)).toBeNull();
+    expect(matchColor(rgb('#000000'), 0.5, 'frame', all, 0)).toMatchObject({ candidate: veil });
     expect(matchColor(rgb('#000000'), 1, 'frame', all, 0)).toBeNull();
     expect(matchColor(rgb('#000000'), 0.52, 'frame', all, 0)).toBeNull();
     expect(matchColor(rgb('#000000'), 0.52, 'frame', all, 8)).toMatchObject({ candidate: veil });

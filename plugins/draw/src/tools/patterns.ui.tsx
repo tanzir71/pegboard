@@ -1,150 +1,199 @@
-// Patterns, UI side: the tiled pattern on the stage, ten small tiles to choose from, then its measures and colours.
-// It goes on the canvas as vectors, or as one repeating tile in the fill of the selected layers.
+// Patterns, UI side: the chosen pattern at its real size, and under it either all of them to pick from or its settings.
+// It goes on the canvas as a pattern fill, an image fill, a frame of vectors or a component.
 import { useMemo, useState } from 'preact/hooks';
-import { Body, Button, Cell, Cells, Footer, Notice, NumberField, PropertyRow, Segmented, Slider, Stage, canvasToBytes, useSelection, useStored, useToast, type Option } from '@ofp/kit';
+import { Body, Button, Footer, IconButton, Notice, NumberField, PropertyRow, SectionHeader, Segmented, Select, Slider, Stage, Tabs, copyText, safeName, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { hexToRgb, luminance, pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { Colour, OptionalColour } from '../components/Colour';
-import { SWATCHES } from '../components/patternSwatches';
-import { DEFAULT_PATTERN, MAX_MARKS, PATTERNS, buildTile, fillMarks, fillSvg, previewSvg, snapQuarter, tidyPattern, tileSvg, type PatternOptions } from '../lib/patterns';
+import { PatternGrid } from '../components/PatternGrid';
+import { rasterise } from '../components/rasterise';
+import { canBeClear, cssBackground, defaultsFor, fillSvg, patternOf, readSettings, tileSvg, type MeasureKey, type PatternOptions, type PatternSettings } from '../lib/patterns';
+import { PALETTES } from '../lib/patterns/palettes';
 import { fluidSvg } from '../lib/previews';
+import { clampSeed } from '../lib/random';
+import './patterns.css';
 
-interface PatternSettings {
-  options: PatternOptions;
-  /** The background colour to go back to when the background is switched on again. */
-  lastBg: string;
-  width: number;
-  height: number;
-  /** Pixels per unit for the image tile. */
-  scale: number;
-}
+const STAGE = 152;
+/** Figma does not take images with a longer side than this. */
+const MAX_PIXELS = 4096;
 
+const MEASURES: ReadonlyArray<{ key: MeasureKey; label: string }> = [
+  { key: 'tile', label: 'Spacing' },
+  { key: 'mark', label: 'Shape size' },
+  { key: 'stroke', label: 'Thickness' },
+  { key: 'gap', label: 'Gap' },
+];
 const SCALES: ReadonlyArray<Option<string>> = [
   { value: '1', label: '1x' },
   { value: '2', label: '2x' },
   { value: '4', label: '4x' },
 ];
-const DEFAULTS: PatternSettings = { options: DEFAULT_PATTERN, lastBg: '#FFFFFF', width: 800, height: 600, scale: 2 };
-const STAGE = 168;
-
-/** Draw one tile on a canvas at a whole number of pixels and return it as PNG bytes. */
-function rasterise(svg: string, width: number, height: number): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('This browser could not draw the tile.'));
-        return;
-      }
-      // Stretching to whole pixels keeps the edges of the tile on pixel edges, so the repeat has no seam.
-      ctx.drawImage(image, 0, 0, width, height);
-      canvasToBytes(canvas, 'image/png').then(resolve, reject);
-    };
-    image.onerror = () => reject(new Error('The tile could not be drawn.'));
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  });
-}
+const PLACES: ReadonlyArray<Option<PatternSettings['place']>> = [
+  { value: 'fill', label: 'Pattern fill' },
+  { value: 'image', label: 'Image fill' },
+  { value: 'frame', label: 'Frame of vectors' },
+  { value: 'component', label: 'Component' },
+];
+const TABS: ReadonlyArray<Option<'all' | 'settings'>> = [
+  { value: 'all', label: 'Patterns' },
+  { value: 'settings', label: 'Settings' },
+];
 
 export function Patterns() {
   const toast = useToast();
   const selection = useSelection();
-  const [s, setS] = useStored<PatternSettings>('patterns.settings', DEFAULTS);
+  const [saved, save] = useStored<PatternSettings | null>('patterns.settings', null);
+  const [tab, setTab] = useState<'all' | 'settings'>('all');
   const [busy, setBusy] = useState(false);
-  const options = useMemo(() => tidyPattern(s.options), [s.options]);
-  const patch = (next: Partial<PatternOptions>) => setS({ ...s, options: { ...s.options, ...next } });
-  const info = PATTERNS.filter((p) => p.kind === options.kind)[0];
+  const s = useMemo(() => readSettings(saved ?? { options: defaultsFor('moroccan-star') }), [saved]);
+  const options = s.options;
+  const def = patternOf(options.kind);
+  const set = (next: Partial<PatternSettings>) => save({ ...s, ...next });
+  const patch = (next: Partial<PatternOptions>) => set({ options: { ...options, ...next } });
 
-  const preview = useMemo(() => fluidSvg(previewSvg(options, 336, STAGE), STAGE), [options]);
-  const fill = useMemo(() => fillMarks(options, s.width, s.height), [options, s.width, s.height]);
-  const quarter = snapQuarter(options.rotation) * 90;
+  const preview = useMemo(() => fluidSvg(fillSvg(options, 336, STAGE, 6000).svg, STAGE), [options]);
+  const tile = useMemo(() => tileSvg(options), [options]);
+  const isFill = s.place === 'fill' || s.place === 'image';
+  const drawing = useMemo(() => (isFill ? null : fillSvg(options, s.width, s.height)), [options, s.width, s.height, isFill]);
+  const clear = tile.ground === null;
   // A clear pattern needs a ground its ink shows on, whatever theme the panel is in.
-  const ink = hexToRgb(options.fg);
-  const ground = options.bg === null ? (ink && luminance(ink) > 0.4 ? ' is-dark' : ' is-light') : '';
-  const marks = fill.capped ? `${MAX_MARKS} of ${fill.total} marks` : pluralize(fill.total, 'mark');
+  const ink = hexToRgb(options.colors[1]);
+  const ground = clear ? (ink && luminance(ink) > 0.4 ? ' is-dark' : ' is-light') : '';
+  const name = `${def.label} pattern`;
+  const angle = Math.round(tile.angle * 10) / 10;
 
   const fail = (err: Error) => {
     setBusy(false);
     toast(err.message, true);
   };
-  const insertVectors = () => {
-    setBusy(true);
-    const out = fillSvg(options, s.width, s.height);
-    client.call('patterns.insert', { svg: out.svg, name: `${info.label} pattern`, width: s.width, height: s.height, background: options.bg }).then((res) => {
-      setBusy(false);
-      toast(out.capped ? `Inserted the first ${res.marks} of about ${out.total} marks` : `Inserted ${pluralize(res.marks, 'mark')}`);
-    }, fail);
+  const filled = (res: { applied: number; skipped: number; created: boolean }) => {
+    setBusy(false);
+    if (res.created) toast('Made a rectangle filled with the pattern');
+    else if (res.applied === 0) toast('None of the selected layers can take a fill', true);
+    else toast(`Filled ${pluralize(res.applied, 'layer')}${res.skipped > 0 ? `, ${res.skipped} skipped` : ''}`);
   };
-  const applyTile = () => {
+  const place = () => {
     setBusy(true);
-    const tile = buildTile(options, snapQuarter(options.rotation));
-    const width = Math.max(1, Math.round(tile.w * s.scale));
-    const height = Math.max(1, Math.round(tile.h * s.scale));
-    rasterise(tileSvg(options), width, height)
-      .then((bytes) => client.call('patterns.applyTile', { bytes, scale: s.scale, name: `${info.label} pattern`, width: s.width, height: s.height }))
-      .then((res) => {
-        setBusy(false);
-        if (res.created) toast('Made a rectangle filled with the pattern');
-        else if (res.applied === 0) toast('None of the selected layers can take a fill', true);
-        else toast(`Filled ${pluralize(res.applied, 'layer')}${res.skipped > 0 ? `, ${res.skipped} skipped` : ''}`);
-      }, fail);
+    if (drawing) {
+      client
+        .call('patterns.insert', { svg: drawing.inks, name, width: s.width, height: s.height, background: drawing.ground, names: drawing.names, component: s.place === 'component' })
+        .then((res) => {
+          setBusy(false);
+          toast(`Inserted ${s.place === 'component' ? 'a component' : 'a frame'} with ${pluralize(res.marks, 'layer')}`);
+        }, fail);
+    } else if (s.place === 'fill') {
+      client.call('patterns.fill', { tile: { svg: tile.inks, width: tile.w, height: tile.h, background: tile.ground, names: tile.names }, name, width: s.width, height: s.height }).then(filled, fail);
+    } else {
+      const scale = Math.min(s.scale, MAX_PIXELS / Math.max(tile.w, tile.h));
+      rasterise(tile.svg, Math.max(1, Math.round(tile.w * scale)), Math.max(1, Math.round(tile.h * scale)))
+        .then((bytes) => client.call('patterns.applyTile', { bytes, scale, name, width: s.width, height: s.height }))
+        .then(filled, fail);
+    }
   };
+  const copy = (text: string, what: string) => (copyText(text) ? toast(`Copied ${what}`) : toast('Copying is blocked here. Save the SVG instead.', true));
+
+  const turnedNote = Math.abs(tile.angle - options.rotation) > 0.05 ? ` A repeating tile turns to ${angle}° here, the nearest angle that fits.` : '';
+  const note = drawing
+    ? drawing.capped
+      ? ''
+      : `${pluralize(drawing.count, 'shape')} in ${pluralize(drawing.names.length, 'vector layer')}.`
+    : `${s.place === 'fill' ? 'Repeats a tile from a frame called Pattern tiles. If you delete that frame, the fills go blank.' : 'Repeats one PNG tile.'}${turnedNote}`;
 
   return (
     <>
-      <Body>
+      <div class="pattern-top">
         <div class={`draw-stage is-bleed${ground}`}>
-          <Stage svg={preview} height={STAGE} checker={options.bg === null} />
+          <Stage svg={preview} height={STAGE} checker={clear} tag={def.label}>
+            {def.seeded && (
+              <span class="draw-corner">
+                <IconButton icon="shuffle" label="Another one" onClick={() => patch({ seed: clampSeed(Math.random() * 99999) })} />
+              </span>
+            )}
+          </Stage>
         </div>
-        <div class="draw-cells">
-          <Cells columns={5}>
-            {SWATCHES.map((item) => (
-              <Cell key={item.kind} selected={item.kind === options.kind} title={item.label} onClick={() => patch({ kind: item.kind })}>
-                <span dangerouslySetInnerHTML={{ __html: item.svg }} />
-              </Cell>
+      </div>
+      <div class="pattern-bar">
+        <Tabs value={tab} tabs={TABS} onChange={setTab} />
+        <IconButton icon="copy" label="Copy the tile as SVG" onClick={() => copy(tile.svg, 'the tile as SVG')} />
+        <IconButton icon="code" label="Copy as a CSS background" onClick={() => copy(cssBackground(options), 'a CSS background')} />
+        <IconButton
+          icon="download"
+          label="Save the tile as an SVG file"
+          onClick={() => {
+            saveFile(`${safeName(def.label)}.svg`, tile.svg, 'image/svg+xml');
+            toast('Saved the tile as SVG');
+          }}
+        />
+      </div>
+      <div class={tab === 'all' ? 'pattern-pane' : 'pattern-pane is-off'}>
+        <Body>
+          <PatternGrid value={options.kind} onPick={(kind) => kind !== options.kind && set({ options: defaultsFor(kind) })} />
+        </Body>
+      </div>
+      {tab === 'settings' && (
+        <Body>
+          <div class="draw-props">
+            <Slider label="Scale" value={options.zoom} min={25} max={400} step={5} suffix="%" onInput={(zoom) => patch({ zoom })} />
+            {MEASURES.map(({ key, label }) => {
+              const range = def.uses[key];
+              return range && <Slider key={key} label={label} value={options[key]} min={range[1]} max={range[2]} step={range[3] ?? 1} suffix=" px" onInput={(v) => patch({ [key]: v })} />;
+            })}
+            <Slider label="Rotation" value={options.rotation} min={0} max={355} step={5} suffix="°" onInput={(rotation) => patch({ rotation })} />
+            {def.seeded && (
+              <PropertyRow label="Seed">
+                <NumberField value={options.seed} min={1} max={99999} onInput={(seed) => patch({ seed })} />
+              </PropertyRow>
+            )}
+          </div>
+          <div class="draw-props">
+            <SectionHeader title="Colours">
+              <IconButton icon="shuffle" size="s" label="Swap the colours around" onClick={() => patch({ colors: options.colors.slice(1).concat(options.colors[0]) })} />
+              <IconButton icon="refresh" size="s" label="Back to the pattern's own colours" onClick={() => patch({ colors: [...def.colors], clear: false })} />
+            </SectionHeader>
+            <div class="pattern-palettes">
+              {PALETTES.map((p) => {
+                const mine = p.colors.slice(0, options.colors.length);
+                const on = mine.every((c, i) => c === options.colors[i]);
+                return (
+                  <button key={p.name} type="button" class={on ? 'is-selected' : undefined} title={p.name} aria-label={p.name} aria-pressed={on} onClick={() => patch({ colors: mine })}>
+                    {mine.map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </button>
+                );
+              })}
+            </div>
+            {canBeClear(options) ? (
+              <OptionalColour label="Background" value={options.clear ? null : options.colors[0]} off="Clear" onChange={(c) => patch({ colors: [c].concat(options.colors.slice(1)) })} onToggle={(on) => patch({ clear: !on })} />
+            ) : (
+              <Colour label="Background" value={options.colors[0]} onChange={(c) => patch({ colors: [c].concat(options.colors.slice(1)) })} />
+            )}
+            {options.colors.slice(1).map((c, i) => (
+              <Colour key={i} label={options.colors.length === 2 ? 'Colour' : `Colour ${i + 1}`} value={c} onChange={(next) => patch({ colors: options.colors.map((old, k) => (k === i + 1 ? next : old)) })} />
             ))}
-          </Cells>
+          </div>
+          <div class="draw-props">
+            <PropertyRow label={isFill ? 'New layer' : 'Frame'}>
+              <NumberField value={s.width} min={8} max={8000} suffix="W" onInput={(width) => set({ width })} />
+              <NumberField value={s.height} min={8} max={8000} suffix="H" onInput={(height) => set({ height })} />
+            </PropertyRow>
+            {s.place === 'image' && <Segmented label="Image detail" value={String(s.scale)} options={SCALES} onChange={(raw) => set({ scale: parseInt(raw, 10) })} />}
+          </div>
+        </Body>
+      )}
+      {drawing && drawing.capped ? (
+        <div class="pattern-note">
+          <Notice kind="warn">Too many shapes for {s.width} by {s.height}. Raise the scale, make the frame smaller, or use a fill.</Notice>
         </div>
-        {fill.capped && (
-          <Notice kind="warn">
-            This size needs about {fill.total} marks and one insert makes {MAX_MARKS} at most, so part of the frame would stay empty. Widen the spacing, make the frame smaller, or use it
-            as a fill.
-          </Notice>
-        )}
-        <div class="draw-props">
-          <Slider label="Spacing" value={options.tile} min={4} max={128} suffix=" px" onInput={(tile) => patch({ tile })} />
-          {info.usesMark && <Slider label="Mark size" value={options.mark} min={1} max={options.tile} step={0.5} suffix=" px" onInput={(mark) => patch({ mark })} />}
-          {info.usesStroke && <Slider label="Thickness" value={options.stroke} min={0.5} max={Math.min(24, options.tile / 2)} step={0.5} suffix=" px" onInput={(stroke) => patch({ stroke })} />}
-          <Slider label="Rotation" value={options.rotation} min={0} max={180} step={5} suffix="°" onInput={(rotation) => patch({ rotation })} />
-          <Colour label="Colour" value={options.fg} onChange={(fg) => patch({ fg })} />
-          <OptionalColour
-            label="Background"
-            value={options.bg}
-            off="Clear"
-            onChange={(bg) => setS({ ...s, lastBg: bg, options: { ...s.options, bg } })}
-            onToggle={(on) => patch({ bg: on ? s.lastBg : null })}
-          />
-          <PropertyRow label="Frame">
-            <NumberField value={s.width} min={8} max={8000} suffix="W" onInput={(width) => setS({ ...s, width })} />
-            <NumberField value={s.height} min={8} max={8000} suffix="H" onInput={(height) => setS({ ...s, height })} />
-          </PropertyRow>
-          <Segmented label="Fill detail" value={String(s.scale)} options={SCALES} onChange={(raw) => setS({ ...s, scale: parseInt(raw, 10) })} />
+      ) : (
+        <p class="pattern-note k-muted">{note}</p>
+      )}
+      <Footer>
+        <div class="pattern-place">
+          <Select value={s.place} hint="How it goes on the canvas" options={PLACES} onChange={(next) => set({ place: next })} />
         </div>
-        <span class="k-muted">
-          Insert pattern makes a frame of vectors.{' '}
-          {selection.count > 0 ? `A fill replaces the fill of ${selection.count === 1 ? 'the selected layer' : `the ${selection.count} selected layers`} with one repeating image tile.` : 'With nothing selected, a fill goes on a new rectangle of the same size, as one repeating image tile.'}
-          {quarter !== options.rotation ? ` Figma turns image tiles in quarter turns only, so a fill sits at ${quarter}°, not ${options.rotation}°.` : ''}
-        </span>
-      </Body>
-      <Footer meta={fill.capped ? marks : `${info.label} · ${marks}`}>
-        <Button disabled={busy} onClick={applyTile}>
-          {selection.count > 0 ? `Fill ${pluralize(selection.count, 'layer')}` : 'Apply as fill'}
-        </Button>
-        <Button variant="primary" disabled={busy || fill.marks.length === 0} onClick={insertVectors}>
-          Insert pattern
+        <Button variant="primary" disabled={busy || (drawing !== null && (drawing.capped || drawing.count === 0))} onClick={place}>
+          {isFill ? (selection.count > 0 ? `Fill ${pluralize(selection.count, 'layer')}` : 'Fill a rectangle') : s.place === 'component' ? 'Insert component' : 'Insert frame'}
         </Button>
       </Footer>
     </>

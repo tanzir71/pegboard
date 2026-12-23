@@ -7,8 +7,8 @@
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["https://api.iconify.design", "https://picsum.photos", "https://fastly.picsum.photos"],
-    "reasoning": "Icons, flags and logos come from the public Iconify API. Placeholder photos come from picsum.photos. Only your search words are sent."
+    "allowedDomains": ["https://tanzir71.github.io", "https://api.iconify.design", "https://picsum.photos", "https://fastly.picsum.photos", "https://api.openverse.org", "https://api.pexels.com", "https://images.pexels.com"],
+    "reasoning": "Montro icons and logos load from the library's own site, tanzir71.github.io. Other icon sets, flags and emoji come from the public Iconify API. Placeholder photos come from picsum.photos. Free photos come from Openverse, or from Pexels if you add your own key, which is sent to Pexels only. Only your search words are sent."
   },
   "menu": [
     { "name": "All tools", "command": "home" },
@@ -17,6 +17,8 @@
     { "name": "Avatars", "command": "avatars" },
     { "name": "Mockups", "command": "mockups" },
     { "name": "Placeholders", "command": "placeholders" },
-    { "name": "Flags and logos", "command": "flags" }
+    { "name": "Photos", "command": "photos" },
+    { "name": "Flags and logos", "command": "flags" },
+    { "name": "Emoji", "command": "emoji" }
   ]
 }

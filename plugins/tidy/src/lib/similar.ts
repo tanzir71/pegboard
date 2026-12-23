@@ -11,12 +11,14 @@ export type TraitKey =
   | 'opacity'
   | 'effects'
   | 'fontFamily'
+  | 'fontStyle'
   | 'fontSize'
   | 'textStyle'
   | 'fillStyle'
   | 'component'
   | 'size'
-  | 'name';
+  | 'name'
+  | 'text';
 
 /** In the order the panel lists them. */
 export const TRAIT_KEYS: ReadonlyArray<TraitKey> = [
@@ -28,12 +30,14 @@ export const TRAIT_KEYS: ReadonlyArray<TraitKey> = [
   'opacity',
   'effects',
   'fontFamily',
+  'fontStyle',
   'fontSize',
   'textStyle',
   'fillStyle',
   'component',
   'size',
   'name',
+  'text',
 ];
 
 export const TRAIT_LABELS: Record<TraitKey, string> = {
@@ -45,12 +49,14 @@ export const TRAIT_LABELS: Record<TraitKey, string> = {
   opacity: 'Opacity',
   effects: 'Effects',
   fontFamily: 'Font family',
+  fontStyle: 'Font style',
   fontSize: 'Font size',
   textStyle: 'Text style',
   fillStyle: 'Fill style',
   component: 'Main component',
   size: 'Width and height',
   name: 'Name pattern',
+  text: 'Text',
 };
 
 /** Cheapest checks first, so a scan can drop most layers before it reads their paints. */
@@ -60,7 +66,9 @@ export const TRAIT_COST: ReadonlyArray<TraitKey> = [
   'size',
   'opacity',
   'fontSize',
+  'text',
   'fontFamily',
+  'fontStyle',
   'textStyle',
   'fillStyle',
   'strokeWeight',
@@ -91,6 +99,8 @@ export interface Traits {
   /** One key per visible effect. Each starts with the effect type. */
   effects?: string[];
   fontFamily?: string;
+  /** The weight and slant as Figma names them, such as "Semi Bold Italic". */
+  fontStyle?: string;
   fontSize?: number;
   /** Style id, or '' when no style is applied. */
   textStyle?: string;
@@ -99,6 +109,8 @@ export interface Traits {
   component?: string;
   size?: [number, number];
   name?: string;
+  /** What a text layer says. */
+  text?: string;
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -237,8 +249,15 @@ function sameList(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
   return true;
 }
 
-/** Whether two layers agree on one property. A property either side lacks never matches. */
-export function sameTrait(key: TraitKey, a: Traits, b: Traits, tolerance = 0): boolean {
+/** Text without the differences nobody means: capitals and extra spaces. */
+const plainText = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Whether two layers agree on one property. A property either side lacks never matches.
+ * `tolerance` is for colours, in percent. `spread` is for sizes, weights and radii, in pixels.
+ */
+export function sameTrait(key: TraitKey, a: Traits, b: Traits, tolerance = 0, spread = 0): boolean {
+  const near = Math.max(0, spread) + 0.01;
   switch (key) {
     case 'type':
       return a.type !== undefined && a.type === b.type;
@@ -247,17 +266,21 @@ export function sameTrait(key: TraitKey, a: Traits, b: Traits, tolerance = 0): b
     case 'stroke':
       return !!a.stroke && !!b.stroke && samePaints(a.stroke, b.stroke, tolerance);
     case 'strokeWeight':
-      return !!a.strokeWeight && !!b.strokeWeight && sameNumbers(a.strokeWeight, b.strokeWeight);
+      return !!a.strokeWeight && !!b.strokeWeight && sameNumbers(a.strokeWeight, b.strokeWeight, near);
     case 'radius':
-      return !!a.radius && !!b.radius && sameNumbers(a.radius, b.radius);
+      return !!a.radius && !!b.radius && sameNumbers(a.radius, b.radius, near);
     case 'opacity':
       return a.opacity !== undefined && b.opacity !== undefined && Math.round(a.opacity * 100) === Math.round(b.opacity * 100);
     case 'effects':
       return !!a.effects && !!b.effects && sameList(a.effects, b.effects);
     case 'fontFamily':
       return a.fontFamily !== undefined && a.fontFamily === b.fontFamily;
+    case 'fontStyle':
+      return a.fontStyle !== undefined && a.fontStyle === b.fontStyle;
+    case 'text':
+      return a.text !== undefined && b.text !== undefined && plainText(a.text) === plainText(b.text);
     case 'fontSize':
-      return a.fontSize !== undefined && b.fontSize !== undefined && Math.abs(a.fontSize - b.fontSize) <= 0.01;
+      return a.fontSize !== undefined && b.fontSize !== undefined && Math.abs(a.fontSize - b.fontSize) <= near;
     case 'textStyle':
       return a.textStyle !== undefined && a.textStyle === b.textStyle;
     case 'fillStyle':
@@ -265,16 +288,16 @@ export function sameTrait(key: TraitKey, a: Traits, b: Traits, tolerance = 0): b
     case 'component':
       return a.component !== undefined && a.component === b.component;
     case 'size':
-      return !!a.size && !!b.size && sameNumbers(a.size, b.size);
+      return !!a.size && !!b.size && sameNumbers(a.size, b.size, near);
     case 'name':
       return a.name !== undefined && b.name !== undefined && namePattern(a.name) === namePattern(b.name);
   }
 }
 
 /** True when the layers agree on every listed property. An empty list matches nothing. */
-export function matches(ref: Traits, other: Traits, keys: ReadonlyArray<TraitKey>, tolerance = 0): boolean {
+export function matches(ref: Traits, other: Traits, keys: ReadonlyArray<TraitKey>, tolerance = 0, spread = 0): boolean {
   if (keys.length === 0) return false;
-  for (const key of keys) if (!sameTrait(key, ref, other, tolerance)) return false;
+  for (const key of keys) if (!sameTrait(key, ref, other, tolerance, spread)) return false;
   return true;
 }
 
@@ -336,6 +359,10 @@ export function describeTrait(key: TraitKey, traits: Traits, names: TraitNames =
     }
     case 'fontFamily':
       return traits.fontFamily || '';
+    case 'fontStyle':
+      return traits.fontStyle || '';
+    case 'text':
+      return traits.text || '';
     case 'fontSize':
       return num(traits.fontSize || 0);
     case 'textStyle':

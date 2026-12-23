@@ -58,3 +58,245 @@
   flex: none;
   fill: currentColor;
 }
+
+/* A family in the font list: words from the file, its name, and its weights. */
+.tidy-family {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+.tidy-family-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.tidy-specimen {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 24px;
+}
+/* Outlines from Figma, tinted like text whatever colour the layer has. */
+.tidy-outline {
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 2px 0;
+  background: var(--text);
+  mask: left center / contain no-repeat;
+  -webkit-mask: left center / contain no-repeat;
+}
+.tidy-ag {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  font-size: 13px;
+}
+/* From one thing to another, on one line. */
+.tidy-swap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tidy-swap-side {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
+}
+.tidy-block {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 4px;
+}
+/* What a list shows: where to look, which kind, and a search, on one line above the rows. */
+.tidy-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+.tidy-filter:empty {
+  display: none;
+}
+.tidy-filter > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* A line that says how many rows need a look, and shows only those when clicked. */
+.tidy-flagline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.tidy-flagline:hover {
+  background: var(--bg-hover);
+}
+/* Two layer lists side by side, as they are and as they will be. */
+.tidy-stacks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tidy-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tidy-stack-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  min-width: 0;
+  padding: 0 6px;
+  margin: 0 -6px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+.tidy-stack-line.is-moved {
+  background: var(--bg-brand-tertiary);
+  color: var(--text);
+}
+/* A colour close to the one above it. */
+.tidy-near {
+  padding-left: 24px;
+}
+.tidy-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+/* Overlapping swatches, for several colours in little room. */
+.tidy-fan {
+  display: flex;
+  flex: none;
+}
+.tidy-fan > * + * {
+  margin-left: -8px;
+}
+.tidy-dock.is-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+}
+/* A set of similar layers: its name and a strip of pictures. */
+.tidy-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+}
+.tidy-set:hover {
+  background: var(--bg-hover);
+}
+.tidy-set-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.tidy-set-name {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.tidy-set-head > .k-muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tidy-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tidy-shot {
+  flex: none;
+  height: 100%;
+  background: center / contain no-repeat;
+}
+.k-preview > .tidy-main-shot {
+  max-width: 304px;
+  max-height: 128px;
+  object-fit: contain;
+}
+/* A difference that can become a component property. */
+.tidy-propline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.tidy-propline-about {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+/* Variants as a table: one row per component, one column per property. */
+.tidy-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tidy-table-row {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+}
+.tidy-table-row > :last-child {
+  grid-column: -2;
+  grid-row: 1;
+}
+.tidy-table-row.is-off {
+  opacity: 0.5;
+}
+.tidy-table-row.is-double .k-input {
+  box-shadow: inset 0 0 0 1px var(--text-warning);
+}
+.tidy-table-head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.tidy-table-head > :first-child {
+  flex: 1;
+  min-width: 0;
+}

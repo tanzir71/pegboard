@@ -222,3 +222,51 @@ describe('cleanTraceSettings', () => {
     });
   });
 });
+
+describe('layers, white and centre lines', () => {
+  const nested = square(48, 10, WHITE, RED);
+  for (let y = 18; y < 30; y++) for (let x = 18; x < 30; x++) nested.data.set(BLACK, (y * 48 + x) * 4);
+  const base = settings({ dropBackground: false, colours: 3, closeGaps: false });
+  /** How many shapes have a hole in them. */
+  const holes = (svg: string) => (svg.match(/<path [^>]*>/g) || []).filter((p) => (p.match(/M /g) || []).length > 1).length;
+
+  it('cut shapes out around each other, or fill them in under the ones on top', () => {
+    const cut = traceRaster(nested, base);
+    const stacked = traceRaster(nested, { ...base, stacked: true });
+    expect([cut.paths, stacked.paths]).toEqual([3, 3]);
+    expect(holes(cut.svg)).toBe(2);
+    expect(holes(stacked.svg)).toBe(0);
+    // The largest colour lies at the bottom.
+    expect(fillColours(stacked.svg)).toEqual(['rgb(255,255,255)', 'rgb(255,0,0)', 'rgb(0,0,0)']);
+    expect(stacked.svg).not.toContain('stroke');
+  });
+  it('leave out white, and a hole where white was', () => {
+    const result = traceRaster(nested, { ...base, stacked: true, dropWhite: true });
+    expect(fillColours(result.svg)).toEqual(['rgb(255,0,0)', 'rgb(0,0,0)']);
+    expect(result.swatches.filter((s) => s.as === '').map((s) => s.found)).toEqual(['#FFFFFF']);
+  });
+  it('draw the same shapes in other colours, or without one', () => {
+    const first = traceRaster(nested, base);
+    expect(first.swatches.map((s) => s.found).sort()).toEqual(['#000000', '#FF0000', '#FFFFFF']);
+    const edited = first.swatches.map((s) => (s.found === '#FF0000' ? { ...s, as: '#0A7F5A' } : s.found === '#000000' ? { ...s, as: '' } : s));
+    const second = traceRaster(nested, base, 1, edited);
+    expect(fillColours(second.svg).sort()).toEqual(['rgb(10,127,90)', 'rgb(255,255,255)']);
+    expect(second.swatches).toEqual(edited);
+    const shape = (svg: string, colour: string) => (svg.match(new RegExp(`fill="${colour.replace(/[()]/g, '.')}"[^>]* d="([^"]*)"`)) || [])[1];
+    expect(shape(second.svg, 'rgb(10,127,90)')).toBe(shape(first.svg, 'rgb(255,0,0)'));
+    // Handing the colours back unchanged changes nothing.
+    expect(traceRaster(nested, base, 1, first.swatches).svg).toBe(first.svg);
+  });
+  it('draw one stroke down the middle of a line', () => {
+    const page = square(60, 0, BLACK, WHITE);
+    for (let y = 27; y < 33; y++) for (let x = 8; x < 52; x++) page.data.set(BLACK, (y * 60 + x) * 4);
+    const drawn = traceRaster(page, settings({ tone: 'mono', auto: true, centre: true }));
+    expect(drawn.paths).toBe(1);
+    expect(drawn.svg).toMatch(/fill="none" stroke="#000000" stroke-width="[4-7][.\d]*" stroke-linecap="round"/);
+    const even = traceRaster(page, settings({ tone: 'mono', auto: true, centre: true, line: 2 }));
+    expect(even.svg).toContain('stroke-width="2"');
+    // White on black is drawn in white.
+    for (let i = 0; i < page.data.length; i += 4) for (let c = 0; c < 3; c++) page.data[i + c] = 255 - page.data[i + c];
+    expect(traceRaster(page, settings({ tone: 'mono', auto: true, centre: true })).svg).toContain('stroke="#FFFFFF"');
+  });
+});

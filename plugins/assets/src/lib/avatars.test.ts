@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_STYLES, backgroundColors, gridColumns, parseSeeds, randomNames, rasterSize, seededRng, seedsForLayers, styleCredit, styleInfo } from './avatars';
+import { AVATAR_STYLES, backgroundColors, gridColumns, parseSeeds, randomNames, rasterSize, seededRng, seedsForLayers, counterFont, stackLook, stackOf, styleCredit, styleInfo } from './avatars';
 
 describe('styles', () => {
   it('lists the five CC0 styles in order', () => {
@@ -86,5 +86,21 @@ describe('seededRng', () => {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
     }
+  });
+});
+
+describe('avatar groups', () => {
+  it('counts the people behind the last one shown', () => {
+    expect(stackOf(15, 5)).toEqual({ shown: 5, more: 10 });
+    expect(stackOf(3, 5)).toEqual({ shown: 3, more: 0 });
+    expect(stackOf(4, 0)).toEqual({ shown: 1, more: 3 });
+  });
+  it('overlaps by about a quarter and keeps an edge at any size', () => {
+    expect(stackLook(40)).toEqual({ overlap: 11, ring: 2 });
+    expect(stackLook(8).ring).toBe(1);
+  });
+  it('covers less of an avatar with letters, and shrinks a long counter', () => {
+    expect(stackLook(50, true).overlap).toBe(9);
+    expect([counterFont(50, '+8'), counterFont(50, '+10'), counterFont(50, '+128'), counterFont(8, '+1000')]).toEqual([18, 18, 14, 2]);
   });
 });

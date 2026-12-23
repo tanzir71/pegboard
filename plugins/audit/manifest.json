@@ -6,15 +6,19 @@
   "ui": "dist/ui.html",
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
+  "permissions": ["teamlibrary"],
   "networkAccess": { "allowedDomains": ["none"] },
   "menu": [
     { "name": "All tools", "command": "home" },
     { "separator": true },
+    { "name": "Report", "command": "report" },
     { "name": "Lint", "command": "lint" },
     { "name": "Contrast", "command": "contrast" },
+    { "name": "Palette contrast", "command": "palette" },
     { "name": "Vision", "command": "vision" },
     { "name": "Touch targets", "command": "touch" },
     { "name": "Type audit", "command": "type" },
-    { "name": "Focus order", "command": "focus" }
+    { "name": "Focus order", "command": "focus" },
+    { "name": "Annotations", "command": "annotate" }
   ]
 }

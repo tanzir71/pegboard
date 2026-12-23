@@ -87,6 +87,30 @@ describe('the request', () => {
   });
 });
 
+describe('the style guide', () => {
+  const guide = { voice: '', use: 'basket', avoid: 'cart', on: true };
+  it('is part of the request, and lets style issues through', async () => {
+    expect(proofreadUser('English', false, [], guide).split('\n').slice(1, 7)).toEqual([
+      'Style suggestions: only where a string breaks the style guide',
+      '',
+      'Style guide of this product:',
+      '- Preferred words: basket',
+      '- Words to avoid: cart',
+      'Report words to avoid, and wording that breaks the guide, as style issues.',
+    ]);
+    const run = (on: boolean) =>
+      runProofread({
+        layers: [{ id: 'a', path: 'Cart / Title', text: 'Your cart is empty' }],
+        language: 'English',
+        style: false,
+        guide: { ...guide, on },
+        ask: async () => ({ issues: [{ id: 't1', original: 'cart', suggestion: 'basket', reason: 'The style guide says basket.', kind: 'style' }] }),
+      });
+    expect((await run(true)).issues.map((i) => i.suggestion)).toEqual(['basket']);
+    expect((await run(false)).issues).toEqual([]);
+  });
+});
+
 describe('readIssues', () => {
   const units = buildProofUnits(LAYERS);
   const reply = {

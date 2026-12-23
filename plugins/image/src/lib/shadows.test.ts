@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SHADOW, buildShadows, cleanSettings, combinedAlpha, cssShadows, ease, previewScale, tileScale, toCss, toEffects, type Easing, type ShadowSettings } from './shadows';
+import { DEFAULT_SHADOW, buildShadows, cleanSettings, combinedAlpha, cssShadows, ease, previewScale, shadowColour, tileScale, toCss, toEffects, type Easing, type ShadowSettings } from './shadows';
 
-const settings = (o: Partial<ShadowSettings> = {}): ShadowSettings => ({ layers: 4, distance: 40, blur: 60, spread: 0, opacity: 20, angle: 0, color: '#000000', easing: 'linear', inner: false, highlight: 0, edge: 0, ...o });
+const settings = (o: Partial<ShadowSettings> = {}): ShadowSettings => ({ layers: 4, distance: 40, blur: 60, spread: 0, opacity: 20, angle: 0, color: '#000000', easing: 'linear', inner: false, highlight: 0, edge: 0, clay: 0, ...o });
 
 describe('ease', () => {
   it('starts at 0, ends at 1 and bends the middle', () => {
@@ -165,6 +165,7 @@ describe('stored settings', () => {
       inner: false,
       highlight: 0,
       edge: 0,
+      clay: 0,
     });
     expect(cleanSettings(settings({ highlight: 40, edge: 12, easing: 'even' }))).toEqual(settings({ highlight: 40, edge: 12, easing: 'even' }));
   });
@@ -173,5 +174,39 @@ describe('stored settings', () => {
     expect(previewScale(settings({ distance: 100, blur: 20 }), 60)).toBe(0.5);
     expect(previewScale(settings({ distance: 100, blur: 100, inner: true }), 60)).toBe(1);
     expect(previewScale(settings({ distance: 0, blur: 0 }), 60)).toBe(1);
+  });
+});
+
+describe('clay', () => {
+  it('adds a dark and a lit shadow inside, on the right sides', () => {
+    const layers = buildShadows(settings({ layers: 2, angle: 0, clay: 80 }));
+    expect(layers).toHaveLength(4);
+    const [dark, lit] = layers.slice(2);
+    expect([dark.inner, lit.inner, lit.light]).toEqual([true, true, true]);
+    // The light comes from above, so the lower edge is dark: that inner shadow is pushed up.
+    expect(dark.y).toBeLessThan(0);
+    expect(lit.y).toBe(-dark.y);
+    expect(dark.x).toBe(0);
+  });
+  it('leaves room for eight in all, with an edge and a white side as well', () => {
+    for (const extra of [{}, { edge: 20 }, { highlight: 50 }, { edge: 20, highlight: 50 }]) expect(buildShadows(settings({ layers: 8, clay: 50, ...extra })).length).toBeLessThanOrEqual(8);
+  });
+  it('is only for shadows that fall outside', () => {
+    expect(buildShadows(settings({ layers: 3, inner: true, clay: 100 }))).toHaveLength(3);
+  });
+});
+
+describe('a colour from the layer', () => {
+  const picture = (parts: Array<[number[], number]>) => Uint8ClampedArray.from(parts.reduce<number[]>((all, [rgb, n]) => all.concat(...Array.from({ length: n }, () => rgb.concat(rgb.length === 3 ? 255 : []))), []));
+  it('takes the vivid colour over a larger dull one, and makes it dark', () => {
+    const hex = shadowColour(picture([[[190, 190, 194], 300], [[230, 80, 30], 100]]));
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt((hex || '').slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g * 2);
+    expect(g).toBeGreaterThan(b);
+    expect(r).toBeLessThanOrEqual(112);
+  });
+  it('gives a dark grey for a grey picture and nothing for an empty one', () => {
+    expect(shadowColour(picture([[[200, 200, 200], 50]]))).toBe('#707070');
+    expect(shadowColour(picture([[[200, 0, 0, 0], 50]]))).toBeNull();
   });
 });

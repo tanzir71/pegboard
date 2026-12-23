@@ -296,3 +296,39 @@ describe('panel settings', () => {
     expect(tileOptions(DEFAULT_NOISE).base).toBe('mid');
   });
 });
+
+describe('even specks and halftone dots', () => {
+  const tile = (kind: 'even' | 'halftone', o: Partial<NoiseOptions> = {}) => noiseField({ ...tileOptions(DEFAULT_NOISE), kind, size: 128, scale: 2, ...o }, 0);
+  it('repeat without a seam: the last column meets the first as any two neighbours do', () => {
+    const dots = tile('halftone', { size: 256, scale: 5 });
+    let inside = 0;
+    let seam = 0;
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 255; x++) inside = Math.max(inside, Math.abs(dots[y * 256 + x + 1] - dots[y * 256 + x]));
+      seam = Math.max(seam, Math.abs(dots[y * 256] - dots[y * 256 + 255]));
+    }
+    expect(seam).toBeLessThanOrEqual(inside * 1.05);
+  });
+  it('spread even specks over the whole range, evenly', () => {
+    const specks = tile('even');
+    const mean = specks.reduce((a, b) => a + b, 0) / specks.length;
+    expect(mean).toBeCloseTo(0.5, 2);
+    const share = specks.filter((v) => v > 0.9).length / specks.length;
+    expect(share).toBeCloseTo(0.1, 2);
+  });
+  it('change with the seed and hold still without', () => {
+    for (const kind of ['even', 'halftone'] as const) {
+      expect(tile(kind)).toEqual(tile(kind));
+      expect(tile(kind, { seed: 77 })).not.toEqual(tile(kind));
+    }
+  });
+  it('draw larger marks with a larger size', () => {
+    const changes = (field: Float32Array) => {
+      let n = 0;
+      for (let i = 1; i < 128; i++) if (field[i] > 0.5 !== field[i - 1] > 0.5) n++;
+      return n;
+    };
+    expect(changes(tile('halftone', { scale: 1 }))).toBeGreaterThan(changes(tile('halftone', { scale: 10 })));
+    expect(changes(tile('even', { scale: 1 }))).toBeGreaterThan(changes(tile('even', { scale: 2 })));
+  });
+});

@@ -1,13 +1,17 @@
 // Contrast, UI side: how many text layers fail, then one row per layer with its real colours, and the fix under the open row.
+// Text over a picture is measured off the rendered pixels. Icons and borders have a view of their own.
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { Badge, Body, Button, Card, Chips, ColorField, Empty, Footer, IconButton, IconTile, Meter, Notice, Progress, Readout, Row, SectionHeader, Segmented, Swatch, useSelection, useStored, useToast, type BadgeKind, type ChipOption, type Option } from '@ofp/kit';
 import { num, pluralize, rgbToHex } from '@ofp/shared';
 import { client } from '../client';
 import { fixAt, GRADE_TEXT, gradeRows, pairVerdict, parentPath, shortRatio, tallyGrades, weightName, type Grade, type Graded } from '../components/model';
 import { Failed, Loading, LongList, Sample, Top } from '../components/parts';
-import { useScan } from '../components/scan';
-import { checkPair, formatLc, requiredAt, type Level } from '../lib/contrast';
+import { MeasuredDetail, useSamples } from '../components/sampling';
+import { useHandover, useScan, type Scan } from '../components/scan';
+import { checkPair, formatLc, measuredRow, requiredAt, type ContrastResult, type ContrastRow, type Level } from '../lib/contrast';
 import { nextScope, scanLabel, thousands } from '../lib/scope';
+import { ShapeContrast } from './shapes.ui';
 
 type Filter = 'all' | Grade;
 
@@ -92,18 +96,56 @@ function PairChecker(props: { layer: Pair | null }) {
   );
 }
 
+type View = 'text' | 'shapes';
+
+/** Two checks with one switch. Each keeps its scan while the other is on show. */
 export function Contrast() {
+  const [stored, setStored, ready] = useStored<View>('contrast.view', 'text');
+  // Opened from the report, the check that was clicked wins over the view that was used last.
+  const given = useHandover().view;
+  const [picked, setPicked] = useState<View | null>(given === 'text' || given === 'shapes' ? given : null);
+  const view = picked || stored;
+  const setView = (next: View) => {
+    setPicked(next);
+    setStored(next);
+  };
+  const text = useScan((scope) => client.call('contrast.scan', { scope }), ready && view === 'text');
+  const shapes = useScan((scope) => client.call('contrast.shapes', { scope }), ready && view === 'shapes');
+  const tabs = (
+    <Segmented
+      value={view}
+      options={[
+        { value: 'text', label: 'Text' },
+        { value: 'shapes', label: 'Icons and borders' },
+      ]}
+      onChange={setView}
+    />
+  );
+  return view === 'shapes' ? <ShapeContrast scan={shapes} tabs={tabs} /> : <TextContrast scan={text} tabs={tabs} />;
+}
+
+function TextContrast(props: { scan: Scan<ContrastResult>; tabs: ComponentChildren }) {
+  const { scan } = props;
   const toast = useToast();
   const sel = useSelection();
   const [level, setLevel] = useStored<Level>('contrast.level', 'aa');
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
-  const scan = useScan((scope) => client.call('contrast.scan', { scope }));
   const [applying, setApplying] = useState(false);
   const data = scan.data;
   const busy = scan.busy || applying;
 
-  const graded = useMemo(() => gradeRows(data ? data.rows : [], level), [data, level]);
+  const overPictures = useMemo(() => (data ? data.unmeasured.filter((row) => row.reason !== 'No visible fill') : []), [data]);
+  const samples = useSamples(overPictures);
+  const graded = useMemo(() => {
+    const rows: ContrastRow[] = data ? data.rows.slice() : [];
+    for (const row of overPictures) {
+      const s = samples.found[row.id];
+      if (s) rows.push(measuredRow(row, s.measured));
+    }
+    return gradeRows(rows, level);
+  }, [data, level, samples.found]);
+  const rest = data ? data.unmeasured.filter((row) => !samples.found[row.id]) : [];
   const tally = useMemo(() => tallyGrades(graded, level), [graded, level]);
   const shown = filter === 'all' ? graded : graded.filter((g) => g.grade === filter);
   const openItem = graded.find((g) => g.row.id === open) || graded[0];
@@ -112,7 +154,7 @@ export function Contrast() {
   useLayoutEffect(() => {
     const worst = graded.find((g) => g.grade === 'fail');
     setOpen(worst ? worst.row.id : null);
-  }, [graded]);
+  }, [data, level]);
 
   const apply = (ids: string[]) => {
     if (!data || busy || ids.length === 0) return;
@@ -153,6 +195,7 @@ export function Contrast() {
     <>
       <Body flush>
         <Top>
+          {props.tabs}
           <Readout
             value={tally.fail > 0 ? `${thousands(tally.fail)} of ${thousands(tally.total)}` : thousands(tally.total)}
             caption={tally.fail > 0 ? `text ${tally.total === 1 ? 'layer' : 'layers'} ${tally.fail === 1 ? 'fails' : 'fail'} ${LEVEL_TEXT[level]}` : `text ${tally.total === 1 ? 'layer' : 'layers'}${tally.total > 0 ? `, all pass ${LEVEL_TEXT[level]}` : ''}`}
@@ -186,7 +229,7 @@ export function Contrast() {
                 <Row
                   lead={<Sample fg={row.fg} bg={row.bg} />}
                   title={row.name}
-                  sub={`${row.fg} on ${row.bg} · ${num(row.fontSize, 1)} px`}
+                  sub={row.measured ? `Measured at its weakest part · ${num(row.fontSize, 1)} px` : `${row.fg} on ${row.bg} · ${num(row.fontSize, 1)} px`}
                   hint={row.path}
                   selected={isOpen}
                   trail={
@@ -200,23 +243,29 @@ export function Contrast() {
                     scan.focus([row.id]);
                   }}
                 />
-                {isOpen && <Detail item={item} level={level} busy={busy} onApply={() => apply([row.id])} />}
+                {isOpen && row.measured && <MeasuredDetail sample={samples.found[row.id]} need={requiredAt(level, row.large)} where={parentPath(row.path, row.name)} />}
+                {isOpen && !row.measured && <Detail item={item} level={level} busy={busy} onApply={() => apply([row.id])} />}
               </div>
             );
           }}
         />
-        {filter === 'all' && data.unmeasured.length > 0 && (
+        {filter === 'all' && rest.length > 0 && (
           <>
-            <SectionHeader inset title="Cannot measure" meta={thousands(data.unmeasured.length)} />
-            {data.unmeasured.map((row) => (
+            <SectionHeader inset title={samples.busy ? 'Measuring' : 'Not measured'} meta={thousands(rest.length)}>
+              {!samples.busy && samples.left > 0 && (
+                <Button size="s" onClick={samples.more}>
+                  Measure {thousands(samples.left)}
+                </Button>
+              )}
+            </SectionHeader>
+            {rest.slice(0, 60).map((row) => (
               <Row
                 key={row.id}
                 lead={<IconTile icon="image" tone="neutral" />}
                 title={row.name}
-                sub={row.reason}
+                sub={samples.failed[row.id] ? `${row.reason}. ${samples.failed[row.id]}` : row.reason}
                 hint={row.path}
                 selected={row.id === open}
-                trail={<Badge>Not measured</Badge>}
                 onClick={() => {
                   setOpen(row.id);
                   scan.focus([row.id]);
@@ -229,7 +278,7 @@ export function Contrast() {
         {!noText && (
           <div class="audit-end">
             <Notice>
-              The background comes from the frames a text sits in and the layers that fully cover the space behind it. Blend modes, masks and effects are not counted. A fix sets a plain colour, so it detaches a colour style or variable.
+              Plain colours are worked out from the frames and layers behind a text. Text over a picture or gradient is measured on the rendered pixels beside the letters, and its weakest 5% counts. Blend modes, masks and effects are only seen when measured. A fix sets a plain colour, so it detaches a colour style or variable.
               {data.hidden > 0 ? ` ${pluralize(data.hidden, 'hidden or empty text layer')} left out.` : ''}
             </Notice>
           </div>

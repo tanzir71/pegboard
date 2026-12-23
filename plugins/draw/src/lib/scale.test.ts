@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcPath, bandScale, formatNumber, formatTick, formatValue, linearScale, niceStep, niceTicks } from './scale';
+import { arcPath, bandScale, formatNumber, linearScale, niceStep, niceTicks } from './scale';
 
 describe('niceStep', () => {
   it('picks 1, 2 or 5 times a power of ten', () => {
@@ -122,29 +122,5 @@ describe('number formats', () => {
     expect(formatNumber(-1234, 0)).toBe('-1,234');
     expect(formatNumber(-0.001, 2)).toBe('0.00');
     expect(formatNumber(999, 0)).toBe('999');
-  });
-
-  it('labels values without padding zeros', () => {
-    expect(formatValue(42)).toBe('42');
-    expect(formatValue(3.5)).toBe('3.5');
-    expect(formatValue(3.14159)).toBe('3.14');
-    expect(formatValue(1234.56)).toBe('1,234.6');
-    expect(formatValue(-12000)).toBe('-12,000');
-  });
-
-  it('labels ticks with the decimals the step needs', () => {
-    expect(formatTick(70, niceTicks(0, 63))).toBe('70');
-    expect(formatTick(0.1, niceTicks(0, 0.3, 3))).toBe('0.1');
-    expect(formatTick(0, niceTicks(0, 0.3, 3))).toBe('0.0');
-  });
-
-  it('shortens large ticks to k and M', () => {
-    const k = niceTicks(0, 25000);
-    expect(k.step).toBe(5000);
-    expect(formatTick(15000, k)).toBe('15k');
-    expect(formatTick(0, k)).toBe('0');
-    const m = niceTicks(0, 3000000);
-    expect(formatTick(1500000, m)).toBe('1.5M');
-    expect(formatTick(2000000, m)).toBe('2M');
   });
 });

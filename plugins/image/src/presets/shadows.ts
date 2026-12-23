@@ -1,4 +1,5 @@
 // Every shadow the Shadows tool ships. Elevation and Material follow the published steps of open design systems.
+import type { LongSettings } from '../lib/long-shadow';
 import type { Easing, ShadowSettings } from '../lib/shadows';
 import type { Preset } from './preset';
 
@@ -19,8 +20,8 @@ const stack = (
   color: string,
   easing: Easing,
   inner: boolean,
-  extra: Partial<Pick<ShadowSettings, 'highlight' | 'edge'>> = {},
-): ShadowSettings => ({ layers, distance, blur, spread, opacity, angle, color, easing, inner, highlight: 0, edge: 0, ...extra });
+  extra: Partial<Pick<ShadowSettings, 'highlight' | 'edge' | 'clay'>> = {},
+): ShadowSettings => ({ layers, distance, blur, spread, opacity, angle, color, easing, inner, highlight: 0, edge: 0, clay: 0, ...extra });
 
 export const SHADOW_PRESETS: ShadowPreset[] = [
   { id: 'soft', label: 'Soft', group: 'Soft', note: 'Everyday cards', settings: stack(5, 24, 48, 0, 18, 0, '#12181F', 'in', false) },
@@ -93,7 +94,45 @@ export const SHADOW_PRESETS: ShadowPreset[] = [
   { id: 'm3-5', label: 'Level 5', group: 'Material', note: 'Material: dragging', settings: stack(2, 12, 20, 2, 46, 0, '#12181F', 'in', false) },
   { id: 'm2-8', label: '8 dp', group: 'Material', note: 'Classic Material menu', settings: stack(2, 8, 16, 0, 37, 0, '#12181F', 'linear', false) },
   { id: 'm2-24', label: '24 dp', group: 'Material', note: 'Classic Material dialog', settings: stack(3, 26, 68, -1, 39, 0, '#12181F', 'linear', false) },
+  { id: 'mould-small', label: 'Shallow', group: 'Moulded', note: 'A small raised control on light grey', settings: stack(1, 8, 16, 0, 16, 315, '#000000', 'linear', false, { highlight: 100 }), ground: '#E4E6E8', card: '#E4E6E8' },
+  { id: 'mould-crisp', label: 'Crisp mould', group: 'Moulded', note: 'Raised, with a tighter edge', settings: stack(2, 14, 18, 0, 24, 315, '#3B4754', 'in', false, { highlight: 100 }), ground: '#DFE4E9', card: '#DFE4E9' },
+  { id: 'mould-ivory', label: 'Ivory', group: 'Moulded', note: 'Warm raised shapes on cream', settings: stack(2, 20, 36, 0, 24, 315, '#8A6A3C', 'linear', false, { highlight: 90 }), ground: '#EFE7D8', card: '#EFE7D8' },
+  { id: 'mould-sage', label: 'Sage', group: 'Moulded', note: 'Raised shapes on soft green', settings: stack(2, 20, 36, 0, 30, 315, '#3E5B45', 'linear', false, { highlight: 70 }), ground: '#D3DECF', card: '#D3DECF' },
+  { id: 'mould-sky', label: 'Pale blue', group: 'Moulded', note: 'Raised shapes on pale blue', settings: stack(2, 20, 36, 0, 30, 315, '#34567D', 'linear', false, { highlight: 80 }), ground: '#D5E0EB', card: '#D5E0EB' },
+  { id: 'mould-well', label: 'Hollow', group: 'Moulded', note: 'A small control pressed in', settings: stack(1, 7, 14, 0, 20, 315, '#000000', 'linear', true, { highlight: 100 }), ground: '#E4E6E8', card: '#E4E6E8' },
+  { id: 'mould-well-ivory', label: 'Ivory hollow', group: 'Moulded', note: 'Pressed into cream', settings: stack(1, 10, 20, 0, 30, 315, '#8A6A3C', 'linear', true, { highlight: 90 }), ground: '#EFE7D8', card: '#EFE7D8' },
+  { id: 'clay-apricot', label: 'Apricot', group: 'Clay', note: 'A puffy shape in warm orange', settings: stack(2, 26, 40, 0, 34, 330, '#9A4312', 'in', false, { clay: 70 }), ground: '#FBEFE3', card: '#F6A66B' },
+  { id: 'clay-butter', label: 'Butter', group: 'Clay', note: 'A puffy shape in yellow', settings: stack(2, 26, 40, 0, 30, 330, '#8A6100', 'in', false, { clay: 70 }), ground: '#FBF5E1', card: '#F4CF62' },
+  { id: 'clay-mint', label: 'Mint', group: 'Clay', note: 'A puffy shape in green', settings: stack(2, 26, 40, 0, 32, 330, '#14573F', 'in', false, { clay: 70 }), ground: '#E9F4EE', card: '#7CCBA4' },
+  { id: 'clay-sky', label: 'Sky', group: 'Clay', note: 'A puffy shape in blue', settings: stack(2, 26, 40, 0, 34, 330, '#184B80', 'in', false, { clay: 70 }), ground: '#E8F1F9', card: '#7DB6E8' },
+  { id: 'clay-tomato', label: 'Tomato', group: 'Clay', note: 'A strong, glossy red', settings: stack(2, 22, 34, 0, 40, 330, '#7A1710', 'in', false, { clay: 90 }), ground: '#FAEBE7', card: '#E4614C' },
+  { id: 'clay-stone', label: 'Stone', group: 'Clay', note: 'Barely puffed, for white cards', settings: stack(3, 30, 48, 0, 20, 330, '#4C4A44', 'in', false, { clay: 35 }), ground: '#E9E7E2', card: '#F8F7F4' },
 ];
+
+export interface LongPreset extends Preset {
+  settings: LongSettings;
+}
+
+const long = (length: number, angle: number, color: string, opacity: number, fade: boolean): LongSettings => ({ length, angle, color, opacity, fade });
+
+/** Shadows drawn as a shape of their own. */
+export const LONG_PRESETS: LongPreset[] = [
+  { id: 'long-fade', label: 'Fading', group: 'Cast', note: 'Lower right, thinning out', settings: long(320, 315, '#12181F', 28, true) },
+  { id: 'long-icon', label: 'Flat icon', group: 'Cast', note: 'Runs past the edge of an icon tile', settings: long(800, 315, '#12181F', 18, false) },
+  { id: 'long-short', label: 'Short', group: 'Cast', note: 'A flat shadow for buttons and marks', settings: long(64, 315, '#12181F', 22, false) },
+  { id: 'long-evening', label: 'Evening', group: 'Cast', note: 'Low light from the left', settings: long(900, 285, '#4A2C17', 30, true) },
+  { id: 'long-noon', label: 'Straight down', group: 'Cast', note: 'Light from right above', settings: long(240, 0, '#12181F', 26, true) },
+  { id: 'long-rising', label: 'Rising', group: 'Cast', note: 'Lit from below', settings: long(360, 180, '#12181F', 24, true) },
+  { id: 'long-slab', label: 'Slab', group: 'Solid', note: 'A solid block behind lettering', settings: long(28, 315, '#12181F', 100, false) },
+  { id: 'long-poster', label: 'Poster red', group: 'Solid', note: 'Sign-painted depth in one colour', settings: long(72, 315, '#C8452E', 100, false) },
+  { id: 'long-blue', label: 'Print blue', group: 'Solid', note: 'The same to the lower left', settings: long(56, 45, '#1F5FA8', 100, false) },
+];
+
+/** The id of the long shadow these settings are, or '' once one was changed by hand. */
+export function longPresetOf(settings: LongSettings): string {
+  const same = LONG_PRESETS.filter((p) => (Object.keys(p.settings) as Array<keyof LongSettings>).every((key) => p.settings[key] === settings[key]))[0];
+  return same ? same.id : '';
+}
 
 /** Presets that are about shape, not colour. */
 const isNeutral = (color: string) => color === '#12181F' || color === '#000000';
@@ -110,6 +149,10 @@ export function groundFor(settings: ShadowSettings): { ground?: string; card?: s
   const id = shadowPresetOf(settings);
   const preset = SHADOW_PRESETS.filter((p) => p.id === id)[0];
   if (preset) return { ground: preset.ground, card: preset.card };
+  // Changed by hand: keep the ground of the preset it started from, which its colour gives away.
+  const near = SHADOW_PRESETS.filter((p) => (settings.clay > 0 ? p.settings.clay > 0 : settings.highlight > 0 && p.settings.highlight > 0) && p.settings.color === settings.color && p.settings.inner === settings.inner)[0];
+  if (near && settings.color !== '#000000') return { ground: near.ground, card: near.card };
+  if (settings.clay > 0) return { ground: '#EDEBE6', card: '#E9B48A' };
   if (settings.highlight > 0) return { ground: '#E0E0E0', card: '#E0E0E0' };
   return {};
 }

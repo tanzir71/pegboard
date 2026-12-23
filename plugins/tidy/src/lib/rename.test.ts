@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_RENAME,
+  RECIPES,
+  applyAffix,
   applyCase,
   applyPattern,
   buildFinder,
   caseSafe,
+  contentNeeds,
   findReplace,
+  letters,
   orderLayers,
   padNumber,
   planRename,
+  renameSteps,
   sequence,
   stripTrailingNumbers,
+  textName,
   trimSpaces,
   usesNumbers,
+  willRename,
   type RenameLayer,
   type RenameOptions,
 } from './rename';
@@ -216,5 +223,81 @@ describe('planRename', () => {
     expect(plan.kept).toBe(1);
     expect(plan.changed).toBe(2);
     expect(plan.unchanged).toBe(1);
+  });
+});
+
+describe('names from content', () => {
+  const card = { ...layer('1', 'Frame 1'), text: ' Starter\n plan ', main: 'Card', color: '#0D99FF' };
+  it('fills text, main component, colour and letters', () => {
+    expect(applyPattern('$text / $main $color $A', card, 28)).toBe('Starter plan / Card #0D99FF AB');
+    expect([letters(1), letters(26), letters(27), letters(703)]).toEqual(['A', 'Z', 'AA', 'AAA']);
+    expect(textName('The quick brown fox jumps over the lazy dog again')).toBe('The quick brown fox jumps over the lazy');
+  });
+  it('keeps the name when there is nothing to name after', () => {
+    const plan = planRename([card, layer('2', 'Frame 2')], opts({ pattern: 'Card $text' }));
+    expect(plan.rows.map((r) => r.to)).toEqual(['Card Starter plan', 'Frame 2']);
+    expect(plan.empty).toBe(1);
+  });
+  it('only asks for what a pattern uses', () => {
+    expect(contentNeeds({ mode: 'pattern', pattern: '$text $n' })).toEqual({ text: true, main: false, color: false });
+    expect(contentNeeds({ mode: 'case', pattern: '$text' })).toEqual({ text: false, main: false, color: false });
+  });
+});
+
+describe('add and trim', () => {
+  it('cuts both ends, then adds', () => {
+    expect(applyAffix('ic_arrow_24', { prefix: 'icon/', suffix: '', cutStart: 3, cutEnd: 3, trim: true })).toBe('icon/arrow');
+    expect(applyAffix('ab', { prefix: '', suffix: '!', cutStart: 5, cutEnd: 5, trim: false })).toBe('!');
+  });
+});
+
+describe('clashes', () => {
+  const variable = (id: string, name: string) => ({ ...layer(id, name), group: 'c', rule: 'variable' as const });
+  const lower = opts({ mode: 'case', caseStyle: 'lower' });
+  it('refuses doubles where names must be unique, and only warns elsewhere', () => {
+    const list = [variable('1', 'Blue'), variable('2', 'blue'), variable('3', 'RED'), variable('4', 'Red'), variable('5', 'Ink')];
+    const strict = planRename(list, lower, { unique: true });
+    expect(strict.rows.map((r) => r.flag)).toEqual(['taken', undefined, 'twin', 'twin', undefined]);
+    expect([strict.changed, strict.blocked, strict.clashes]).toEqual([1, 3, 3]);
+    const loose = planRename(list, lower);
+    expect([loose.changed, loose.blocked, loose.clashes]).toEqual([4, 0, 3]);
+    expect(willRename(strict.rows[0], true)).toBe(false);
+    expect(willRename(loose.rows[0], false)).toBe(true);
+  });
+  it('flags characters Figma does not take', () => {
+    const plan = planRename([variable('1', 'space')], opts({ mode: 'affix', suffix: '.100' }), { unique: true });
+    expect(plan.rows[0].flag).toBe('invalid');
+    expect(plan.changed).toBe(0);
+  });
+  it('leaves skipped layers out of the numbering but keeps their names taken', () => {
+    const plan = planRename([layer('1', 'a'), layer('2', 'Card 1'), layer('3', 'c')], opts({ pattern: 'Card $n', order: 'layers' }), { skip: new Set(['2']) });
+    expect(plan.rows.map((r) => [r.to, r.flag])).toEqual([
+      ['Card 1', 'taken'],
+      ['Card 1', undefined],
+      ['Card 2', undefined],
+    ]);
+  });
+  it('steps aside only where names cross', () => {
+    expect(renameSteps([{ id: '1', from: 'a', to: 'b' }, { id: '2', from: 'b', to: 'c' }])).toEqual([
+      { id: '2', name: 'renaming 2 b' },
+      { id: '1', name: 'b' },
+      { id: '2', name: 'c' },
+    ]);
+  });
+});
+
+describe('recipes', () => {
+  const run = (name: string, from: string) => {
+    const recipe = RECIPES.filter((r) => r.name === name)[0];
+    return planRename([layer('1', from)], { ...DEFAULT_RENAME, ...recipe.options }).rows[0].to;
+  };
+  it('do what their names say', () => {
+    expect(run('Drop copy numbers', 'Card copy 3')).toBe('Card');
+    expect(run('Drop copy numbers', 'Hero copy')).toBe('Hero');
+    expect(run('Drop copy numbers', 'Frame 2041')).toBe('Frame');
+    expect(run('Drop copy numbers', 'H1')).toBe('H1');
+    expect(run('Dashes to slashes', 'icon-arrow_right')).toBe('icon / arrow / right');
+    expect(run('Swap both sides of a slash', 'Primary / Button')).toBe('Button / Primary');
+    expect(run('kebab-case for code', 'Card/Pricing Plan')).toBe('card/pricing-plan');
   });
 });

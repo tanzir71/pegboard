@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { formatCurve, parseCurve } from '../lib/curve';
 import { applyStack, specOf } from '../lib/filters';
+import { cleanLong } from '../lib/long-shadow';
 import { DEFAULT_MESH, MAX_POINTS, MIN_POINTS, cleanPoints, randomMesh } from '../lib/mesh';
 import { meshFromImage } from '../lib/mesh-image';
 import { DEFAULT_NOISE, cleanNoise } from '../lib/noise';
@@ -9,7 +11,7 @@ import { LOOKS, REFERENCE_SIDE, buildLook, lookOf } from './filters';
 import { MESH_PRESETS, meshPresetOf } from './mesh';
 import { NOISE_PRESETS, noisePresetOf } from './noise';
 import { groupsOf, type Preset } from './preset';
-import { SHADOW_PRESETS, groundFor, shadowPresetOf } from './shadows';
+import { LONG_PRESETS, SHADOW_PRESETS, groundFor, longPresetOf, shadowPresetOf } from './shadows';
 import { TRACE_PRESETS, tracePresetOf } from './trace';
 
 const LISTS: Array<[string, ReadonlyArray<Preset>]> = [
@@ -18,6 +20,7 @@ const LISTS: Array<[string, ReadonlyArray<Preset>]> = [
   ['noise', NOISE_PRESETS],
   ['mesh', MESH_PRESETS],
   ['shadows', SHADOW_PRESETS],
+  ['long shadows', LONG_PRESETS],
 ];
 
 describe.each(LISTS)('%s presets', (_tool, presets) => {
@@ -59,7 +62,8 @@ describe('settings behind the presets', () => {
             expect(value, `${look.id}: ${kind} ${key}`).toBeGreaterThanOrEqual(param.min);
             expect(value, `${look.id}: ${kind} ${key}`).toBeLessThanOrEqual(param.max);
           } else if (param.type === 'choice') expect(param.options.map((o) => o.value)).toContain(value);
-          else expect(value).toMatch(/^#[0-9A-F]{6}$/);
+          else if (param.type === 'curve') expect(formatCurve(parseCurve(value))).toBe(value);
+          else expect(value).toMatch(param.type === 'colours' ? /^#[0-9A-F]{6}(,#[0-9A-F]{6})+$/ : /^#[0-9A-F]{6}$/);
         }
       }
       expect(lookOf(buildLook(look)), look.id).toBe(look.id);
@@ -119,6 +123,13 @@ describe('settings behind the presets', () => {
     expect(shadowPresetOf({ ...neon, color: '#FF0000' })).toBe('');
     expect(groundFor({ ...DEFAULT_SHADOW, highlight: 50 }).ground).toBe('#E0E0E0');
     expect(groundFor(DEFAULT_SHADOW).ground).toBeUndefined();
+  });
+  it('long shadows: stay as they are when stored, and are recognised again', () => {
+    for (const p of LONG_PRESETS) {
+      expect(cleanLong(p.settings), p.id).toEqual(p.settings);
+      expect(longPresetOf(p.settings)).toBe(p.id);
+    }
+    expect(longPresetOf({ ...LONG_PRESETS[0].settings, length: 321 })).toBe('');
   });
   it('trace: every style draws something from a plain picture', () => {
     const size = 48;

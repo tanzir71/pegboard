@@ -1,16 +1,36 @@
 {
   "storage": {
-    "find.settings": {"query": "checkout", "replacement": "payment", "scope": "page", "options": {"matchCase": false, "wholeWord": true, "regex": false}, "names": false},
+    "find.settings": {
+      "query": "checkout",
+      "replacement": "payment",
+      "scope": "page",
+      "options": {"matchCase": false, "wholeWord": true, "regex": false},
+      "names": false,
+      "kinds": {"text": true, "props": true, "styles": false, "variables": true}
+    },
     "populate.settings": {"mode": "generators", "seed": 1845, "generate": {"dateFormat": "dmy", "clock": "24", "currency": "$"}, "order": "rows", "repeat": true},
     "tables.rows": "Order\tCustomer\tItems\tTotal\n#2041\tMaya Okafor\t3\t$84.00\n#2042\tJonas Berg\t1\t$19.50\n#2043\tPriya Nair\t12\t$412.00\n#2044\tLena Fischer\t2\t$46.20\n#2045\tTomas Silva\t6\t$138.75",
     "tables.settings": {"header": true, "zebra": true, "padding": 12, "fontSize": 13, "maxWidth": 280, "blankRows": 4, "blankColumns": 3},
-    "translate.settings": {"languages": ["fr", "de", "ja"], "keep": "", "inPlace": false, "hidden": false},
-    "llm.settings": {"apiKey": "preview", "model": "claude-opus-5-6"}
+    "translate.settings": {
+      "languages": ["fr", "ar"],
+      "keep": "Pegboard",
+      "inPlace": false,
+      "hidden": false,
+      "favourites": ["fr", "de"],
+      "recent": ["ar", "ja"],
+      "formality": "formal",
+      "glossary": [{"term": "cart", "to": {"fr": "panier", "ar": "السلة"}}, {"term": "promo code", "to": {"fr": "code promo"}}]
+    },
+    "llm.settings": {"apiKey": "preview", "model": "claude-opus-5-6"},
+    "copy.styleGuide": {"voice": "Warm and direct. Short sentences.", "use": "basket, sign in, delivery", "avoid": "cart, log in", "on": true},
+    "rewrite.settings": {"task": "shorten", "tone": "friendly", "brief": "", "limit": "fit", "max": 40, "count": 3}
   },
   "selection": {"count": 4, "names": ["Cart", "Delivery", "Payment", "Confirmation"], "types": ["FRAME"], "pageName": "Checkout flow"},
   "copy.focus": 1,
   "copy.reveal": 1,
   "copy.commit": null,
+  "source.recall": null,
+  "source.remember": null,
   "populate.scan": {
     "targets": [
       {
@@ -20,12 +40,20 @@
         "y": 0,
         "direct": false,
         "layers": [
+          {"id": "30:07", "name": "#photo", "text": "", "kind": "shape", "color": "#D9D9D9"},
           {"id": "30:01", "name": "#name", "text": "Customer name"},
           {"id": "30:02", "name": "{email}", "text": "name@example.com"},
           {"id": "30:03", "name": "#phone", "text": "000 000 0000"},
           {"id": "30:04", "name": "#date", "text": "1 Jan 2025"},
           {"id": "30:05", "name": "#total", "text": "$0.00"},
           {"id": "30:06", "name": "#status", "text": "Status"},
+          {
+            "id": "30:08",
+            "name": "Badge",
+            "text": "",
+            "kind": "instance",
+            "properties": [{"key": "Stage", "name": "Stage", "type": "VARIANT", "value": "Default", "options": ["Default", "On its way", "Delivered"]}]
+          },
           {"id": "30:09", "name": "Track button", "text": "Track parcel"}
         ]
       },
@@ -36,12 +64,20 @@
         "y": 0,
         "direct": false,
         "layers": [
+          {"id": "30:17", "name": "#photo", "text": "", "kind": "shape", "color": "#D9D9D9"},
           {"id": "30:11", "name": "#name", "text": "Customer name"},
           {"id": "30:12", "name": "{email}", "text": "name@example.com"},
           {"id": "30:13", "name": "#phone", "text": "000 000 0000"},
           {"id": "30:14", "name": "#date", "text": "1 Jan 2025"},
           {"id": "30:15", "name": "#total", "text": "$0.00"},
           {"id": "30:16", "name": "#status", "text": "Status"},
+          {
+            "id": "30:18",
+            "name": "Badge",
+            "text": "",
+            "kind": "instance",
+            "properties": [{"key": "Stage", "name": "Stage", "type": "VARIANT", "value": "Default", "options": ["Default", "On its way", "Delivered"]}]
+          },
           {"id": "30:19", "name": "Track button", "text": "Track parcel"}
         ]
       },
@@ -52,12 +88,20 @@
         "y": 240,
         "direct": false,
         "layers": [
+          {"id": "30:27", "name": "#photo", "text": "", "kind": "shape", "color": "#D9D9D9"},
           {"id": "30:21", "name": "#name", "text": "Customer name"},
           {"id": "30:22", "name": "{email}", "text": "name@example.com"},
           {"id": "30:23", "name": "#phone", "text": "000 000 0000"},
           {"id": "30:24", "name": "#date", "text": "1 Jan 2025"},
           {"id": "30:25", "name": "#total", "text": "$0.00"},
           {"id": "30:26", "name": "#status", "text": "Status"},
+          {
+            "id": "30:28",
+            "name": "Badge",
+            "text": "",
+            "kind": "instance",
+            "properties": [{"key": "Stage", "name": "Stage", "type": "VARIANT", "value": "Default", "options": ["Default", "On its way", "Delivered"]}]
+          },
           {"id": "30:29", "name": "Track button", "text": "Track parcel"}
         ]
       },
@@ -68,12 +112,20 @@
         "y": 240,
         "direct": false,
         "layers": [
+          {"id": "30:37", "name": "#photo", "text": "", "kind": "shape", "color": "#D9D9D9"},
           {"id": "30:31", "name": "#name", "text": "Customer name"},
           {"id": "30:32", "name": "{email}", "text": "name@example.com"},
           {"id": "30:33", "name": "#phone", "text": "000 000 0000"},
           {"id": "30:34", "name": "#date", "text": "1 Jan 2025"},
           {"id": "30:35", "name": "#total", "text": "$0.00"},
           {"id": "30:36", "name": "#status", "text": "Status"},
+          {
+            "id": "30:38",
+            "name": "Badge",
+            "text": "",
+            "kind": "instance",
+            "properties": [{"key": "Stage", "name": "Stage", "type": "VARIANT", "value": "Default", "options": ["Default", "On its way", "Delivered"]}]
+          },
           {"id": "30:39", "name": "Track button", "text": "Track parcel"}
         ]
       }
@@ -81,31 +133,35 @@
     "hidden": 0,
     "truncated": false
   },
-  "populate.apply": {"changed": 20, "unchanged": 0, "missingFont": 0, "gone": 0},
+  "populate.apply": {"changed": 20, "unchanged": 0, "missingFont": 0, "gone": 0, "refused": 0, "untied": 0},
+  "populate.pictures": [{"name": "photo", "hash": "a1"}],
+  "populate.tag": {"tagged": 4, "removed": 0, "locked": 0},
+  "populate.filled": 0,
+  "populate.selectFilled": 4,
   "sheet.read": {
     "rows": [
-      {"id": "21:1", "page": "Checkout flow", "path": "Cart / Heading", "text": "Your cart"},
-      {"id": "21:2", "page": "Checkout flow", "path": "Cart / Count", "text": "3 items"},
-      {"id": "21:3", "page": "Checkout flow", "path": "Cart / Item / Note", "text": "Ships in 2 to 4 days"},
-      {"id": "21:4", "page": "Checkout flow", "path": "Cart / Promo / Link", "text": "Have a promo code?"},
-      {"id": "21:5", "page": "Checkout flow", "path": "Cart / Summary / Row 1", "text": "Subtotal"},
-      {"id": "21:6", "page": "Checkout flow", "path": "Cart / Summary / Button / Label", "text": "Continue to checkout"},
-      {"id": "21:7", "page": "Checkout flow", "path": "Delivery / Heading", "text": "Where should we send it?"},
-      {"id": "21:8", "page": "Checkout flow", "path": "Delivery / Field 1 / Label", "text": "Street address"},
-      {"id": "21:9", "page": "Checkout flow", "path": "Delivery / Field 2 / Label", "text": "Apartment, suite or floor (optional)"},
-      {"id": "21:10", "page": "Checkout flow", "path": "Delivery / Banner / Text", "text": "Standard delivery is free for orders over {amount}"},
-      {"id": "21:11", "page": "Checkout flow", "path": "Delivery / Button / Label", "text": "Save and continue"},
-      {"id": "21:12", "page": "Checkout flow", "path": "Payment / Heading", "text": "How would you like to pay?"},
-      {"id": "21:13", "page": "Checkout flow", "path": "Payment / Option 1 / Label", "text": "Pay with card"},
-      {"id": "21:14", "page": "Checkout flow", "path": "Payment / Option 2 / Label", "text": "Pay later in 3 instalments"},
-      {"id": "21:15", "page": "Checkout flow", "path": "Payment / Note", "text": "Your card is charged when the order ships."},
-      {"id": "21:16", "page": "Checkout flow", "path": "Payment / Button / Label", "text": "Pay {total}"},
-      {"id": "21:17", "page": "Checkout flow", "path": "Payment / Button 2 / Label", "text": "Save and continue"},
-      {"id": "21:18", "page": "Checkout flow", "path": "Confirmation / Heading", "text": "Thanks, {name}. Your order is on its way."},
-      {"id": "21:19", "page": "Checkout flow", "path": "Confirmation / Receipt", "text": "We sent a receipt to {email}"},
-      {"id": "21:20", "page": "Checkout flow", "path": "Confirmation / Button / Label", "text": "Track your parcel"},
-      {"id": "21:21", "page": "Checkout flow", "path": "Confirmation / Help", "text": "Need help? Chat with us any time."},
-      {"id": "21:22", "page": "Checkout flow", "path": "Confirmation / Link", "text": "Continue shopping"}
+      {"id": "21:1", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Heading", "text": "Your cart"},
+      {"id": "21:2", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Count", "text": "3 items"},
+      {"id": "21:3", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Item / Note", "text": "Ships in 2 to 4 days"},
+      {"id": "21:4", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Promo / Link", "text": "Have a promo code?"},
+      {"id": "21:5", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Summary / Row 1", "text": "Subtotal"},
+      {"id": "21:6", "page": "Checkout flow", "top": "20:1", "frame": "Cart", "path": "Cart / Summary / Button / Label", "text": "Continue to checkout"},
+      {"id": "21:7", "page": "Checkout flow", "top": "20:2", "frame": "Delivery", "path": "Delivery / Heading", "text": "Where should we send it?"},
+      {"id": "21:8", "page": "Checkout flow", "top": "20:2", "frame": "Delivery", "path": "Delivery / Field 1 / Label", "text": "Street address"},
+      {"id": "21:9", "page": "Checkout flow", "top": "20:2", "frame": "Delivery", "path": "Delivery / Field 2 / Label", "text": "Apartment, suite or floor (optional)"},
+      {"id": "21:10", "page": "Checkout flow", "top": "20:2", "frame": "Delivery", "path": "Delivery / Banner / Text", "text": "Standard delivery is free for orders over {amount}"},
+      {"id": "21:11", "page": "Checkout flow", "top": "20:2", "frame": "Delivery", "path": "Delivery / Button / Label", "text": "Save and continue"},
+      {"id": "21:12", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Heading", "text": "How would you like to pay?"},
+      {"id": "21:13", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Option 1 / Label", "text": "Pay with card"},
+      {"id": "21:14", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Option 2 / Label", "text": "Pay later in 3 instalments"},
+      {"id": "21:15", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Note", "text": "Your card is charged when the order ships."},
+      {"id": "21:16", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Button / Label", "text": "Pay {total}"},
+      {"id": "21:17", "page": "Checkout flow", "top": "20:3", "frame": "Payment", "path": "Payment / Button 2 / Label", "text": "Save and continue"},
+      {"id": "21:18", "page": "Checkout flow", "top": "20:4", "frame": "Confirmation", "path": "Confirmation / Heading", "text": "Thanks, {name}. Your order is on its way."},
+      {"id": "21:19", "page": "Checkout flow", "top": "20:4", "frame": "Confirmation", "path": "Confirmation / Receipt", "text": "We sent a receipt to {email}"},
+      {"id": "21:20", "page": "Checkout flow", "top": "20:4", "frame": "Confirmation", "path": "Confirmation / Button / Label", "text": "Track your parcel"},
+      {"id": "21:21", "page": "Checkout flow", "top": "20:4", "frame": "Confirmation", "path": "Confirmation / Help", "text": "Need help? Chat with us any time."},
+      {"id": "21:22", "page": "Checkout flow", "top": "20:4", "frame": "Confirmation", "path": "Confirmation / Link", "text": "Continue shopping"}
     ],
     "frames": 4,
     "pages": 1,
@@ -114,39 +170,132 @@
   },
   "sheet.preview": {
     "changes": [
-      {"id": "21:1", "path": "Cart / Heading", "before": "Your cart", "after": "Your basket"},
-      {"id": "21:4", "path": "Cart / Promo / Link", "before": "Have a promo code?", "after": "Add a promo code"},
-      {"id": "21:6", "path": "Cart / Summary / Button / Label", "before": "Continue to checkout", "after": "Go to checkout"},
-      {"id": "21:7", "path": "Delivery / Heading", "before": "Where should we send it?", "after": "Where are we sending it?"},
-      {"id": "21:11", "path": "Delivery / Button / Label", "before": "Save and continue", "after": "Save and go on"},
-      {"id": "21:13", "path": "Payment / Option 1 / Label", "before": "Pay with card", "after": "Pay by card"},
-      {"id": "21:15", "path": "Payment / Note", "before": "Your card is charged when the order ships.", "after": "We charge your card when the order ships."}
+      {"row": 2, "id": "21:1", "path": "Cart / Heading", "before": "Your cart", "after": "Your basket", "byName": false, "edited": false, "bound": false},
+      {"row": 4, "id": "21:4", "path": "Cart / Promo / Link", "before": "Have a promo code?", "after": "Add a promo code", "byName": false, "edited": false, "bound": false},
+      {"row": 6, "id": "21:6", "path": "Cart / Summary / Button / Label", "before": "Continue to checkout", "after": "Go to checkout", "byName": false, "edited": false, "bound": true},
+      {"row": 8, "id": "21:7", "path": "Delivery / Heading", "before": "Where should we send it?", "after": "Where are we sending it?", "byName": false, "edited": true, "bound": false},
+      {"row": 10, "id": "21:11", "path": "Delivery / Button / Label", "before": "Save and continue", "after": "Save and go on", "byName": true, "edited": false, "bound": true},
+      {"row": 12, "id": "21:13", "path": "Payment / Option 1 / Label", "before": "Pay with card", "after": "Pay by card", "byName": false, "edited": false, "bound": false},
+      {
+        "row": 14,
+        "id": "21:15",
+        "path": "Payment / Note",
+        "before": "Your card is charged when the order ships.",
+        "after": "We charge your card when the order ships.",
+        "byName": false,
+        "edited": false,
+        "bound": false
+      }
     ],
     "changeCount": 7,
+    "bound": [6, 10],
     "unchanged": 13,
     "missing": 2,
-    "missingIds": ["19:8", "19:12"]
+    "missingRows": [{"row": 20, "label": "Cart / Gift note / Label", "text": "Add a gift note"}, {"row": 21, "label": "Payment / Option 3 / Label", "text": "Pay with points"}]
   },
-  "sheet.apply": {"changed": 7, "unchanged": 13, "missing": 2, "missingFont": 0},
+  "sheet.apply": {"changed": 5, "unchanged": 13, "missing": 2, "missingFont": 0},
   "find.search": {
     "matches": [
       {"id": "12:4", "kind": "text", "path": "Review order / Heading", "start": 12, "end": 20, "before": "Review your ", "match": "checkout", "after": " details", "raw": "checkout", "next": "payment"},
-      {"id": "12:9", "kind": "text", "path": "Cart / Summary / Button / Label", "start": 12, "end": 20, "before": "Continue to ", "match": "checkout", "after": "", "raw": "checkout", "next": "payment"},
-      {"id": "12:17", "kind": "text", "path": "Payment / Toast / Message", "start": 0, "end": 8, "before": "", "match": "Checkout", "after": " failed. Try again.", "raw": "Checkout", "next": "payment"},
+      {
+        "id": "12:9",
+        "kind": "text",
+        "path": "Cart / Summary / Button / Label",
+        "start": 12,
+        "end": 20,
+        "before": "Continue to ",
+        "match": "checkout",
+        "after": "",
+        "raw": "checkout",
+        "next": "payment"
+      },
+      {
+        "id": "14:2",
+        "kind": "prop",
+        "field": "default:Label#14:0",
+        "label": "Default of Label",
+        "path": "Button",
+        "start": 9,
+        "end": 17,
+        "before": "Continue ",
+        "match": "checkout",
+        "after": "",
+        "raw": "checkout",
+        "next": "payment"
+      },
+      {
+        "id": "12:17",
+        "kind": "text",
+        "path": "Payment / Toast / Message",
+        "start": 0,
+        "end": 8,
+        "before": "",
+        "match": "Checkout",
+        "after": " failed. Try again.",
+        "raw": "Checkout",
+        "next": "payment"
+      },
       {"id": "12:23", "kind": "text", "path": "Cart / Footer / Note", "start": 7, "end": 15, "before": "Secure ", "match": "checkout", "after": " in two steps", "raw": "checkout", "next": "payment"},
-      {"id": "12:31", "kind": "text", "path": "Session / Dialog / Body", "start": 5, "end": 13, "before": "Your ", "match": "checkout", "after": " session expired after 2…", "raw": "checkout", "next": "payment"},
-      {"id": "12:31", "kind": "text", "path": "Session / Dialog / Body", "start": 54, "end": 62, "before": "…after 20 minutes. Start ", "match": "checkout", "after": " again to keep your item…", "raw": "checkout", "next": "payment"},
-      {"id": "12:38", "kind": "text", "path": "Sign in / Link", "start": 6, "end": 14, "before": "Guest ", "match": "checkout", "after": "", "raw": "checkout", "next": "payment"},
-      {"id": "12:44", "kind": "text", "path": "Delivery / Banner / Text", "start": 28, "end": 36, "before": "…delivery is applied at ", "match": "checkout", "after": " for orders over $50", "raw": "checkout", "next": "payment"},
-      {"id": "12:52", "kind": "text", "path": "Help / Question 2 / Title", "start": 30, "end": 38, "before": "…change my address after ", "match": "checkout", "after": "?", "raw": "checkout", "next": "payment"},
-      {"id": "12:60", "kind": "text", "path": "Confirmation / Survey / Title", "start": 13, "end": 21, "before": "How was your ", "match": "checkout", "after": "?", "raw": "checkout", "next": "payment"}
+      {
+        "id": "12:31",
+        "kind": "text",
+        "path": "Session / Dialog / Body",
+        "start": 5,
+        "end": 13,
+        "before": "Your ",
+        "match": "checkout",
+        "after": " session expired after 2…",
+        "raw": "checkout",
+        "next": "payment"
+      },
+      {
+        "id": "12:31",
+        "kind": "text",
+        "path": "Session / Dialog / Body",
+        "start": 54,
+        "end": 62,
+        "before": "…after 20 minutes. Start ",
+        "match": "checkout",
+        "after": " again to keep your item…",
+        "raw": "checkout",
+        "next": "payment"
+      },
+      {
+        "id": "VariableID:3:8",
+        "kind": "variable",
+        "field": "3:0",
+        "label": "Variable, English",
+        "path": "copy/checkout/title",
+        "start": 5,
+        "end": 13,
+        "before": "Your ",
+        "match": "checkout",
+        "after": " is protected",
+        "raw": "checkout",
+        "next": "payment"
+      },
+      {
+        "id": "VariableID:3:9",
+        "kind": "variable",
+        "field": "3:0",
+        "label": "Variable, English",
+        "path": "copy/checkout/error",
+        "start": 12,
+        "end": 20,
+        "before": "We lost the ",
+        "match": "checkout",
+        "after": ". Try again.",
+        "raw": "checkout",
+        "next": "payment"
+      }
     ],
-    "total": 10,
-    "layers": 9,
-    "truncated": false
+    "total": 9,
+    "layers": 8,
+    "truncated": false,
+    "bound": 2
   },
   "find.replaceOne": "done",
-  "find.replaceAll": {"replaced": 10, "layers": 9, "missingFont": 0, "lockedNames": 0},
+  "find.replaceAll": {"replaced": 9, "layers": 8, "missingFont": 0, "lockedNames": 0, "locked": 0},
   "tables.read": null,
   "tables.create": {"id": "40:1", "rows": 6, "columns": 4, "capped": 0},
   "translate.gather": {
@@ -157,7 +306,7 @@
         "strings": [
           {"id": "21:1", "text": "Your cart"},
           {"id": "21:2", "text": "3 items"},
-          {"id": "21:3", "text": "Ships in 2 to 4 days"},
+          {"id": "21:3", "text": "Ships in 2 to 4 days", "marked": "Ships in <x1>2 to 4 days</x1>"},
           {"id": "21:4", "text": "Have a promo code?"},
           {"id": "21:5", "text": "Subtotal"},
           {"id": "21:6", "text": "Continue to checkout"}
@@ -199,9 +348,10 @@
       }
     ],
     "hidden": 0,
+    "bound": 0,
     "truncated": false
   },
-  "translate.apply": {"id": "50:1", "name": "Cart · French", "changed": 5, "unchanged": 0, "missingFont": 0, "unmatched": 0},
+  "translate.apply": {"id": "60:1", "name": "Cart · French", "changed": 5, "unchanged": 0, "missingFont": 0, "unmatched": 0, "oneStyle": 0},
   "proofread.gather": {
     "layers": [
       {"id": "60:0", "path": "Cart / Heading", "text": "Your cart"},
@@ -221,6 +371,7 @@
     ],
     "scope": "selection",
     "hidden": 0,
+    "bound": 2,
     "truncated": false
   },
   "proofread.apply": {"applied": [], "stale": [], "missingFont": [], "gone": []},
@@ -229,6 +380,7 @@
     "changed": 20,
     "unchanged": 1,
     "missingFont": 0,
+    "bound": 0,
     "overflow": [
       {"id": "70:1", "path": "Cart · pseudo / Summary / Button / Label", "reason": "box", "by": 18},
       {"id": "70:2", "path": "Delivery · pseudo / Field 2 / Label", "reason": "parent", "by": 42},
@@ -238,5 +390,73 @@
     ],
     "unmeasured": 0,
     "truncated": false
-  }
+  },
+  "mirror.scan": {
+    "frames": [
+      {"id": "20:2", "name": "Delivery", "width": 375, "height": 600, "layers": 46},
+      {"id": "20:3", "name": "Payment", "width": 375, "height": 600, "layers": 52},
+      {"id": "20:4", "name": "Confirmation", "width": 375, "height": 600, "layers": 31}
+    ],
+    "icons": [
+      {"id": "80:1", "name": "chevron-left", "path": "Delivery / Top bar / chevron-left", "locked": false},
+      {"id": "80:2", "name": "arrow-right", "path": "Delivery / Continue / arrow-right", "locked": false},
+      {"id": "80:3", "name": "chevron-left", "path": "Payment / Top bar / chevron-left", "locked": false},
+      {"id": "80:4", "name": "arrow-right", "path": "Payment / Continue / arrow-right", "locked": false},
+      {"id": "80:5", "name": "send", "path": "Confirmation / Chat / send", "locked": false},
+      {"id": "80:6", "name": "chevron-right", "path": "Confirmation / Track parcel / List row / chevron-right", "locked": true}
+    ],
+    "moreIcons": 0
+  },
+  "mirror.preview": {
+    "before": {
+      "bytes": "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"
+    },
+    "after": {
+      "bytes": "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"
+    }
+  },
+  "mirror.apply": {
+    "frames": [{"id": "81:1", "name": "Delivery · RTL"}, {"id": "81:2", "name": "Payment · RTL"}, {"id": "81:3", "name": "Confirmation · RTL"}],
+    "changed": 94,
+    "icons": 5,
+    "switched": 4,
+    "missingFont": 0,
+    "locked": [
+      {"id": "82:1", "name": "List row", "path": "Confirmation · RTL / Track parcel / List row", "why": "order"},
+      {"id": "82:2", "name": "chevron-right", "path": "Confirmation · RTL / Track parcel / List row / chevron-right", "why": "icon"},
+      {"id": "82:3", "name": "Badge", "path": "Payment · RTL / Card option / Badge", "why": "place"}
+    ],
+    "lockedCount": 3
+  },
+  "rewrite.gather": {
+    "layers": [
+      {"id": "21:1", "name": "Title", "path": "Cart / Header / Title", "text": "Your shopping cart is currently empty", "room": {"lines": 2, "characters": 44, "fixed": false}},
+      {
+        "id": "21:2",
+        "name": "Body",
+        "path": "Cart / Header / Body",
+        "text": "Once you have added something to your cart, it will be shown here so that you can check out.",
+        "room": {"lines": 3, "characters": 118, "fixed": false}
+      },
+      {"id": "21:6", "name": "Label", "path": "Cart / Button / Label", "text": "Continue browsing all products", "room": {"lines": 1, "characters": 22, "fixed": true}},
+      {
+        "id": "21:9",
+        "name": "Note",
+        "path": "Cart / Footer / Note",
+        "text": "Orders over {amount} qualify for free standard delivery.",
+        "marked": "Orders over {amount} qualify for <x1>free standard delivery</x1>.",
+        "room": {"lines": 2, "characters": 64, "fixed": false}
+      }
+    ],
+    "hidden": 0,
+    "bound": 1,
+    "truncated": false
+  },
+  "rewrite.measure": [
+    {"id": "21:1", "texts": [{"lines": 1, "cut": false}, {"lines": 1, "cut": false}, {"lines": 1, "cut": false}]},
+    {"id": "21:2", "texts": [{"lines": 2, "cut": false}, {"lines": 1, "cut": false}, {"lines": 2, "cut": false}]},
+    {"id": "21:6", "texts": [{"lines": 1, "cut": false}, {"lines": 1, "cut": false}, {"lines": 2, "cut": true}]},
+    {"id": "21:9", "texts": [{"lines": 1, "cut": false}, {"lines": 1, "cut": false}, {"lines": 1, "cut": false}]}
+  ],
+  "rewrite.apply": {"applied": ["21:1", "21:2", "21:6", "21:9"], "stale": [], "missingFont": [], "gone": [], "oneStyle": 0}
 }

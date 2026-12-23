@@ -27,6 +27,103 @@
   gap: 12px;
   padding: 8px 12px 12px;
 }
+.assets-results.is-shelves {
+  gap: 16px;
+}
+.assets-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The second line above a library: which shelves, drawn how. */
+.assets-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+/* Each choice as wide as its words, so none is cut short. */
+.assets-controls .k-seg button {
+  flex: none;
+}
+/* The group bar of an emoji keyboard: one emoji for each group, and a press goes there. */
+.assets-groups {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+.assets-groups button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 18px;
+  line-height: 0;
+}
+.assets-groups button:hover {
+  background: var(--bg-secondary);
+}
+.assets-looks button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  padding: 0;
+}
+.assets-look {
+  display: flex;
+  font-size: 16px;
+  line-height: 0;
+}
+/* Sizes and corners share a line, so the grid keeps the room. */
+.assets-sizeline {
+  gap: 8px;
+}
+.assets-sizeline > .k-field {
+  flex: 1;
+  min-width: 0;
+}
+.assets-sizeline .k-seg button {
+  min-width: 26px;
+  padding: 0;
+}
+.assets-sizeline > .k-seg {
+  flex: none;
+}
+/* A brand's own black needs a light ground, in the dark theme too. */
+.figma-dark .k-cell:has(> .is-brand) {
+  background: #f5f5f5;
+}
+.figma-dark .k-cell.is-selected:has(> .is-brand) {
+  background: #e5f4ff;
+}
+/* Skin tones as every emoji keyboard shows them. The colours are the emoji's own. */
+.assets-tone {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #ffcc33;
+}
+.assets-tone.is-light {
+  background: #f8dcc4;
+}
+.assets-tone.is-medium-light {
+  background: #e3bd94;
+}
+.assets-tone.is-medium {
+  background: #c18f63;
+}
+.assets-tone.is-medium-dark {
+  background: #97633b;
+}
+.assets-tone.is-dark {
+  background: #5a4238;
+}
 .assets-results .k-crow {
   padding-left: 0;
   padding-right: 0;
@@ -56,6 +153,13 @@
 }
 .assets-glyph.is-logo {
   font-size: 22px;
+}
+/* The stroke slider moves every drawing in view at once, without building the grid again. */
+.assets-glyph.has-stroke path[stroke] {
+  stroke-width: var(--assets-stroke);
+}
+.assets-glyph.is-emoji {
+  font-size: 28px;
 }
 /* A wide wordmark shrinks to its cell and keeps its shape. */
 .assets-glyph > svg {
@@ -93,6 +197,22 @@
 }
 .assets-sample.is-round {
   border-radius: 50%;
+}
+/* The white edge and the counter's grey are what gets inserted, in either theme. */
+.assets-group {
+  display: flex;
+  align-items: center;
+}
+.assets-group > img,
+.assets-group > span {
+  flex: none;
+  background: #e3e6eb;
+}
+.assets-group > span {
+  display: grid;
+  place-items: center;
+  color: #3f4652;
+  font-weight: 500;
 }
 /* Photos keep a 4:3 shape, three across. */
 .assets-photos {
@@ -145,17 +265,167 @@
   height: 100%;
 }
 .assets-device {
-  display: block;
-  height: 22px;
-  width: auto;
-  max-width: 100%;
+  position: relative;
+  width: 68px;
+  height: 52px;
 }
-.assets-device path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+.assets-device > .assets-fit {
+  inset: 0;
+}
+
+/* The preview of a mockup stays in view while its settings scroll. */
+.assets-pin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 12px 12px 0;
+}
+.assets-turn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.assets-turn:active {
+  cursor: grabbing;
+}
+.assets-turn:focus-visible {
+  outline: 1px solid var(--border-selected);
+}
+.assets-turn.is-still {
+  background: var(--bg-secondary);
+  cursor: default;
+}
+.assets-turn > canvas {
+  display: block;
+  border-radius: 6px;
+}
+/* A clear background shows as squares, like everywhere else. */
+.assets-turn.is-clear > canvas {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(45deg, var(--bg-secondary) 25%, transparent 25%, transparent 75%, var(--bg-secondary) 75%),
+    linear-gradient(45deg, var(--bg-secondary) 25%, transparent 25%, transparent 75%, var(--bg-secondary) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+.assets-turn-error {
+  max-width: 260px;
+  text-align: center;
+}
+.assets-render {
+  display: block;
+}
+.assets-finishes {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.assets-finishes button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+}
+.assets-finishes button.is-selected {
+  border-color: var(--border-selected);
+}
+.assets-finishes span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.assets-editing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 0 12px;
+}
+.assets-editing > .k-clip {
+  flex: 1;
+}
+/* Four corners on a photo. */
+.assets-quad {
+  position: relative;
+}
+.assets-quad > canvas {
+  display: block;
+}
+.assets-quad > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.assets-quad polygon {
+  fill: transparent;
+  stroke: var(--border-selected);
+  stroke-width: 1px;
+  cursor: move;
+}
+.assets-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  border: 2px solid var(--border-selected);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: grab;
+  touch-action: none;
+}
+.assets-corner::before {
+  position: absolute;
+  inset: -8px;
+  content: '';
+}
+.assets-corner.is-held {
+  opacity: 0;
+}
+.assets-loupe {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border: 1px solid var(--border-selected);
+  border-radius: 50%;
+  background: var(--bg);
+  overflow: hidden;
+  pointer-events: none;
+}
+.assets-loupe > canvas {
+  width: 100%;
+  height: 100%;
+}
+.assets-loupe::before,
+.assets-loupe::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 21px;
+  height: 1px;
+  margin: 0 0 0 -10px;
+  background: var(--border-selected);
+  content: '';
+}
+.assets-loupe::after {
+  width: 1px;
+  height: 21px;
+  margin: -10px 0 0 0;
+}
+.assets-photobar {
+  display: flex;
+  gap: 8px;
 }
 
 /* A layer's own box, small, at the start of its row. */
@@ -169,4 +439,57 @@
 .assets-wire > svg {
   width: 100%;
   height: 100%;
+}
+
+/* Search results in rows: each photo keeps its shape and the row reaches the edge. */
+.assets-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.assets-rows > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.assets-rows > button.is-selected {
+  outline: 2px solid var(--border-selected);
+  outline-offset: -2px;
+}
+.assets-rows > button:focus-visible {
+  box-shadow: 0 0 0 1px var(--border-selected);
+}
+/* Takes the rest of the last row, so its photos do not grow. */
+.assets-rows > i {
+  flex: 1000 1 0;
+}
+.assets-rows .assets-pick {
+  color: var(--text-onbrand);
+  font-size: 10px;
+  line-height: 1;
+}
+.assets-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+.assets-tray .k-clip {
+  flex: 1;
+}
+.assets-link {
+  flex: none;
+  color: var(--text-brand);
+  text-decoration: none;
+}
+.assets-link:hover {
+  text-decoration: underline;
 }

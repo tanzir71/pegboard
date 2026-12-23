@@ -1,12 +1,21 @@
 // The filter stack: what each filter is, which controls it has, and how it changes pixels.
-// Pixels are RGBA bytes, four per pixel, row by row. Alpha is left alone unless a filter is about shape (blur, pixelate).
+// Pixels are RGBA bytes, four per pixel, row by row. Alpha is left alone unless a filter is about shape (blur, pixelate, distort).
+// The first set of filters lives in this file; the effects added later have a folder of their own.
+import { parseCurve, formatCurve } from './curve';
 import { createDitherPass, ditherColours, type DitherMethod } from './dither';
+import { EFFECTS, type EffectKind } from './fx';
+import { BLEND_MODES, blendPass, isBlendMode, type BlendMode } from './fx/blend';
+import { choice, colour, colours, GROUPS, range, type Effect, type FilterGroup, type ParamSpec, type ParamValue, type Settings } from './fx/spec';
 import { createHalftonePass } from './halftone';
-import { EMPTY_PASS, rowsPass, runPass, type Pass } from './pass';
+import { buildPalette } from './palette';
+import { EMPTY_PASS, laterPass, oncePass, rowsPass, runPass, stages, type Pass } from './pass';
 import { cellValue } from './random';
 import { byteToLinear, hexToBytes, linearToByte, luma } from './raster';
 
-export type FilterKind =
+export { BLEND_MODES, GROUPS };
+export type { BlendMode, FilterGroup, ParamSpec, ParamValue };
+
+type FirstKind =
   | 'brightness'
   | 'contrast'
   | 'saturation'
@@ -30,59 +39,32 @@ export type FilterKind =
   | 'shift'
   | 'scanlines';
 
-export type ParamValue = number | string;
-
-export interface RangeParam {
-  type: 'range';
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  initial: number;
-  suffix?: string;
-}
-
-export interface ColourParam {
-  type: 'colour';
-  key: string;
-  label: string;
-  initial: string;
-}
-
-export interface ChoiceParam {
-  type: 'choice';
-  key: string;
-  label: string;
-  options: Array<{ value: string; label: string }>;
-  initial: string;
-}
-
-export type ParamSpec = RangeParam | ColourParam | ChoiceParam;
+export type FilterKind = FirstKind | EffectKind;
 
 export interface FilterSpec {
   kind: FilterKind;
   label: string;
-  group: 'adjust' | 'effect';
+  group: FilterGroup;
   params: ParamSpec[];
+  /** Other words people look for it by. */
+  words?: string;
 }
 
-const range = (key: string, label: string, min: number, max: number, initial: number, suffix = '', step = 1): RangeParam => ({ type: 'range', key, label, min, max, step, initial, suffix });
-const colour = (key: string, label: string, initial: string): ColourParam => ({ type: 'colour', key, label, initial });
-const choice = (key: string, label: string, options: Array<[string, string]>): ChoiceParam => ({ type: 'choice', key, label, initial: options[0][0], options: options.map(([value, text]) => ({ value, label: text })) });
+/** The long side of the picture that sizes in px are written for. They grow and shrink with other pictures. */
+export const REFERENCE_SIDE = 1200;
 
-/** Every filter, in the order the panel lists them. */
-export const FILTER_SPECS: FilterSpec[] = [
-  { kind: 'brightness', label: 'Brightness', group: 'adjust', params: [range('amount', 'Amount', -100, 100, 0)] },
-  { kind: 'contrast', label: 'Contrast', group: 'adjust', params: [range('amount', 'Amount', -100, 100, 0)] },
-  { kind: 'saturation', label: 'Saturation', group: 'adjust', params: [range('amount', 'Amount', -100, 100, 0)] },
-  { kind: 'hue', label: 'Hue rotate', group: 'adjust', params: [range('degrees', 'Degrees', -180, 180, 0, '°')] },
-  { kind: 'exposure', label: 'Exposure', group: 'adjust', params: [range('stops', 'Stops', -2, 2, 0, ' EV', 0.1)] },
-  { kind: 'temperature', label: 'Temperature', group: 'adjust', params: [range('amount', 'Amount', -100, 100, 0)] },
+const FIRST_SPECS: FilterSpec[] = [
+  { kind: 'brightness', label: 'Brightness', group: 'Adjust', words: 'lighter darker', params: [range('amount', 'Amount', -100, 100, 0)] },
+  { kind: 'contrast', label: 'Contrast', group: 'Adjust', words: 'punch', params: [range('amount', 'Amount', -100, 100, 0)] },
+  { kind: 'saturation', label: 'Saturation', group: 'Adjust', words: 'colourful', params: [range('amount', 'Amount', -100, 100, 0)] },
+  { kind: 'hue', label: 'Hue rotate', group: 'Adjust', words: 'rotate colours', params: [range('degrees', 'Degrees', -180, 180, 0, '°')] },
+  { kind: 'exposure', label: 'Exposure', group: 'Adjust', words: 'light stops', params: [range('stops', 'Stops', -2, 2, 0, ' EV', 0.1)] },
+  { kind: 'temperature', label: 'Temperature', group: 'Adjust', words: 'warm cool', params: [range('amount', 'Amount', -100, 100, 0)] },
   {
     kind: 'greyscale',
     label: 'Greyscale',
-    group: 'effect',
+    group: 'Colour',
+    words: 'black and white mono grayscale',
     params: [
       range('amount', 'Amount', 0, 100, 100, '%'),
       choice('lens', 'Lens filter', [
@@ -94,49 +76,74 @@ export const FILTER_SPECS: FilterSpec[] = [
       ]),
     ],
   },
-  { kind: 'sepia', label: 'Sepia', group: 'effect', params: [range('amount', 'Amount', 0, 100, 100, '%')] },
-  { kind: 'invert', label: 'Invert', group: 'effect', params: [] },
-  { kind: 'threshold', label: 'Threshold', group: 'effect', params: [range('level', 'Level', 0, 100, 50, '%')] },
-  { kind: 'posterise', label: 'Posterise', group: 'effect', params: [range('levels', 'Levels', 2, 16, 4)] },
-  { kind: 'pixelate', label: 'Pixelate', group: 'effect', params: [range('size', 'Block', 2, 128, 8, ' px')] },
-  { kind: 'blur', label: 'Box blur', group: 'effect', params: [range('radius', 'Radius', 1, 96, 4, ' px')] },
-  { kind: 'sharpen', label: 'Sharpen', group: 'effect', params: [range('amount', 'Amount', 0, 200, 60, '%')] },
-  { kind: 'duotone', label: 'Duotone', group: 'effect', params: [range('amount', 'Amount', 0, 100, 100, '%'), colour('dark', 'Shadows', '#2B1C27'), colour('light', 'Highlights', '#EBCE87')] },
+  { kind: 'sepia', label: 'Sepia', group: 'Colour', words: 'brown old photo', params: [range('amount', 'Amount', 0, 100, 100, '%')] },
+  { kind: 'invert', label: 'Invert', group: 'Colour', words: 'negative', params: [] },
+  { kind: 'threshold', label: 'Threshold', group: 'Print', words: 'black white stamp', params: [range('level', 'Level', 0, 100, 50, '%')] },
+  { kind: 'posterise', label: 'Posterise', group: 'Stylise', words: 'flat levels posterize', params: [range('levels', 'Levels', 2, 16, 4)] },
+  { kind: 'pixelate', label: 'Pixelate', group: 'Mosaic', words: 'mosaic blocks censor 8 bit', params: [range('size', 'Block', 2, 128, 8, ' px')] },
+  { kind: 'blur', label: 'Box blur', group: 'Blur', words: 'soft', params: [range('radius', 'Radius', 1, 96, 4, ' px')] },
+  { kind: 'sharpen', label: 'Sharpen', group: 'Adjust', words: 'crisp detail', params: [range('amount', 'Amount', 0, 200, 60, '%')] },
+  { kind: 'duotone', label: 'Duotone', group: 'Colour', words: 'two colours', params: [range('amount', 'Amount', 0, 100, 100, '%'), colour('dark', 'Shadows', '#2B1C27'), colour('light', 'Highlights', '#EBCE87')] },
   {
     kind: 'gradientmap',
     label: 'Gradient map',
-    group: 'effect',
+    group: 'Colour',
+    words: 'tritone colours ramp',
     params: [range('count', 'Colours', 3, 5, 3), colour('c1', 'Darkest', '#05051E'), colour('c2', 'Colour 2', '#D9306B'), colour('c3', 'Colour 3', '#FFF7C2'), colour('c4', 'Colour 4', '#FFFFFF'), colour('c5', 'Colour 5', '#FFFFFF')],
   },
   {
     kind: 'dither',
     label: 'Dither',
-    group: 'effect',
+    group: 'Print',
+    words: 'retro 1 bit palette floyd bayer stucki atkinson blue noise',
     params: [
       choice('method', 'Method', [
         ['floyd', 'Floyd–Steinberg'],
         ['atkinson', 'Atkinson'],
         ['bayer4', 'Bayer 4 × 4'],
         ['bayer8', 'Bayer 8 × 8'],
+        ['stucki', 'Stucki'],
+        ['jarvis', 'Jarvis'],
+        ['sierra', 'Sierra'],
+        ['burkes', 'Burkes'],
+        ['blue', 'Blue noise'],
+        ['cluster', 'Clustered dots'],
       ]),
       choice('tones', 'Tones', [
         ['mono', 'Greys'],
         ['colour', 'Colour'],
+        ['palette', 'A palette'],
       ]),
       range('levels', 'Levels per channel', 2, 8, 2),
       range('size', 'Dot', 1, 24, 2, ' px'),
+      choice('palette', 'Palette', [
+        ['pocket', 'Pocket console, 4 greens'],
+        ['home', 'Home computer, 16'],
+        ['magenta', 'Early PC, 4'],
+        ['office', 'Office PC, 16'],
+        ['arcade', 'Arcade, 12'],
+        ['amber', 'Amber monitor, 3'],
+        ['ink', 'Two-ink paper, 3'],
+        ['picture', 'Found in the picture'],
+        ['own', 'My colours'],
+      ]),
+      range('count', 'Colours', 2, 16, 8),
+      colours('colours', 'My colours', '#1B1B3A,#693668,#F2765E,#FFE1A8', 8),
     ],
   },
   {
     kind: 'halftone',
     label: 'Halftone',
-    group: 'effect',
+    group: 'Print',
+    words: 'dots newspaper cmyk comic',
     params: [
       range('size', 'Grid', 3, 96, 8, ' px'),
       range('angle', 'Angle', 0, 90, 45, '°'),
       choice('shape', 'Shape', [
         ['dot', 'Dots'],
         ['line', 'Lines'],
+        ['square', 'Squares'],
+        ['diamond', 'Diamonds'],
       ]),
       choice('inks', 'Inks', [
         ['one', 'One ink'],
@@ -146,28 +153,53 @@ export const FILTER_SPECS: FilterSpec[] = [
       colour('paper', 'Paper', '#FFFFFF'),
     ],
   },
-  { kind: 'grain', label: 'Grain', group: 'effect', params: [range('amount', 'Amount', 0, 100, 25, '%'), range('size', 'Size', 1, 16, 1, ' px')] },
-  { kind: 'vignette', label: 'Vignette', group: 'effect', params: [range('amount', 'Amount', 0, 100, 40, '%'), range('start', 'Starts at', 0, 95, 55, '%')] },
-  { kind: 'shift', label: 'Colour shift', group: 'effect', params: [range('distance', 'Distance', 0, 64, 8, ' px')] },
-  { kind: 'scanlines', label: 'Scan lines', group: 'effect', params: [range('amount', 'Amount', 0, 100, 30, '%'), range('size', 'Spacing', 2, 48, 4, ' px')] },
+  { kind: 'grain', label: 'Grain', group: 'Texture', words: 'film noise', params: [range('amount', 'Amount', 0, 100, 25, '%'), range('size', 'Size', 1, 16, 1, ' px')] },
+  { kind: 'vignette', label: 'Vignette', group: 'Light', words: 'dark corners', params: [range('amount', 'Amount', 0, 100, 40, '%'), range('start', 'Starts at', 0, 95, 55, '%')] },
+  { kind: 'shift', label: 'Colour shift', group: 'Screen', words: 'rgb split chromatic glitch', params: [range('distance', 'Distance', 0, 64, 8, ' px')] },
+  { kind: 'scanlines', label: 'Scan lines', group: 'Screen', words: 'tv crt lines', params: [range('amount', 'Amount', 0, 100, 30, '%'), range('size', 'Spacing', 2, 48, 4, ' px')] },
 ];
 
-export function specOf(kind: FilterKind): FilterSpec {
-  for (const spec of FILTER_SPECS) if (spec.kind === kind) return spec;
-  return FILTER_SPECS[0];
-}
+const later = (Object.keys(EFFECTS) as EffectKind[]).map((kind): FilterSpec => ({ kind, label: EFFECTS[kind].label, group: EFFECTS[kind].group, params: EFFECTS[kind].params, words: EFFECTS[kind].words }));
+
+/** Every filter, group by group, in the order the panel lists them. */
+export const FILTER_SPECS: FilterSpec[] = GROUPS.reduce<FilterSpec[]>((all, group) => all.concat(FIRST_SPECS.concat(later).filter((spec) => spec.group === group)), []);
+
+const byKind = new Map(FILTER_SPECS.map((spec) => [spec.kind, spec]));
+
+export const specOf = (kind: FilterKind): FilterSpec => byKind.get(kind) || FILTER_SPECS[0];
+
+const effectOf = (kind: FilterKind): Effect | undefined => EFFECTS[kind as EffectKind];
 
 export interface Filter {
   id: number;
   kind: FilterKind;
   on: boolean;
   values: Record<string, ParamValue>;
+  /** How the result is laid over what came in. Left out when it simply replaces it. */
+  blend?: BlendMode;
+  /** 0 to 100. Left out at 100. */
+  opacity?: number;
 }
 
 export function createFilter(kind: FilterKind, id: number): Filter {
   const values: Record<string, ParamValue> = {};
   for (const p of specOf(kind).params) values[p.key] = p.initial;
-  return { id, kind, on: true, values };
+  return withMix({ id, kind, on: true, values }, effectOf(kind)?.mix);
+}
+
+/** The blend mode and opacity of a filter, with what was left out filled in. */
+export function mixOf(filter: Filter): { blend: BlendMode; opacity: number } {
+  const { blend, opacity } = filter;
+  return { blend: isBlendMode(blend) ? blend : 'NORMAL', opacity: typeof opacity === 'number' && isFinite(opacity) ? Math.min(100, Math.max(0, opacity)) : 100 };
+}
+
+/** The same filter with another blend mode or opacity. The usual values are left out of what is stored. */
+export function withMix(filter: Filter, change: { blend?: BlendMode; opacity?: number } = {}): Filter {
+  const { blend, opacity } = { ...mixOf(filter), ...change };
+  const next: Filter = { id: filter.id, kind: filter.kind, on: filter.on, values: filter.values };
+  if (blend !== 'NORMAL') next.blend = blend;
+  if (opacity !== 100) next.opacity = opacity;
+  return next;
 }
 
 /** A numeric setting, held inside its allowed range. Falls back to the default when the stored value is unusable. */
@@ -181,21 +213,43 @@ export function numberOf(filter: Filter, key: string): number {
   return 0;
 }
 
-/** A colour or choice setting. Falls back to the default when the stored value is not one the filter knows. */
+/** A colour, choice, curve or list setting. Falls back to the default when the stored value is not one the filter knows. */
 export function textOf(filter: Filter, key: string): string {
   for (const p of specOf(filter.kind).params) {
     if (p.key !== key || p.type === 'range') continue;
     const raw = filter.values ? filter.values[key] : undefined;
     if (typeof raw !== 'string') return p.initial;
     if (p.type === 'choice') return p.options.some((o) => o.value === raw) ? raw : p.initial;
+    if (p.type === 'curve') return formatCurve(parseCurve(raw));
+    if (p.type === 'colours') {
+      const list = raw.split(',').filter((c) => /^#[0-9a-fA-F]{6}$/.test(c));
+      return list.length >= 2 ? list.slice(0, p.max).join(',') : p.initial;
+    }
     return /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : p.initial;
   }
   return '';
 }
 
+/** The settings of a filter as the pixel code reads them. */
+export function settingsOf(filter: Filter, scale = 1): Settings {
+  return { n: (key) => numberOf(filter, key), t: (key) => textOf(filter, key), px: (key) => numberOf(filter, key) * scale, scale };
+}
+
 /** The settings that matter right now: a gradient map hides the colours it does not use, a CMYK halftone its single ink. */
 export function paramsOf(filter: Filter): ParamSpec[] {
   const { params } = specOf(filter.kind);
+  const effect = effectOf(filter.kind);
+  if (effect) {
+    const { shows } = effect;
+    const settings = settingsOf(filter);
+    return shows ? params.filter((p) => shows(settings, p.key)) : params;
+  }
+  if (filter.kind === 'dither') {
+    const tones = textOf(filter, 'tones');
+    const palette = textOf(filter, 'palette');
+    const hidden = tones !== 'palette' ? ['palette', 'count', 'colours'] : ['levels', palette === 'picture' ? '' : 'count', palette === 'own' ? '' : 'colours'];
+    return params.filter((p) => hidden.indexOf(p.key) === -1);
+  }
   if (filter.kind === 'gradientmap') return params.slice(0, 1 + numberOf(filter, 'count'));
   if (filter.kind === 'halftone' && textOf(filter, 'inks') === 'cmyk') return params.filter((p) => p.key !== 'ink');
   return params;
@@ -244,6 +298,8 @@ export function summarise(filter: Filter): string {
     }
     case 'halftone':
       return `${n('size')} px · ${n('angle')}°`;
+    default:
+      return '';
   }
 }
 
@@ -258,17 +314,38 @@ export function moveFilter(list: Filter[], index: number, delta: number): Filter
   return next;
 }
 
+/** Take the filter at `from` out of the list and put it back at `to`. */
+export function placeFilter(list: Filter[], from: number, to: number): Filter[] {
+  const target = Math.min(list.length - 1, Math.max(0, to));
+  if (from === target || !list[from]) return list;
+  const next = list.slice();
+  next.splice(target, 0, next.splice(from, 1)[0]);
+  return next;
+}
+
+const isPx = (p: ParamSpec) => p.type === 'range' && p.suffix === ' px';
+
+/** Sizes in px, fitted to a picture with another long side. Everything else stays. */
+export function refit(stack: Filter[], from: number, to: number): Filter[] {
+  if (from === to || !(from > 0) || !(to > 0)) return stack;
+  return stack.map((filter) => {
+    const values = { ...filter.values };
+    for (const p of specOf(filter.kind).params) if (p.type === 'range' && isPx(p)) values[p.key] = Math.min(p.max, Math.max(p.min, Math.round((numberOf(filter, p.key) * to) / from)));
+    return { ...filter, values };
+  });
+}
+
 /** Stored stacks are checked before use: unknown kinds are dropped, ids are made unique. */
 export function cleanStack(value: unknown): Filter[] {
   if (!Array.isArray(value)) return [];
   const out: Filter[] = [];
   for (const item of value as Array<Partial<Filter> | null>) {
-    if (!item || !FILTER_SPECS.some((s) => s.kind === item.kind)) continue;
-    const base = createFilter(item.kind as FilterKind, out.length + 1);
+    if (!item || !byKind.has(item.kind as FilterKind)) continue;
+    const base = { id: out.length + 1, kind: item.kind as FilterKind };
     const values: Record<string, ParamValue> = {};
     const stored: Filter = { id: base.id, kind: base.kind, on: item.on !== false, values: (item.values || {}) as Record<string, ParamValue> };
     for (const p of specOf(base.kind).params) values[p.key] = p.type === 'range' ? numberOf(stored, p.key) : textOf(stored, p.key);
-    out.push({ id: base.id, kind: base.kind, on: stored.on, values });
+    out.push(withMix({ ...stored, values }, mixOf(item as Filter)));
   }
   return out;
 }
@@ -552,12 +629,47 @@ function sharpenPass(data: Uint8ClampedArray, width: number, height: number, amo
   });
 }
 
+/** Small palettes of early screens and presses. */
+const PALETTES: Record<string, string> = {
+  pocket: '#0F380F,#306230,#8BAC0F,#9BBC0F',
+  home: '#000000,#FFFFFF,#813338,#75CEC8,#8E3C97,#56AC4D,#2E2C9B,#EDF171,#8E5029,#553800,#C46C71,#4A4A4A,#7B7B7B,#A9FF9F,#706DEB,#B2B2B2',
+  magenta: '#000000,#55FFFF,#FF55FF,#FFFFFF',
+  office: '#000000,#0000AA,#00AA00,#00AAAA,#AA0000,#AA00AA,#AA5500,#AAAAAA,#555555,#5555FF,#55FF55,#55FFFF,#FF5555,#FF55FF,#FFFF55,#FFFFFF',
+  arcade: '#1A1C2C,#5D275D,#B13E53,#EF7D57,#FFCD75,#38B764,#257179,#3B5DC9,#41A6F6,#F4F4F4,#94B0C2,#566C86',
+  amber: '#1A0E00,#9C5A00,#FFB000',
+  ink: '#1D1B1A,#D8372A,#F4EDDD',
+};
+
+function paletteOf(filter: Filter, data: Uint8ClampedArray): Array<[number, number, number]> {
+  const name = textOf(filter, 'palette');
+  if (name === 'picture') {
+    const found = buildPalette(data, numberOf(filter, 'count')).colors.filter((c) => c.a > 0);
+    if (found.length > 1) return found.map((c) => [c.r, c.g, c.b]);
+  }
+  return (name === 'own' ? textOf(filter, 'colours') : PALETTES[name] || PALETTES.pocket).split(',').map(hexToBytes);
+}
+
 /**
  * The work one filter does on an image, ready to run in pieces. The pass writes into `data`.
  * `scale` is the size of `data` relative to the full image (below 1 for a shrunken preview); sizes given in pixels
  * shrink with it so the preview looks like the full-size result.
  */
 export function createPass(data: Uint8ClampedArray, width: number, height: number, filter: Filter, scale = 1): Pass {
+  const { blend, opacity } = mixOf(filter);
+  if (opacity <= 0) return EMPTY_PASS;
+  if (blend === 'NORMAL' && opacity === 100) return plainPass(data, width, height, filter, scale);
+  const pass = plainPass(data, width, height, filter, scale);
+  let below = data;
+  return stages(
+    oncePass(() => (below = data.slice())),
+    pass,
+    laterPass(height, () => blendPass(below, data, width, height, blend, opacity / 100)),
+  );
+}
+
+function plainPass(data: Uint8ClampedArray, width: number, height: number, filter: Filter, scale: number): Pass {
+  const effect = effectOf(filter.kind);
+  if (effect) return effect.make(data, width, height, settingsOf(filter, scale));
   const n = (key: string) => numberOf(filter, key);
   switch (filter.kind) {
     case 'brightness': {
@@ -618,6 +730,7 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
       return createDitherPass(data, width, height, {
         method: textOf(filter, 'method') as DitherMethod,
         mono: textOf(filter, 'tones') === 'mono',
+        palette: textOf(filter, 'tones') === 'palette' ? paletteOf(filter, data) : undefined,
         levels: n('levels'),
         cell: Math.max(1, Math.round(n('size') * scale)),
       });
@@ -625,7 +738,7 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
       return createHalftonePass(data, width, height, {
         cell: Math.max(2, n('size') * scale),
         angle: n('angle'),
-        shape: textOf(filter, 'shape') as 'dot' | 'line',
+        shape: textOf(filter, 'shape') as 'dot' | 'line' | 'square' | 'diamond',
         inks: textOf(filter, 'inks') as 'one' | 'cmyk',
         ink: hexToBytes(textOf(filter, 'ink')),
         paper: hexToBytes(textOf(filter, 'paper')),
@@ -640,6 +753,8 @@ export function createPass(data: Uint8ClampedArray, width: number, height: numbe
     }
     case 'scanlines':
       return scanlinesPass(data, width, height, Math.max(2, Math.round(n('size') * scale)), n('amount') / 100);
+    default:
+      return EMPTY_PASS;
   }
 }
 

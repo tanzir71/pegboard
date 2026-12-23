@@ -64,10 +64,13 @@ describe('parseTokens, W3C design tokens', () => {
     const reasons = new Map(file.problems.map((p) => [p.name, p.reason]));
     expect(reasons.get('color/text/bad')).toBe('Not a colour this tool can read: not a colour');
     expect(reasons.get('space/em')).toBe('Uses the unit "em", which has no fixed pixel value');
-    expect(reasons.get('type/body')).toBe('Holds several values at once; a Figma variable holds one');
     expect(reasons.get('version')).toBe('Not a token: it has no value field');
-    expect(file.problems).toHaveLength(4);
+    expect(file.problems).toHaveLength(3);
+  });
+  it('reads a composite token as a style, and keeps values only a style can use', () => {
     expect(file.tokens.some((t) => t.path.join('/') === 'type/body')).toBe(false);
+    expect(file.styles).toEqual([{ path: ['type', 'body'], description: '', style: { kind: 'text', fields: expect.objectContaining({ family: 'Geist', size: '13px', weight: '' }) } }]);
+    expect(file.extras).toEqual([{ ref: 'space.em', text: '2em' }]);
   });
 });
 
@@ -102,11 +105,31 @@ describe('parseTokens, Tokens Studio', () => {
     expect(find(file.tokens, 'global/weight/bold')).toMatchObject({ type: 'string', values: { '': { kind: 'string', value: 'Bold' } } });
     expect(find(file.tokens, 'global/alpha/half').values['']).toEqual({ kind: 'number', value: 50, percent: true });
   });
-  it('reports formulas and composite tokens', () => {
-    expect(file.problems).toEqual([
-      { name: 'global/calc', reason: 'Mixes a reference with other text; only a whole-value reference can become an alias' },
-      { name: 'global/shadow', reason: 'Holds several values at once; a Figma variable holds one' },
-    ]);
+  it('keeps formulas to work out later and reads shadows as styles', () => {
+    expect(find(file.tokens, 'global/calc').values['']).toEqual({ kind: 'formula', text: '{radii.md} * 2' });
+    expect(file.styles).toEqual([{ path: ['global', 'shadow'], description: '', style: { kind: 'effect', shadows: [{ inner: false, x: '0', y: '1', blur: '2', spread: '0', color: '#000' }] } }]);
+    expect(file.problems).toEqual([]);
+  });
+  it('reads modifiers, borders, gradients and formulas with a typo', () => {
+    const more = parseTokens(
+      JSON.stringify({
+        base: {
+          brand: { value: '#6A4366', type: 'color' },
+          hover: { value: '{brand}', type: 'color', $extensions: { 'studio.tokens': { modify: { type: 'lighten', value: '0.2', space: 'lch' } } } },
+          line: { value: { color: '{brand}', width: '1px', style: 'solid' }, type: 'border' },
+          sky: { value: 'linear-gradient(90deg, {brand} 0%, #fff 100%)', type: 'color' },
+          stack: { value: '{font.body}, sans-serif', type: 'fontFamilies' },
+          broken: { value: '{brand} * (2', type: 'sizing' },
+        },
+      }),
+    );
+    expect(find(more.tokens, 'base/hover').values['']).toEqual({ kind: 'formula', text: '{brand}', modify: { type: 'lighten', amount: '0.2', space: 'lch' } });
+    expect(find(more.tokens, 'base/line/color').values['']).toEqual({ kind: 'ref', ref: 'brand' });
+    expect(find(more.tokens, 'base/line/width')).toMatchObject({ hint: 'borderwidth', values: { '': { kind: 'number', value: 1 } } });
+    expect(more.borders).toBe(1);
+    expect(more.styles[0]).toMatchObject({ path: ['base', 'sky'], style: { kind: 'paint', type: 'linear', angle: 90, stops: [{ color: '{brand}', position: '0%' }, { color: '#fff', position: '100%' }] } });
+    expect(find(more.tokens, 'base/stack').values['']).toEqual({ kind: 'formula', text: '{font.body}, sans-serif', as: 'text' });
+    expect(more.problems).toEqual([{ name: 'base/broken', reason: 'Cannot be worked out: has a bracket that is never closed' }]);
   });
 });
 
@@ -150,12 +173,10 @@ describe('parseTokens, CSS', () => {
     expect(find(file.tokens, '--on')).toMatchObject({ type: 'boolean', values: { '': { kind: 'boolean', value: true } } });
   });
   it('ignores ordinary declarations and reports what it cannot use', () => {
-    expect(file.tokens.map((t) => t.path[0])).toEqual(['--surface-bg', '--text-primary', '--text-kicker', '--space-4', '--fade', '--font-body', '--stack', '--on']);
-    expect(file.problems).toEqual([
-      { name: '--shadow', reason: 'Mixes a reference with other text; only a whole-value reference can become an alias' },
-      { name: '--wide', reason: 'Is a formula; a Figma variable holds a plain value' },
-      { name: '.card', reason: 'Custom properties outside :root and [data-theme] blocks are not read' },
-    ]);
+    expect(file.tokens.map((t) => t.path[0])).toEqual(['--surface-bg', '--text-primary', '--text-kicker', '--space-4', '--fade', '--font-body', '--stack', '--on', '--wide']);
+    expect(find(file.tokens, '--wide').values['']).toEqual({ kind: 'formula', text: 'calc(1rem + 2px)' });
+    expect(file.styles).toEqual([{ path: ['--shadow'], description: '', style: { kind: 'effect', shadows: [{ inner: false, x: '0', y: '1px', blur: '2px', spread: '0', color: 'var(--text-primary)' }] } }]);
+    expect(file.problems).toEqual([{ name: '.card', reason: 'Custom properties outside :root and [data-theme] blocks are not read' }]);
   });
   it('reads bare declarations, Tailwind themes and nested layers', () => {
     const bare = parseTokens('--a: 1px;\n--b: #fff');
@@ -229,5 +250,38 @@ describe('arrange', () => {
     expect(name('first').name).toBe('color/brand-500');
     expect(name('none').name).toBe('color-brand-500');
     expect(cssVariableName('--single', 'first')).toBe('single');
+  });
+});
+
+describe('arrange, themes', () => {
+  const file = parseTokens(
+    JSON.stringify({
+      core: { gray: { 900: { value: '#111111', type: 'color' }, 50: { value: '#FAFAFA', type: 'color' } } },
+      light: { text: { value: '{gray.900}', type: 'color' }, bg: { value: '{gray.50}', type: 'color' } },
+      dark: { text: { value: '{gray.50}', type: 'color' }, bg: { value: '{gray.900}', type: 'color' } },
+      brandA: { accent: { value: '#6A4366', type: 'color' } },
+      spare: { old: { value: '1', type: 'sizing' } },
+      $themes: [
+        { id: '1', name: 'Light', group: 'Mode', selectedTokenSets: { core: 'source', light: 'enabled', dark: 'disabled' } },
+        { id: '2', name: 'Dark', group: 'Mode', selectedTokenSets: { core: 'source', dark: 'enabled' } },
+        { id: '3', name: 'Acme', group: 'Brand', selectedTokenSets: { brandA: 'enabled' } },
+      ],
+      $metadata: { tokenSetOrder: ['core', 'light', 'dark', 'brandA', 'spare'] },
+    }),
+  );
+  it('makes a collection of each theme group, with its themes as modes and its source sets underneath', () => {
+    expect(file.themes.map((t) => [t.group, t.name])).toEqual([['Mode', 'Light'], ['Mode', 'Dark'], ['Brand', 'Acme']]);
+    const { groups, problems } = arrange(file, { layout: 'themes', collection: { name: 'Tokens' }, cssSplit: 'every' });
+    expect(groups.map((g) => [g.collection, g.tokens.map((t) => t.name)])).toEqual([
+      ['core', ['gray/50', 'gray/900']],
+      ['Mode', ['text', 'bg']],
+      ['Brand', ['accent']],
+    ]);
+    expect(groups[1].tokens[0].values).toEqual({ Light: { kind: 'ref', ref: 'gray.900' }, Dark: { kind: 'ref', ref: 'gray.50' } });
+    expect(problems).toEqual([{ name: 'spare (1)', reason: 'No theme turns this token set on' }]);
+  });
+  it('falls back to one collection a group when a file has no themes', () => {
+    const plain = parseTokens(JSON.stringify({ a: { x: { value: '1', type: 'sizing' } } }));
+    expect(arrange(plain, { layout: 'themes', collection: { name: 'T' }, cssSplit: 'every' }).groups[0].collection).toBe('a');
   });
 });

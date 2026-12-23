@@ -1,0 +1,15 @@
+/* Flows. */
+
+/* Neighbouring connectors run out of the picture when one of them is being edited, so the names stop at its edge too. */
+.draw-over.draw-flowover {
+  overflow: hidden;
+}
+
+/* One end of a connector: its head, then the side it uses. */
+.draw-end {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 116px;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}

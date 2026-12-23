@@ -26,6 +26,13 @@
   padding: 8px 12px 12px;
   color: var(--text-secondary);
 }
+/* Why a row needs a second look, on a line of its own under the rest. */
+.copy-why {
+  display: block;
+  color: var(--text-warning);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .copy-pad {
   display: flex;
   flex-direction: column;
@@ -69,6 +76,10 @@
 .copy-model {
   flex: none;
   border-top: 1px solid var(--border);
+}
+.copy-guide {
+  max-height: 320px;
+  overflow-y: auto;
 }
 .copy-model-form {
   display: flex;
@@ -149,4 +160,138 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* A frame now and turned around. */
+.copy-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.copy-pair.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.copy-pair figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.copy-pair figure > div {
+  max-width: 100%;
+  height: 264px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.copy-pair.is-wide figure > div {
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+}
+.copy-pair img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.copy-pair figcaption {
+  color: var(--text-secondary);
+}
+.copy-pair .is-drawing img {
+  opacity: 0.5;
+}
+
+.copy-count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A text as it stands on the left, the versions to pick from on the right. */
+.copy-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.copy-body > .copy-choice:first-child,
+.copy-choice.is-loose {
+  border-top: 0;
+}
+.copy-choice.is-loose {
+  grid-template-columns: minmax(0, 1fr);
+}
+.copy-choice-now,
+.copy-version {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.copy-choice-now {
+  align-self: start;
+  padding-left: 0;
+}
+.copy-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.copy-version {
+  border-color: var(--border);
+}
+button.copy-version:hover {
+  background: var(--bg-hover);
+}
+button.copy-version.is-selected {
+  border-color: var(--border-selected);
+  background: var(--bg-selected);
+}
+.copy-version-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A language's own name after its English one. */
+.copy-native {
+  /* On the left also for Arabic or Hebrew, which turn "start" around. */
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.copy-star .k-iconbtn {
+  opacity: 0.45;
+}
+.copy-star .k-iconbtn:hover,
+.copy-star .k-iconbtn:focus-visible,
+.k-crow:hover .copy-star .k-iconbtn {
+  opacity: 1;
+}
+.copy-glossary-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-right: 4px;
+}
+
+/* Five switches on one line. */
+.k-chips.copy-kinds {
+  gap: 4px;
 }

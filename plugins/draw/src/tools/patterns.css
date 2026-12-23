@@ -1,0 +1,129 @@
+/* Patterns: the preview and its bar stay put while the pictures or the settings scroll under them. */
+.pattern-top {
+  flex: none;
+  padding: 12px 12px 0;
+}
+.pattern-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.pattern-bar > .k-tabs {
+  flex: 1;
+  border-bottom: 0;
+}
+.pattern-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px;
+  gap: 8px;
+}
+.pattern-find > .k-field,
+.pattern-place > .k-field {
+  min-width: 0;
+}
+.pattern-group > .k-section {
+  margin-bottom: 4px;
+}
+.pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.pattern-thumb {
+  position: relative;
+  display: block;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+/* The edge lies over the picture, so a pattern on white still has one. */
+.pattern-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pattern-thumb:hover::after {
+  border-color: var(--border-strong);
+}
+.pattern-thumb.is-selected::after {
+  border: 2px solid var(--border-selected);
+  box-shadow: inset 0 0 0 1px var(--bg);
+}
+.pattern-thumb > span,
+.pattern-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pattern-palettes {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 0 8px;
+}
+.pattern-palettes > button {
+  position: relative;
+  display: flex;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  overflow: hidden;
+}
+.pattern-palettes > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+}
+.pattern-palettes > button.is-selected::after {
+  border: 2px solid var(--border-selected);
+  box-shadow: inset 0 0 0 1px var(--bg);
+}
+.pattern-palettes i {
+  flex: 1;
+}
+.pattern-palettes i:first-child {
+  flex: 1.6;
+}
+.pattern-note {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+}
+p.pattern-note {
+  border-top: 1px solid var(--border);
+}
+p.pattern-note + .k-footer {
+  border-top: 0;
+  padding-top: 0;
+  min-height: 40px;
+}
+/* This footer has a choice where others have a count. */
+.pattern-note + .k-footer > .k-footer-meta {
+  display: none;
+}
+/* Both lists stay in place, so coming back from the settings lands on the same row. */
+.pattern-pane {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.pattern-pane.is-off {
+  display: none;
+}
+.pattern-place {
+  flex: 1;
+  min-width: 0;
+}

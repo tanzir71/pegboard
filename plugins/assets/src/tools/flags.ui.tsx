@@ -1,17 +1,18 @@
-// Flags and logos, UI side: the Icons flow over two flag sets and two brand sets.
+// Flags and logos, UI side: two flag sets, Montro's logos by group, and two larger brand sets to search.
 // Flags are found by country name from a list kept in the plugin, because the sets name them by country code.
 import type { ComponentChildren } from 'preact';
-import { Chips, ColorField, Segmented, useStored, type ChipOption, type Option } from '@ofp/kit';
+import { Chips, ColorField, Segmented, Select, useStored, type ChipOption, type Option } from '@ofp/kit';
 import { client } from '../client';
 import { IconBrowser } from '../components/IconBrowser';
+import { MontroLogos } from '../components/MontroLogos';
 import type { SearchOptions } from '../components/useIconSearch';
 import { searchCountries } from '../lib/countries';
 import { hexOr } from '../lib/hex';
-import { BRAND_SETS, DEFAULT_ICON_COLOR, FLAG_SETS } from '../lib/iconify';
+import { BRAND_SETS, DEFAULT_ICON_COLOR, FLAG_SETS, findSet } from '../lib/iconify';
 
 type Kind = 'flags' | 'logos';
 type Shape = '4x3' | '1x1' | 'round';
-type LogoStyle = 'all' | 'simple-icons' | 'logos';
+type LogoStyle = 'montro' | 'simple-icons' | 'logos';
 
 const KINDS: ReadonlyArray<Option<Kind>> = [
   { value: 'flags', label: 'Flags' },
@@ -23,9 +24,9 @@ const SHAPES: ReadonlyArray<Option<Shape>> = [
   { value: 'round', label: 'Round' },
 ];
 const LOGO_STYLES: ReadonlyArray<Option<LogoStyle>> = [
-  { value: 'all', label: 'Both' },
-  { value: 'simple-icons', label: 'One colour' },
-  { value: 'logos', label: 'Full colour' },
+  { value: 'montro', label: 'Montro: 700 brands by group' },
+  { value: 'simple-icons', label: 'Simple Icons: one colour' },
+  { value: 'logos', label: 'SVG Logos: full colour' },
 ];
 const SIZES: ReadonlyArray<Option> = ['16', '24', '32', '48', '64'].map((v) => ({ value: v, label: v }));
 const BRANDS: ReadonlyArray<ChipOption> = ['Google', 'GitHub', 'Figma', 'Slack', 'Stripe'].map((label) => ({ value: label.toLowerCase(), label }));
@@ -106,25 +107,38 @@ interface LogoPrefs {
 }
 
 function LogoBrowser(props: { beside: ComponentChildren }) {
-  const [prefs, setPrefs, ready] = useStored<LogoPrefs>('flags.logos', { query: 'google', style: 'all', size: '24', color: DEFAULT_ICON_COLOR });
-  const patch = (next: Partial<LogoPrefs>) => setPrefs({ ...prefs, ...next });
-  const prefixes = prefs.style === 'all' ? BRAND_SETS.map((s) => s.prefix) : [prefs.style];
+  const [stored, setPrefs, ready] = useStored<LogoPrefs>('flags.logos', { query: '', style: 'montro', size: '24', color: DEFAULT_ICON_COLOR });
+  const patch = (next: Partial<LogoPrefs>) => setPrefs({ ...stored, ...next });
+  const set = findSet(BRAND_SETS, stored.style);
+  const prefs = { ...stored, style: set ? stored.style : 'montro' };
+  const source = <Select label="Set" value={prefs.style} options={LOGO_STYLES} onChange={(style) => patch({ style })} />;
+  const size = <Segmented label="Height" value={prefs.size} options={SIZES} onChange={(next) => patch({ size: next })} />;
 
+  if (!set) {
+    return (
+      <MontroLogos query={prefs.query} onQuery={(query) => patch({ query })} ready={ready} size={Number(prefs.size) || 24} beside={props.beside} note={TRADEMARKS} onSearchOthers={() => patch({ style: 'simple-icons' })}>
+        {source}
+        {size}
+      </MontroLogos>
+    );
+  }
+  const typed = prefs.query.trim() !== '';
   return (
     <IconBrowser
       sets={BRAND_SETS}
-      prefixes={prefixes}
+      prefixes={[set.prefix]}
       query={prefs.query}
       onQuery={(query) => patch({ query })}
+      searchFor={typed ? prefs.query : BRANDS[0].value}
       pickKey="flags.logos.picked"
       ready={ready}
-      placeholder="Search brands"
+      placeholder={`Search ${set.name}`}
       idleHint="Type a brand name, or pick one of the searches above."
       beside={props.beside}
       wideBeside
-      chips={<Chips value={prefs.query.trim().toLowerCase()} options={BRANDS} onChange={(query) => patch({ query })} />}
+      chips={<Chips value={typed ? prefs.query.trim().toLowerCase() : BRANDS[0].value} options={BRANDS} onChange={(query) => patch({ query })} />}
       columns={6}
-      cell={(_hit, svg) => (svg ? <span class="assets-glyph is-logo" dangerouslySetInnerHTML={{ __html: svg }} /> : null)}
+      cell={(_hit, svg) => (svg ? <span class={set.palette ? 'assets-glyph is-logo is-brand' : 'assets-glyph is-logo'} dangerouslySetInnerHTML={{ __html: svg }} /> : null)}
       size={Number(prefs.size) || 24}
       color={hexOr(prefs.color, DEFAULT_ICON_COLOR)}
       stroke={null}
@@ -134,9 +148,9 @@ function LogoBrowser(props: { beside: ComponentChildren }) {
       insert={(p) => client.call('flags.insert', p)}
       note={TRADEMARKS}
     >
-      <Segmented label="Style" value={prefs.style} options={LOGO_STYLES} onChange={(style) => patch({ style })} />
-      <Segmented label="Height" value={prefs.size} options={SIZES} onChange={(size) => patch({ size })} />
-      {prefs.style !== 'logos' && <ColorField label="Colour" value={prefs.color} onInput={(color) => patch({ color })} />}
+      {source}
+      {size}
+      {!set.palette && <ColorField label="Colour" value={prefs.color} onInput={(color) => patch({ color })} />}
     </IconBrowser>
   );
 }
@@ -146,4 +160,3 @@ export function Flags() {
   const beside = <Segmented value={kind} options={KINDS} onChange={setKind} />;
   return kind === 'flags' ? <FlagBrowser key="flags" beside={beside} /> : <LogoBrowser key="logos" beside={beside} />;
 }
-

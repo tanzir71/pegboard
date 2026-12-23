@@ -1,11 +1,13 @@
 // Every look the Filters tool ships. A look is only a stack of filters, so any of them can be opened up and changed.
 // Sizes in pixels are set for an image 1200 px on its long side, and grow or shrink with the image.
-import { createFilter, numberOf, specOf, textOf, type Filter, type FilterKind, type ParamValue } from '../lib/filters';
+import { createFilter, mixOf, numberOf, REFERENCE_SIDE, refit, specOf, textOf, withMix, type BlendMode, type Filter, type FilterKind, type ParamValue } from '../lib/filters';
 import type { Preset } from './preset';
+
+export { REFERENCE_SIDE };
 
 /** A look is a ready-made stack. Settings a step leaves out keep the filter's own starting value. */
 export interface Look extends Preset {
-  stack: Array<[FilterKind, Record<string, ParamValue>?]>;
+  stack: Array<[FilterKind, Record<string, ParamValue>?, { blend?: BlendMode; opacity?: number }?]>;
 }
 
 export const LOOKS: Look[] = [
@@ -21,6 +23,12 @@ export const LOOKS: Look[] = [
   { id: 'moody', label: 'Moody', group: 'Everyday', note: 'Dark editorial, night menus', stack: [['exposure', { stops: -0.8 }], ['temperature', { amount: -12 }], ['saturation', { amount: -25 }], ['contrast', { amount: 8 }]] },
   { id: 'crisp', label: 'Crisp', group: 'Everyday', note: 'Soft or resized screenshots and photos', stack: [['sharpen', { amount: 90 }], ['contrast', { amount: 10 }], ['saturation', { amount: 8 }]] },
   { id: 'moonlight', label: 'Moonlight', group: 'Everyday', note: 'Turning a day shot to night', stack: [['exposure', { stops: -1.4 }], ['saturation', { amount: -40 }], ['temperature', { amount: -70 }], ['contrast', { amount: 6 }]] },
+  { id: 'open-shadows', label: 'Open shadows', group: 'Everyday', note: 'Backlit photos and dark faces', stack: [['tone', { shadows: 55, highlights: -25 }], ['vibrance', { amount: 25 }]] },
+  { id: 'clear-air', label: 'Clear air', group: 'Everyday', note: 'Hazy views, city and mountains', stack: [['dehaze', { amount: 65 }], ['vibrance', { amount: 15 }]] },
+  { id: 'punchy-detail', label: 'Punchy detail', group: 'Everyday', note: 'Texture, food, architecture', stack: [['clarity', { amount: 70, radius: 14 }], ['curves', { all: '0,0;60,44;190,212;255,255' }]] },
+  { id: 'soft-focus', label: 'Soft focus', group: 'Everyday', note: 'Weddings, beauty, dreamy covers', stack: [['bloom', { amount: 70, radius: 30, level: 40 }], ['fade', { amount: 20, ink: '#4A3D4A', mute: 10 }]] },
+  { id: 'auto-fix', label: 'Auto fix', group: 'Everyday', note: 'Dull or tinted phone photos', stack: [['whitebalance', { amount: 70 }], ['autolevels', { amount: 80 }]] },
+  { id: 'deep-sky', label: 'Deep sky', group: 'Everyday', note: 'Travel shots with a pale sky', stack: [['selective', { range: 'blue', saturation: 80, light: -45, width: 70 }], ['clarity', { amount: 25 }]] },
   { id: 'fade', label: 'Fade', group: 'Film', note: 'Quiet, low-contrast backgrounds', stack: [['contrast', { amount: -22 }], ['brightness', { amount: 8 }], ['saturation', { amount: -25 }]] },
   { id: 'matte', label: 'Matte', group: 'Film', note: 'Editorial portraits with lifted blacks and clean whites', stack: [['contrast', { amount: -18 }], ['exposure', { stops: 0.4 }], ['saturation', { amount: -8 }]] },
   { id: 'portrait', label: 'Portrait', group: 'Film', note: 'People; gentle and slightly warm', stack: [['exposure', { stops: 0.3 }], ['contrast', { amount: -5 }], ['temperature', { amount: 12 }], ['saturation', { amount: -10 }]] },
@@ -39,6 +47,14 @@ export const LOOKS: Look[] = [
   { id: 'tinted-fade', label: 'Tinted fade', group: 'Film', note: 'Faded blacks with a teal cast', stack: [['contrast', { amount: -12 }], ['exposure', { stops: 0.4 }], ['saturation', { amount: -15 }], ['duotone', { amount: 35, dark: '#1F4E5A', light: '#FFF1D6' }]] },
   { id: 'snapshot', label: 'Snapshot', group: 'Film', note: 'Instant-camera mood', stack: [['contrast', { amount: -8 }], ['exposure', { stops: 0.3 }], ['temperature', { amount: 18 }], ['saturation', { amount: -10 }], ['grain', { amount: 16, size: 1 }], ['vignette', { amount: 30, start: 55 }]] },
   { id: 'toy-camera', label: 'Toy camera', group: 'Film', note: 'Plastic-lens colour', stack: [['contrast', { amount: 22 }], ['saturation', { amount: 30 }], ['duotone', { amount: 20, dark: '#0E2A3A', light: '#FFF0A8' }], ['vignette', { amount: 70, start: 55 }]] },
+  { id: 'light-leak', label: 'Light leak', group: 'Film', note: 'Analogue covers and playlists', stack: [['fade', { amount: 30, ink: '#3A2A3E', mute: 10 }], ['leak', { amount: 90, size: 70 }], ['grain', { amount: 16 }]] },
+  { id: 'red-halo', label: 'Red halo', group: 'Film', note: 'Street and night scenes', stack: [['curves', { all: '0,8;60,48;190,214;255,250' }], ['halation', { amount: 100, radius: 24, level: 60 }], ['grain', { amount: 18 }]] },
+  { id: 'scuffed', label: 'Scuffed film', group: 'Film', note: 'Found footage, history', stack: [['fade', { amount: 45, ink: '#30302A', mute: 45 }], ['dust', { dust: 90, scratches: 90, hairs: 80 }], ['grain', { amount: 26 }]] },
+  { id: 'red-leaves', label: 'Red leaves', group: 'Film', note: 'Gardens and landscapes turned unreal', stack: [['infrared', { film: 'pink', reach: 80 }], ['contrast', { amount: 8 }]] },
+  { id: 'white-leaves', label: 'White leaves', group: 'Film', note: 'Dreamlike parks and forests', stack: [['infrared', { film: 'white', reach: 85 }], ['bloom', { amount: 30, level: 70 }]] },
+  { id: 'violet-gold', label: 'Violet and gold', group: 'Film', note: 'Evening portraits, music', stack: [['splittone', { dark: '#4C1FA8', light: '#FFC46B', amount: 85 }]] },
+  { id: 'sunbeams', label: 'Sunbeams', group: 'Film', note: 'Woods, windows, mornings', stack: [['temperature', { amount: 18 }], ['rays', { amount: 85, streaks: 75 }]] },
+  { id: 'sea-mist', label: 'Sea mist', group: 'Film', note: 'Calm backgrounds with depth', stack: [['dehaze', { amount: -75 }], ['balance', { sr: -30, sg: 5, sb: 20, mr: -20, mg: 5, mb: 15, hr: -5, hg: 5, hb: 10 }]] },
   { id: 'mono', label: 'Mono', group: 'Black and white', note: 'Default black and white', stack: [['greyscale', { amount: 100 }], ['contrast', { amount: 18 }]] },
   { id: 'silver', label: 'Silver', group: 'Black and white', note: 'Soft, bright greys', stack: [['greyscale', { amount: 100 }], ['exposure', { stops: 0.4 }], ['contrast', { amount: -8 }]] },
   { id: 'noir', label: 'Noir', group: 'Black and white', note: 'High-contrast drama', stack: [['greyscale', { amount: 100 }], ['exposure', { stops: -0.4 }], ['contrast', { amount: 42 }]] },
@@ -52,6 +68,9 @@ export const LOOKS: Look[] = [
   { id: 'copper', label: 'Copper', group: 'Black and white', note: 'Subtle toned black and white', stack: [['greyscale'], ['contrast', { amount: 10 }], ['duotone', { amount: 50, dark: '#2A0F06', light: '#FFD9BE' }]] },
   { id: 'pushed-film', label: 'Pushed film', group: 'Black and white', note: 'Gritty reportage', stack: [['greyscale'], ['contrast', { amount: 30 }], ['grain', { amount: 35, size: 1 }]] },
   { id: 'dark-sky', label: 'Dark sky', group: 'Black and white', note: 'Landscapes with dramatic skies', stack: [['greyscale', { lens: 'red' }], ['contrast', { amount: 18 }]] },
+  { id: 'infrared-mono', label: 'Infrared mono', group: 'Black and white', note: 'Trees and clouds with bite', stack: [['infrared', { film: 'mono', reach: 85 }], ['grain', { amount: 18 }]] },
+  { id: 'silver-glow', label: 'Silver glow', group: 'Black and white', note: 'Romantic portraits', stack: [['greyscale', { amount: 100 }], ['bloom', { amount: 75, radius: 40, level: 45 }], ['levels', { black: 30, mid: 0.85, white: 250 }]] },
+  { id: 'wet-plate', label: 'Wet plate', group: 'Black and white', note: 'Antique portraits', stack: [['greyscale', { amount: 100, lens: 'blue' }], ['tiltshift', { radius: 14, shape: 'round', cx: 50, cy: 50, size: 45, fade: 50 }], ['dust', { dust: 70, scratches: 30, hairs: 40, tone: 'both' }], ['splittone', { dark: '#3A2412', light: '#E8D2A8', amount: 45 }], ['vignette', { amount: 75, start: 35 }]] },
   { id: 'duotone', label: 'Plum gold', group: 'Duotone', note: 'Brand-neutral default pair', stack: [['duotone', { dark: '#2B1C27', light: '#EBCE87' }]] },
   { id: 'duo-neon', label: 'Neon', group: 'Duotone', note: 'Music, events', stack: [['contrast', { amount: 12 }], ['duotone', { dark: '#23278A', light: '#00FF36' }]] },
   { id: 'duo-sunset', label: 'Sunset', group: 'Duotone', note: 'Festival, summer', stack: [['contrast', { amount: 12 }], ['duotone', { dark: '#6A1B9A', light: '#FFD166' }]] },
@@ -63,6 +82,8 @@ export const LOOKS: Look[] = [
   { id: 'duo-ember', label: 'Teal ember', group: 'Duotone', note: 'Film-poster teal and orange', stack: [['contrast', { amount: 12 }], ['duotone', { dark: '#00363F', light: '#FFB07C' }]] },
   { id: 'duo-ultraviolet', label: 'Ultraviolet', group: 'Duotone', note: 'Night life, gaming', stack: [['contrast', { amount: 12 }], ['duotone', { dark: '#1C0B4B', light: '#FF6AD5' }]] },
   { id: 'duo-forest', label: 'Forest', group: 'Duotone', note: 'Sustainability, outdoors', stack: [['contrast', { amount: 10 }], ['duotone', { dark: '#0E2F22', light: '#E8E3C4' }]] },
+  { id: 'sunrise', label: 'Sunrise wash', group: 'Duotone', note: 'Covers with a gradient over the photo', stack: [['greyscale', { amount: 100 }], ['overlay', { fill: 'three', a: '#3B1C8C', b: '#F0476B', c: '#FFC857', angle: 90 }, { blend: 'HARD_LIGHT', opacity: 80 }]] },
+  { id: 'aurora', label: 'Aurora wash', group: 'Duotone', note: 'Tech and event headers', stack: [['greyscale', { amount: 100 }], ['overlay', { fill: 'three', a: '#07C8A8', b: '#3A6BFF', c: '#A23BFF', angle: 20 }, { blend: 'OVERLAY', opacity: 90 }]] },
   { id: 'halftone', label: 'Halftone', group: 'Print', note: 'Default dot screen', stack: [['halftone', { size: 8, angle: 45, ink: '#12181F', paper: '#FFFFFF' }]] },
   { id: 'newsprint', label: 'Newsprint', group: 'Print', note: 'Editorial, zine', stack: [['contrast', { amount: 15 }], ['exposure', { stops: 0.2 }], ['halftone', { size: 5, angle: 45, ink: '#2B2A28', paper: '#E8E1D0' }]] },
   { id: 'billboard', label: 'Big dots', group: 'Print', note: 'Big graphic headers', stack: [['contrast', { amount: 12 }], ['halftone', { size: 24, angle: 45, ink: '#000000', paper: '#FFFFFF' }]] },
@@ -79,6 +100,18 @@ export const LOOKS: Look[] = [
   { id: 'three-tone', label: 'Three tone', group: 'Print', note: 'Flat three-colour poster', stack: [['blur', { radius: 2 }], ['greyscale', { amount: 100 }], ['contrast', { amount: 10 }], ['posterise', { levels: 3 }], ['duotone', { dark: '#1D2B53', light: '#F6E7C8' }]] },
   { id: 'colour-halftone', label: 'Colour dots', group: 'Print', note: 'Comic, magazine print', stack: [['saturation', { amount: 15 }], ['halftone', { size: 8, inks: 'cmyk' }]] },
   { id: 'engraving', label: 'Engraving', group: 'Print', note: 'Banknote, editorial portrait', stack: [['contrast', { amount: 8 }], ['halftone', { size: 7, shape: 'line', ink: '#1F1B16', paper: '#F3EBDC' }]] },
+  { id: 'risograph', label: 'Risograph', group: 'Print', note: 'Zines and gig posters', stack: [['riso']] },
+  { id: 'riso-three', label: 'Riso, 3 inks', group: 'Print', note: 'Brighter spot-colour prints', stack: [['riso', { inks: 'three', a: '#FF5C8A', b: '#0078BF', c: '#FFE000', grain: 45, offset: 6 }]] },
+  { id: 'stipple', label: 'Stipple', group: 'Print', note: 'Editorial spot drawings', stack: [['stipple']] },
+  { id: 'crosshatch', label: 'Crosshatch', group: 'Print', note: 'Pen drawings, book pages', stack: [['crosshatch']] },
+  { id: 'banknote', label: 'Banknote', group: 'Print', note: 'Portraits, finance, certificates', stack: [['engraving']] },
+  { id: 'woodcut', label: 'Woodcut', group: 'Print', note: 'Labels, craft, folk tales', stack: [['woodcut']] },
+  { id: 'spiral-line', label: 'Spiral line', group: 'Print', note: 'Record sleeves, one-line portraits', stack: [['spiral']] },
+  { id: 'morning-paper', label: 'Morning paper', group: 'Print', note: 'Headlines and old news', stack: [['newspaper', { age: 70 }]] },
+  { id: 'copy-shop', label: 'Copy shop', group: 'Print', note: 'Punk flyers, collages', stack: [['photocopy']] },
+  { id: 'off-register', label: 'Off register', group: 'Print', note: 'Cheap comics, loud posters', stack: [['misregister', { distance: 14 }], ['saturation', { amount: 25 }], ['paper', { amount: 35 }]] },
+  { id: 'diamond-screen', label: 'Diamond screen', group: 'Print', note: 'Halftone with a sharper edge', stack: [['halftone', { size: 11, angle: 45, shape: 'diamond', ink: '#3B1B6E', paper: '#FFF6EC' }]] },
+  { id: 'fold-out', label: 'Fold-out poster', group: 'Print', note: 'Street posters that have travelled', stack: [['misregister', { distance: 5 }], ['fade', { amount: 35, ink: '#3A3440', mute: 15 }], ['creases', { amount: 80, across: 3, down: 3 }]] },
   { id: 'dither', label: 'Dither', group: 'Screen and retro', note: 'Default 1-bit look', stack: [['dither']] },
   { id: 'one-bit', label: '1-bit grid', group: 'Screen and retro', note: 'Early desktop pattern look', stack: [['contrast', { amount: 10 }], ['dither', { method: 'bayer4', tones: 'mono', levels: 2, size: 3 }]] },
   { id: 'desktop', label: 'Classic desktop', group: 'Screen and retro', note: 'Early computer art, with clean blacks and whites', stack: [['dither', { method: 'atkinson', tones: 'mono', levels: 2, size: 3 }]] },
@@ -95,6 +128,22 @@ export const LOOKS: Look[] = [
   { id: 'heat-map', label: 'Heat map', group: 'Screen and retro', note: 'Thermal-camera look', stack: [['contrast', { amount: 12 }], ['gradientmap', { count: 5, c1: '#05051E', c2: '#5A108F', c3: '#D9306B', c4: '#FF9A2E', c5: '#FFF7C2' }]] },
   { id: 'tape', label: 'Tape', group: 'Screen and retro', note: 'Home video, played once too often', stack: [['blur', { radius: 2 }], ['saturation', { amount: 25 }], ['contrast', { amount: -8 }], ['shift', { distance: 5 }], ['scanlines', { amount: 18, size: 4 }], ['grain', { amount: 14, size: 1 }]] },
   { id: 'tube-tv', label: 'Tube TV', group: 'Screen and retro', note: 'Glass screen with visible lines', stack: [['exposure', { stops: 0.5 }], ['saturation', { amount: 20 }], ['contrast', { amount: 8 }], ['scanlines', { amount: 45, size: 4 }], ['vignette', { amount: 45, start: 55 }]] },
+  { id: 'soft-one-bit', label: 'Soft 1-bit', group: 'Screen and retro', note: 'Even dots with no pattern', stack: [['dither', { method: 'blue', levels: 2, size: 2 }]] },
+  { id: 'press-dots', label: 'Press dots', group: 'Screen and retro', note: '1-bit pictures that print well', stack: [['dither', { method: 'cluster', levels: 2, size: 2 }]] },
+  { id: 'pocket-console', label: 'Pocket console', group: 'Screen and retro', note: 'Four greens, chunky dots', stack: [['dither', { method: 'bayer4', tones: 'palette', palette: 'pocket', size: 5 }]] },
+  { id: 'home-computer', label: 'Home computer', group: 'Screen and retro', note: 'Sixteen odd colours from a loading screen', stack: [['dither', { method: 'bayer8', tones: 'palette', palette: 'home', size: 4 }]] },
+  { id: 'arcade', label: 'Arcade', group: 'Screen and retro', note: 'Game art in twelve colours', stack: [['dither', { method: 'sierra', tones: 'palette', palette: 'arcade', size: 5 }]] },
+  { id: 'red-black', label: 'Red and black', group: 'Screen and retro', note: 'Two inks on cream', stack: [['dither', { method: 'stucki', tones: 'palette', palette: 'ink', size: 3 }]] },
+  { id: 'terminal', label: 'Terminal', group: 'Screen and retro', note: 'Hacker scenes, code talks', stack: [['ascii', { size: 13, set: 'symbols', ink: '#4DFF88', paper: '#07120B', contrast: 140 }]] },
+  { id: 'typewriter', label: 'Typewriter', group: 'Screen and retro', note: 'Pictures made of letters', stack: [['ascii', { size: 12, set: 'letters', ink: '#26221E', paper: '#F3ECDD' }]] },
+  { id: 'ones-and-zeros', label: 'Ones and zeros', group: 'Screen and retro', note: 'Data, security, networks', stack: [['ascii', { size: 14, set: 'binary', from: 'picture', paper: '#0B0F1A', bold: 130 }]] },
+  { id: 'arcade-monitor', label: 'Arcade monitor', group: 'Screen and retro', note: 'Curved glass and glowing lines', stack: [['pixelate', { size: 4 }], ['crt', { size: 8, lines: 70, mask: 55, curve: 55, glow: 70 }]] },
+  { id: 'home-video', label: 'Home video', group: 'Screen and retro', note: 'Rented films, childhood tapes', stack: [['vhs', { amount: 80, bleed: 36, jitter: 7 }]] },
+  { id: 'stadium', label: 'Stadium lights', group: 'Screen and retro', note: 'Sport, concerts, scoreboards', stack: [['leds', { size: 13 }]] },
+  { id: 'thermal', label: 'Thermal', group: 'Screen and retro', note: 'Science, sport, night operations', stack: [['thermal']] },
+  { id: 'night-vision', label: 'Night vision', group: 'Screen and retro', note: 'Surveillance and wildlife', stack: [['nightvision']] },
+  { id: 'broken-signal', label: 'Broken signal', group: 'Screen and retro', note: 'Music, horror, tech launches', stack: [['glitch', { amount: 70, shift: 120, split: 18, blocks: 60 }]] },
+  { id: 'pixel-melt', label: 'Pixel melt', group: 'Screen and retro', note: 'Album art, digital decay', stack: [['pixelsort', { low: 15, high: 88, length: 420 }]] },
   { id: 'posterise', label: 'Posterise', group: 'Stylise', note: 'Flat colour bands', stack: [['posterise', { levels: 4 }]] },
   { id: 'pop-art', label: 'Pop art', group: 'Stylise', note: 'Loud screen-print colour', stack: [['blur', { radius: 2 }], ['saturation', { amount: 100 }], ['contrast', { amount: 25 }], ['posterise', { levels: 2 }]] },
   { id: 'mosaic', label: 'Mosaic', group: 'Stylise', note: 'Hiding faces or details; abstract blocks. Not safe for passwords or text', stack: [['pixelate', { size: 32 }]] },
@@ -106,22 +155,61 @@ export const LOOKS: Look[] = [
   { id: 'frosted', label: 'Frosted', group: 'Stylise', note: 'Light blur behind dark text or glass panels', stack: [['blur', { radius: 28 }], ['exposure', { stops: 0.6 }], ['saturation', { amount: 25 }]] },
   { id: 'hue-flip', label: 'Hue flip', group: 'Stylise', note: 'Surreal opposite colours', stack: [['hue', { degrees: 180 }], ['saturation', { amount: 20 }]] },
   { id: 'glitch', label: 'Glitch', group: 'Stylise', note: 'Music, tech, gaming', stack: [['contrast', { amount: 12 }], ['shift', { distance: 16 }]] },
+  { id: 'solar', label: 'Solarised', group: 'Stylise', note: 'Darkroom accident, surreal portraits', stack: [['solarise']] },
+  { id: 'scan', label: 'Scan', group: 'Stylise', note: 'Medical, packaging, see-through products', stack: [['xray', { depth: 75 }]] },
+  { id: 'relief', label: 'Relief', group: 'Stylise', note: 'Plaster, coins, embossed paper', stack: [['emboss']] },
+  { id: 'oil', label: 'Oil paint', group: 'Paint and pen', note: 'Portraits and landscapes, painted', stack: [['oil']] },
+  { id: 'thick-oil', label: 'Thick oil', group: 'Paint and pen', note: 'Bold strokes, seen from afar', stack: [['oil', { size: 20, relief: 90, vivid: 65 }]] },
+  { id: 'watercolour', label: 'Watercolour', group: 'Paint and pen', note: 'Stationery, travel, children\'s books', stack: [['watercolour']] },
+  { id: 'pale-wash', label: 'Pale wash', group: 'Paint and pen', note: 'Soft backgrounds with a painted edge', stack: [['watercolour', { size: 14, light: 85, edges: 80, paper: 80 }]] },
+  { id: 'pencil', label: 'Pencil', group: 'Paint and pen', note: 'Sketchbooks, concepts', stack: [['pencil']] },
+  { id: 'crayon', label: 'Coloured pencil', group: 'Paint and pen', note: 'School, picnic, handmade', stack: [['pencil', { from: 'colour', shade: 90, dark: 45 }]] },
+  { id: 'cartoon', label: 'Cartoon', group: 'Paint and pen', note: 'Comics, avatars, stickers', stack: [['cartoon']] },
+  { id: 'ink-outline', label: 'Ink outline', group: 'Paint and pen', note: 'Colouring pages and icons', stack: [['edges']] },
+  { id: 'chalkboard', label: 'Chalkboard', group: 'Paint and pen', note: 'Menus and lessons', stack: [['edges', { ink: '#F2F0E6', paper: '#24332C', amount: 80, size: 3 }], ['paper', { amount: 45, soak: 0, tint: '#E9EFE6' }]] },
+  { id: 'neon-lines', label: 'Neon lines', group: 'Paint and pen', note: 'Nightlife, games, synth music', stack: [['neon']] },
+  { id: 'on-canvas', label: 'On canvas', group: 'Paint and pen', note: 'Gallery prints', stack: [['oil', { size: 5, relief: 30, vivid: 25 }], ['canvas']] },
+  { id: 'fluted-glass', label: 'Fluted glass', group: 'Glass and lens', note: 'Headers with a hint of the photo', stack: [['fluted']] },
+  { id: 'wide-ribs', label: 'Wide ribs', group: 'Glass and lens', note: 'Bold vertical bands', stack: [['fluted', { size: 96, amount: 75, shine: 50, shape: 'prism' }]] },
+  { id: 'shower-door', label: 'Shower door', group: 'Glass and lens', note: 'Privacy, mystery, bathrooms', stack: [['frosted', { amount: 26, size: 3, soft: 60 }]] },
+  { id: 'glass-blocks', label: 'Glass blocks', group: 'Glass and lens', note: 'Eighties walls, interiors', stack: [['glassblocks']] },
+  { id: 'shattered', label: 'Shattered', group: 'Glass and lens', note: 'Crime, drama, sport', stack: [['shatter']] },
+  { id: 'bokeh', label: 'Bokeh', group: 'Glass and lens', note: 'Backdrops with round lights', stack: [['lens', { radius: 26, boost: 85 }]] },
+  { id: 'miniature', label: 'Miniature', group: 'Glass and lens', note: 'Streets and crowds as toys', stack: [['tiltshift', { radius: 34 }], ['saturation', { amount: 35 }], ['contrast', { amount: 8 }]] },
+  { id: 'rush', label: 'Rush', group: 'Glass and lens', note: 'Speed, action, sales', stack: [['zoom', { amount: 40 }]] },
+  { id: 'panning', label: 'Panning shot', group: 'Glass and lens', note: 'Cars, runners, cities', stack: [['motion', { distance: 90 }]] },
+  { id: 'prism', label: 'Prism edges', group: 'Glass and lens', note: 'Fashion, music, dream scenes', stack: [['aberration', { amount: 42, clear: 0 }], ['bloom', { amount: 40 }]] },
+  { id: 'wide-lens', label: 'Fisheye', group: 'Glass and lens', note: 'Skate, action, small rooms', stack: [['fisheye', { amount: 85 }]] },
+  { id: 'fade-out', label: 'Blurred foot', group: 'Glass and lens', note: 'Room for a caption at the bottom', stack: [['progressive', { radius: 70, start: 40 }]] },
+  { id: 'ceramic-tiles', label: 'Ceramic tiles', group: 'Pieces', note: 'Swimming pools, kitchens', stack: [['tiles']] },
+  { id: 'honeycomb', label: 'Honeycomb', group: 'Pieces', note: 'Tech, science, honey', stack: [['hexagons']] },
+  { id: 'low-poly', label: 'Low poly', group: 'Pieces', note: 'Game art, wallpapers', stack: [['triangles']] },
+  { id: 'stained-glass', label: 'Stained glass', group: 'Pieces', note: 'Windows, tales, holidays', stack: [['stainedglass']] },
+  { id: 'cross-stitch', label: 'Cross stitch', group: 'Pieces', note: 'Craft, folk, gifts', stack: [['crossstitch']] },
+  { id: 'toy-bricks', label: 'Toy bricks', group: 'Pieces', note: 'Play, children, nostalgia', stack: [['bricks']] },
+  { id: 'kaleidoscope', label: 'Kaleidoscope', group: 'Warped', note: 'Patterns from any picture', stack: [['kaleidoscope']] },
+  { id: 'little-planet', label: 'Little planet', group: 'Warped', note: 'Skylines and wide views', stack: [['polar']] },
+  { id: 'twins', label: 'Twins', group: 'Warped', note: 'Symmetry from one half', stack: [['mirror']] },
+  { id: 'swirl', label: 'Swirl', group: 'Warped', note: 'Dizzy covers, ice cream', stack: [['twirl']] },
+  { id: 'drop', label: 'Drop', group: 'Warped', note: 'Water, sound, calm', stack: [['ripple']] },
+  { id: 'melted', label: 'Melted', group: 'Warped', note: 'Surreal, liquid portraits', stack: [['liquid', { amount: 170, size: 220, detail: 3 }]] },
+  { id: 'sliced', label: 'Sliced', group: 'Warped', note: 'Collage, fashion, time passing', stack: [['slitscan']] },
+  { id: 'stretched', label: 'Stretched', group: 'Warped', note: 'Posters with a clean side for text', stack: [['stretch']] },
 ];
-
-/** The long side the pixel sizes above are meant for. */
-export const REFERENCE_SIDE = 1200;
 
 /** The filters of a look, with pixel sizes fitted to an image whose long side is `side`. */
 export function buildLook(look: Look, side = REFERENCE_SIDE): Filter[] {
-  return look.stack.map(([kind, values], i) => {
+  const stack = look.stack.map(([kind, values, mix], i) => {
     const filter = createFilter(kind, i + 1);
-    const next = { ...filter.values, ...values };
-    for (const p of specOf(kind).params) if (p.type === 'range' && p.suffix === ' px') next[p.key] = Math.min(p.max, Math.max(p.min, Math.round((Number(next[p.key]) * side) / REFERENCE_SIDE)));
-    return { ...filter, values: next };
+    return withMix({ ...filter, values: { ...filter.values, ...values } }, mix);
   });
+  return refit(stack, REFERENCE_SIDE, side);
 }
 
-const same = (a: Filter, b: Filter) => a.kind === b.kind && a.on === b.on && specOf(a.kind).params.every((p) => (p.type === 'range' ? numberOf(a, p.key) === numberOf(b, p.key) : textOf(a, p.key).toUpperCase() === textOf(b, p.key).toUpperCase()));
+const same = (a: Filter, b: Filter) => {
+  const [m, n] = [mixOf(a), mixOf(b)];
+  return a.kind === b.kind && a.on === b.on && m.blend === n.blend && m.opacity === n.opacity && specOf(a.kind).params.every((p) => (p.type === 'range' ? numberOf(a, p.key) === numberOf(b, p.key) : textOf(a, p.key).toUpperCase() === textOf(b, p.key).toUpperCase()));
+};
 
 /** The id of the look this stack is, or '' once anything was changed by hand. */
 export function lookOf(stack: Filter[], side = REFERENCE_SIDE): string {
@@ -130,4 +218,12 @@ export function lookOf(stack: Filter[], side = REFERENCE_SIDE): string {
     if (built.length === stack.length && built.every((f, i) => same(f, stack[i]))) return look.id;
   }
   return '';
+}
+
+/** A stack fitted to a picture of another size. A look stays that look, free of rounding on the way. */
+export function fitStack(stack: Filter[], from: number, to: number): Filter[] {
+  if (from === to) return stack;
+  const id = lookOf(stack, from);
+  const look = id ? LOOKS.filter((item) => item.id === id)[0] : undefined;
+  return look ? buildLook(look, to) : refit(stack, from, to);
 }

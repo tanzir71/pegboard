@@ -17,6 +17,22 @@ const ICONS: Record<string, IconName> = {
   VECTOR: 'pen',
   BOOLEAN_OPERATION: 'blend',
   SLICE: 'crop',
+  PAGE: 'file',
+  // Things that are renamed or replaced without being layers.
+  VARIANT_PROPERTY: 'boxes',
+  VARIANT_VALUE: 'minus',
+  TEXT_PROPERTY: 'text',
+  'SHOW/HIDE_PROPERTY': 'eye',
+  SWAP_PROPERTY: 'replace',
+  SLOT_PROPERTY: 'plug',
+  COLOUR_STYLE: 'gradient',
+  TEXT_STYLE: 'type-size',
+  EFFECT_STYLE: 'sun',
+  GRID_STYLE: 'grid',
+  COLOUR_VARIABLE: 'droplet',
+  NUMBER_VARIABLE: 'hash',
+  TEXT_VARIABLE: 'text',
+  BOOLEAN_VARIABLE: 'circle-check',
 };
 
 const COMPONENT_TYPES: Record<string, boolean> = { COMPONENT: true, COMPONENT_SET: true, INSTANCE: true };

@@ -4,6 +4,7 @@
 
 type Matrix = [[number, number, number], [number, number, number]];
 type Listener = () => void;
+type ChangeListener = (event: { nodeChanges: unknown[] }) => void;
 
 let counter = 0;
 
@@ -39,6 +40,9 @@ export class FakeNode {
     this.id = `9:${++counter}`;
     this.type = type;
     this.name = name || type;
+    // Layers with corners of their own have a radius for each, and an ellipse says how much of it is drawn.
+    if (/^(FRAME|RECTANGLE|COMPONENT|INSTANCE)$/.test(type)) for (const c of ['topLeft', 'topRight', 'bottomRight', 'bottomLeft']) this[`${c}Radius`] = 0;
+    if (type === 'ELLIPSE') this.arcData = { startingAngle: 0, endingAngle: Math.PI * 2, innerRadius: 0 };
   }
 
   /** A group has no box of its own: it is as large as what it holds. */
@@ -131,6 +135,10 @@ export class FakeNode {
     this.w = w;
     this.h = h;
   }
+  rescale(scale: number): void {
+    this.w *= scale;
+    this.h *= scale;
+  }
 
   private detach(): void {
     const old = this.parent;
@@ -153,6 +161,8 @@ export class FakeNode {
   remove(): void {
     if (this.removed) return;
     this.removed = true;
+    // Figma drops a deleted layer from the selection.
+    page.selection = page.selection.filter((n) => n !== this);
     for (const c of this.children.slice()) c.remove();
     this.detach();
   }
@@ -165,6 +175,7 @@ export class FakeNode {
     copy.fills = this.fills;
     copy.strokes = this.strokes;
     copy.data = { ...this.data };
+    for (const key of Object.keys(this)) if (/Radius$/.test(key)) copy[key] = this[key];
     for (const c of this.children) {
       const kid = c.clone();
       kid.detach();
@@ -199,10 +210,64 @@ export class FakeNode {
     });
   }
 
+  /** Stands in for a picture: one byte per letter of the name, enough to tell two exports apart. */
+  async exportAsync(settings: unknown): Promise<Uint8Array> {
+    this.exported = settings;
+    return new Uint8Array(this.name.length);
+  }
+
+  /** Link the fill or the stroke to a colour style, which brings its paint along. */
+  async setFillStyleIdAsync(id: string): Promise<void> {
+    this.fillStyleId = id;
+    this.fills = (await styleById(id))?.paints;
+  }
+  async setStrokeStyleIdAsync(id: string): Promise<void> {
+    this.strokeStyleId = id;
+    this.strokes = (await styleById(id))?.paints;
+  }
+
+  /** Pattern paints go in this way. Groups have no fill. */
+  async setFillsAsync(paints: unknown): Promise<void> {
+    if (this.type === 'GROUP') throw new Error('no fills here');
+    this.fills = paints;
+  }
+
   async setVectorNetworkAsync(network: unknown): Promise<void> {
     this.vectorNetwork = network;
   }
+
+  /** A page tells its listeners about changes to its layers. Tests say what changed: the fake does not watch itself. */
+  private heard: ChangeListener[] = [];
+  on(event: string, fn: ChangeListener): void {
+    if (event === 'nodechange') this.heard.push(fn);
+  }
+  off(_event: string, fn: ChangeListener): void {
+    this.heard = this.heard.filter((h) => h !== fn);
+  }
+  get listening(): number {
+    return this.heard.length;
+  }
+  tell(nodeChanges: unknown[]): void {
+    for (const fn of this.heard.slice()) fn({ nodeChanges });
+  }
 }
+
+export interface FakeStyle {
+  id: string;
+  name: string;
+  type: 'PAINT';
+  paints: unknown[];
+}
+export interface FakeVariable {
+  id: string;
+  name: string;
+  variableCollectionId: string;
+  valuesByMode: Record<string, unknown>;
+}
+let styles: FakeStyle[] = [];
+let variables: FakeVariable[] = [];
+let collections: Array<{ id: string; name: string; defaultModeId: string }> = [];
+const styleById = async (id: string): Promise<FakeStyle | null> => styles.filter((s) => s.id === id)[0] || null;
 
 let page = new FakeNode('PAGE', 'Page 1');
 const listeners: Record<string, Listener[]> = {};
@@ -215,12 +280,21 @@ export interface Fake {
   add(type: string, name: string, x: number, y: number, w: number, h: number, parent?: FakeNode): FakeNode;
   /** Change the selection the way a click does: listeners hear about it. */
   select(nodes: FakeNode[]): void;
+  /** Go to a new, empty page. */
+  openPage(name: string): FakeNode;
+  /** Give the file colour styles and variables. */
+  library(own: { styles?: FakeStyle[]; variables?: FakeVariable[]; collections?: Array<{ id: string; name: string; defaultModeId: string }> }): void;
+  /** Events the sandbox pushed to the panel, by name. */
+  events: string[];
 }
 
 /** Install a fresh fake as the global `figma` and return the handles a test needs. */
 export function installFakeFigma(): Fake {
   page = new FakeNode('PAGE', 'Page 1');
   for (const key of Object.keys(listeners)) delete listeners[key];
+  styles = [];
+  variables = [];
+  collections = [];
   const make = (type: string) => () => {
     const node = new FakeNode(type);
     page.appendChild(node);
@@ -229,6 +303,19 @@ export function installFakeFigma(): Fake {
   const fake: Fake = {
     page,
     undoSteps: 0,
+    events: [],
+    library(own) {
+      styles = own.styles || [];
+      variables = own.variables || [];
+      collections = own.collections || [];
+    },
+    openPage(name) {
+      page = new FakeNode('PAGE', name);
+      fake.page = page;
+      api.currentPage = page;
+      for (const fn of listeners.currentpagechange || []) fn();
+      return page;
+    },
     add(type, name, x, y, w, h, parent) {
       const node = new FakeNode(type, name);
       node.resize(w, h);
@@ -268,6 +355,10 @@ export function installFakeFigma(): Fake {
       }
       return frame;
     },
+    createComponentFromNode(node: FakeNode): FakeNode {
+      node.type = 'COMPONENT';
+      return node;
+    },
     group(nodes: FakeNode[], parent: FakeNode, index?: number): FakeNode {
       const g = new FakeNode('GROUP', 'Group');
       parent.insertChild(index === undefined ? parent.children.length : index, g);
@@ -280,6 +371,15 @@ export function installFakeFigma(): Fake {
       if (bytes.length === 0) throw new Error('Empty image');
       return { hash: `image-${bytes.length}` };
     },
+    getImageByHash: (hash: string) => (/^image-\d+$/.test(hash) ? { hash, getBytesAsync: async () => new Uint8Array(Number(hash.slice(6))), getSizeAsync: async () => ({ width: 640, height: 480 }) } : null),
+    getLocalPaintStylesAsync: async () => styles,
+    getStyleByIdAsync: styleById,
+    variables: {
+      getLocalVariableCollectionsAsync: async () => collections,
+      getLocalVariablesAsync: async () => variables,
+      getVariableByIdAsync: async (id: string) => variables.filter((v) => v.id === id)[0] || null,
+      setBoundVariableForPaint: (paint: object, field: string, v: FakeVariable) => ({ ...paint, boundVariables: { [field]: { type: 'VARIABLE_ALIAS', id: v.id } } }),
+    },
     loadFontAsync: async () => undefined,
     getNodeByIdAsync: async (id: string) => page.descendants().filter((n) => n.id === id)[0] || null,
     on(event: string, fn: Listener): void {
@@ -289,6 +389,7 @@ export function installFakeFigma(): Fake {
       fake.undoSteps++;
     },
     notify: () => undefined,
+    ui: { postMessage: (msg: { event?: string }) => void fake.events.push(String(msg.event)) },
   };
   (globalThis as unknown as { figma: unknown }).figma = api;
   return fake;

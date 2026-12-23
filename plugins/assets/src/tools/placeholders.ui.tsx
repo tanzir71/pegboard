@@ -14,6 +14,7 @@ import {
   Icon,
   IconButton,
   Notice,
+  NumberField,
   Progress,
   Row,
   SectionHeader,
@@ -22,6 +23,7 @@ import {
   Stage,
   Toggle,
   useStored,
+  useToolStart,
   useToast,
   type ChipOption,
   type Option,
@@ -32,7 +34,7 @@ import { errorText, useDebounced, useTargets } from '../components/hooks';
 import { usePhotoThumbs } from '../components/usePhotoThumbs';
 import { WireBox } from '../components/WireBox';
 import { hexOr } from '../lib/hex';
-import { DEFAULT_TINT, MAX_BLUR, layerSeed, photoSize, randomSeed, wireframeSpec } from '../lib/placeholders';
+import { DEFAULT_TINT, MAX_BLUR, RATIOS, boxSize, layerSeed, photoSize, randomSeed, wireframeSpec, type WireWords } from '../lib/placeholders';
 import { isAborted } from '../net/http';
 import { loadPhoto } from '../net/photos';
 import type { Target, Targets } from '../sandbox/targets';
@@ -50,10 +52,39 @@ const skippedNote = (targets: Targets) =>
   targets.skipped > 0 ? `${pluralize(targets.skipped, 'selected layer')} cannot take a fill (text, groups or lines) and will be left alone.` : '';
 
 export function Placeholders() {
-  const [mode, setMode, ready] = useStored<Mode>('placeholders.tab', 'photos');
+  const [saved, setSaved, ready] = useStored<Mode>('placeholders.tab', 'photos');
+  // The Photos tool sends people here for wireframe boxes when there is no connection.
+  const start = useToolStart();
+  const [sent, setSent] = useState(start === 'wireframe');
+  const mode: Mode = sent ? 'wireframe' : saved;
+  const setMode = (next: Mode) => {
+    setSent(false);
+    setSaved(next);
+  };
   const targets = useTargets('placeholders.targets');
   const top = <Segmented value={mode} options={MODES} onChange={setMode} />;
   return mode === 'photos' ? <Photos targets={targets} ready={ready} top={top} onWireframe={() => setMode('wireframe')} /> : <Wireframe targets={targets} top={top} />;
+}
+
+interface BoxPrefs {
+  ratio: string;
+  side: number;
+}
+
+const BOX: BoxPrefs = { ratio: '4:3', side: 480 };
+
+/** The shape of a new box, for when nothing is selected. */
+function useNewBox() {
+  const [box, setBox] = useStored<BoxPrefs>('placeholders.box', BOX);
+  const size = boxSize(box.ratio, box.side);
+  const picker = (
+    <div class="k-stack">
+      <SectionHeader title="New box" meta={`${size.width} × ${size.height}`} />
+      <Chips value={box.ratio} options={RATIOS.map((r) => ({ value: r.id, label: r.id }))} onChange={(ratio) => setBox({ ...box, ratio })} />
+      <NumberField label="Longest side" suffix="px" min={8} max={10000} value={box.side} onInput={(side) => setBox({ ...box, side })} />
+    </div>
+  );
+  return { size, picker };
 }
 
 interface PhotoPrefs {
@@ -172,6 +203,19 @@ function Photos(props: { targets: Targets; ready: boolean; top: ComponentChildre
 
   const note = skippedNote(props.targets);
   const offline = thumbs.failed === count;
+
+  // With nothing selected the photos get new boxes of the chosen shape.
+  const fresh = useNewBox();
+  const news = picked.length > 0 ? picked : [0];
+  const add = async () => {
+    if (run) return;
+    try {
+      const made = await client.call('placeholders.add', { boxes: news.map(() => fresh.size) });
+      await start(made.map((layer, i) => ({ layer, index: news[i] })));
+    } catch (err) {
+      toast(errorText(err), true);
+    }
+  };
   return (
     <>
       <Body>
@@ -239,7 +283,7 @@ function Photos(props: { targets: Targets; ready: boolean; top: ComponentChildre
             )}
             <span class="k-muted">
               {layers.length === 0
-                ? 'Pick the photos you want, then select the layers to fill.'
+                ? `${picked.length > 0 ? pluralize(picked.length, 'picked photo') : 'The first photo'} in ${news.length === 1 ? 'a new box' : 'new boxes'}. Select layers to fill those instead.`
                 : picked.length > 0
                   ? `${pluralize(used, 'picked photo')} for ${pluralize(layers.length, 'layer')}, in reading order.`
                   : `The first ${layers.length === 1 ? 'photo goes' : `${layers.length} photos go`} to your ${layers.length === 1 ? 'layer' : 'layers in reading order'}. Click photos to choose others.`}
@@ -247,6 +291,7 @@ function Photos(props: { targets: Targets; ready: boolean; top: ComponentChildre
           </div>
         )}
 
+        {layers.length === 0 && !offline && fresh.picker}
         <div class="k-stack">
           <Slider label="Blur" value={prefs.blur} min={0} max={MAX_BLUR} step={1} onInput={(next) => patch({ blur: next })} />
           <Field label="Seed" mono value={prefs.seed} placeholder="pegboard" onInput={(next) => patch({ seed: next })} />
@@ -256,11 +301,17 @@ function Photos(props: { targets: Targets; ready: boolean; top: ComponentChildre
           Photos by Unsplash contributors, from picsum.photos. The same seed always gives the same photos. Only the seed and the size are sent.
         </span>
       </Body>
-      <Footer meta={layers.length > 0 ? `${pluralize(layers.length, 'layer')} selected` : 'Select the layers to fill'}>
+      <Footer meta={layers.length > 0 ? `${pluralize(layers.length, 'layer')} selected` : 'Nothing selected'}>
         {run && <Button onClick={() => abort.current?.abort()}>Stop</Button>}
-        <Button variant="primary" disabled={!!run || layers.length === 0} onClick={() => start(jobs)}>
-          Fill {layers.length > 0 ? pluralize(layers.length, 'layer') : 'layers'}
-        </Button>
+        {layers.length > 0 ? (
+          <Button variant="primary" disabled={!!run} onClick={() => start(jobs)}>
+            Fill {pluralize(layers.length, 'layer')}
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={!!run || offline} onClick={add}>
+            Add {pluralize(news.length, 'photo')}
+          </Button>
+        )}
       </Footer>
     </>
   );
@@ -270,26 +321,35 @@ interface WirePrefs {
   tint: string;
   cross: boolean;
   label: boolean;
+  words: WireWords;
+  text: string;
 }
 
-/** Shown in the preview when nothing is selected. */
-const SAMPLE_BOX = { width: 320, height: 200 };
+const WIRE: WirePrefs = { tint: DEFAULT_TINT, cross: true, label: true, words: 'size', text: '' };
+const WORDS: ReadonlyArray<Option<WireWords>> = [
+  { value: 'size', label: 'Size' },
+  { value: 'ratio', label: 'Ratio' },
+  { value: 'text', label: 'Own text' },
+];
 
 function Wireframe(props: { targets: Targets; top: ComponentChildren }) {
   const toast = useToast();
   const layers = props.targets.layers;
-  const [prefs, setPrefs] = useStored<WirePrefs>('placeholders.wireframe', { tint: DEFAULT_TINT, cross: true, label: true });
+  const [saved, setPrefs] = useStored<WirePrefs>('placeholders.wireframe', WIRE);
+  const prefs = { ...WIRE, ...saved };
+  const fresh = useNewBox();
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState('');
   const [shown, setShown] = useState(0);
   const patch = (next: Partial<WirePrefs>) => setPrefs({ ...prefs, ...next });
-  const look = { tint: hexOr(prefs.tint, DEFAULT_TINT), cross: prefs.cross, label: prefs.label };
+  const look = { tint: hexOr(prefs.tint, DEFAULT_TINT), cross: prefs.cross, label: prefs.label, words: prefs.words, text: prefs.text };
 
   const draw = async () => {
     if (busy) return;
     setBusy(true);
     setReport('');
     try {
+      if (layers.length === 0) await client.call('placeholders.add', { boxes: [fresh.size] });
       const res = await client.call('placeholders.wireframe', look);
       const parts: string[] = [];
       if (res.tintOnly > 0) parts.push(`${pluralize(res.tintOnly, 'layer')} inside an instance got the tint only: nothing can be added there.`);
@@ -305,7 +365,7 @@ function Wireframe(props: { targets: Targets; top: ComponentChildren }) {
 
   const note = skippedNote(props.targets);
   const index = Math.min(shown, Math.max(0, layers.length - 1));
-  const box = layers[index] || SAMPLE_BOX;
+  const box = layers[index] || fresh.size;
   return (
     <>
       <Body>
@@ -318,14 +378,16 @@ function Wireframe(props: { targets: Targets; top: ComponentChildren }) {
         <div class="k-stack">
           <ColorField label="Tint" value={prefs.tint} onInput={(tint) => patch({ tint })} />
           <Toggle label="Diagonal cross" checked={prefs.cross} onChange={(cross) => patch({ cross })} />
-          <Toggle label="Size label" checked={prefs.label} onChange={(label) => patch({ label })} />
+          <Toggle label="Label" checked={prefs.label} onChange={(label) => patch({ label })} />
+          {prefs.label && <Segmented label="Says" value={prefs.words} options={WORDS} onChange={(words) => patch({ words })} />}
+          {prefs.label && prefs.words === 'text' && <Field label="Text" value={prefs.text} placeholder="Team photo" onInput={(text) => patch({ text })} />}
         </div>
         {report && <Notice kind="warn">{report}</Notice>}
         {layers.length > 0 ? (
           <div>
             <SectionHeader title="Boxes" meta={layers.length} />
             {layers.map((layer, i) => {
-              const spec = wireframeSpec(layer.width, layer.height);
+              const spec = wireframeSpec(layer.width, layer.height, prefs.words, prefs.text);
               return (
                 <Row
                   key={layer.id}
@@ -344,14 +406,14 @@ function Wireframe(props: { targets: Targets; top: ComponentChildren }) {
             })}
           </div>
         ) : (
-          <Empty icon="frame" title="Select the shapes to turn into boxes" hint="Each one keeps its size and gets the tint, the cross and the label as real layers." />
+          fresh.picker
         )}
         {note && <span class="k-muted">{note}</span>}
-        <span class="k-muted">Works without a network. Run it again after resizing to redraw.</span>
+        <span class="k-muted">{layers.length > 0 ? 'Works without a network. Run it again after resizing to redraw.' : 'Works without a network. Select shapes to turn those into boxes instead.'}</span>
       </Body>
-      <Footer meta={layers.length > 0 ? `${pluralize(layers.length, 'layer')} selected` : 'No shapes selected'}>
-        <Button variant="primary" disabled={busy || layers.length === 0} onClick={draw}>
-          Draw {layers.length > 0 ? pluralize(layers.length, 'box', 'boxes') : 'boxes'}
+      <Footer meta={layers.length > 0 ? `${pluralize(layers.length, 'layer')} selected` : 'Nothing selected'}>
+        <Button variant="primary" disabled={busy} onClick={draw}>
+          {layers.length > 0 ? `Draw ${pluralize(layers.length, 'box', 'boxes')}` : 'Add box'}
         </Button>
       </Footer>
     </>

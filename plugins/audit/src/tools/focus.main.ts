@@ -1,9 +1,9 @@
 // Focus order, sandbox side: orders a frame's interactive layers, then draws or removes the numbered badges.
-import { pageOf, solidPaint } from '@ofp/sandbox';
+import { solidPaint } from '@ofp/sandbox';
 import { BADGE_SIZE, badgeWidth, mergeOrder, parseSaved, readingOrder, toLocalDelta, type SavedOrder, type Transform } from '../lib/order';
 import type { ScopeArg, ScopeInfo } from '../lib/scope';
 import type { TargetInfo } from '../lib/targets';
-import { GENERATED_KEY } from './common.main';
+import { GENERATED_KEY, pickHolder, type Holder } from './common.main';
 import { collectTargets } from './touch.main';
 
 /** On the frame: the saved order and the id of its badge group. */
@@ -15,8 +15,6 @@ const GROUP_NAME = 'Focus order';
 // The badges are the person's content on the canvas. Plum with a white edge reads on light and dark designs alike.
 const BADGE_FILL = { r: 0.416, g: 0.263, b: 0.4 };
 const WHITE = { r: 1, g: 1, b: 1 };
-
-type Holder = SceneNode & ChildrenMixin;
 
 export interface FocusData {
   /** The frame, shaped like every other scan's scope so the panel can re-read it after a row click. */
@@ -38,25 +36,7 @@ export interface FocusData {
   hidden: number;
 }
 
-const HOLDERS: Partial<Record<SceneNode['type'], true>> = { FRAME: true, COMPONENT: true, COMPONENT_SET: true, INSTANCE: true, SECTION: true, GROUP: true };
-
-async function pickFrame(scope: ScopeArg): Promise<Holder> {
-  let node: BaseNode | null = null;
-  if (Array.isArray(scope) && scope.length > 0) {
-    const found = await figma.getNodeByIdAsync(scope[0]);
-    if (found && !found.removed && pageOf(found) === figma.currentPage) node = found;
-  }
-  if (!node) {
-    const sel = figma.currentPage.selection;
-    if (sel.length === 0) throw new Error('Select a frame first.');
-    if (sel.length > 1) throw new Error('Select one frame. The tab order is worked out for a single screen.');
-    node = sel[0];
-  }
-  if (node.type === 'PAGE' || node.type === 'DOCUMENT' || !HOLDERS[(node as SceneNode).type] || !('children' in node)) {
-    throw new Error('Select a frame, component or section. A single layer has no tab order.');
-  }
-  return node as Holder;
-}
+const pickFrame = (scope: ScopeArg): Promise<Holder> => pickHolder(scope, { many: 'Select one frame. The tab order is worked out for a single screen.', single: 'Select a frame, component or section. A single layer has no tab order.' });
 
 /** New layers inside a component would show up in every instance, and instances take no new layers at all. */
 function takesBadges(frame: Holder): boolean {

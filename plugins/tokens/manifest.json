@@ -7,14 +7,17 @@
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
   "networkAccess": { "allowedDomains": ["none"] },
+  "permissions": ["teamlibrary"],
   "menu": [
     { "name": "All tools", "command": "home" },
     { "separator": true },
     { "name": "Export tokens", "command": "export" },
     { "name": "Import tokens", "command": "import" },
-    { "name": "Styles to variables", "command": "styles" },
     { "name": "Scales", "command": "scales" },
+    { "name": "Styles to variables", "command": "styles" },
+    { "name": "Bulk edit", "command": "bulk" },
     { "name": "Modes", "command": "modes" },
+    { "name": "Usage", "command": "usage" },
     { "name": "Rebind", "command": "rebind" }
   ]
 }

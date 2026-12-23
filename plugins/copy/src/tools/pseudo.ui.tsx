@@ -6,6 +6,7 @@ import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { oneLine } from '../components/Marked';
 import { useShow } from '../components/show';
+import { leftOut } from '../components/variables';
 import { DEFAULT_PSEUDO, pseudoLocalize, type PseudoOptions } from '../lib/pseudo';
 import type { GatherResult } from '../lib/translate';
 import type { PseudoResult } from './pseudo.main';
@@ -37,7 +38,7 @@ function samplesOf(gathered: GatherResult | null): string[] {
 export function PseudoLocalize() {
   const toast = useToast();
   const selection = useSelection();
-  const [stored, setStored] = useStored<Settings>('pseudo.settings', DEFAULTS);
+  const [stored, setStored, ready] = useStored<Settings>('pseudo.settings', DEFAULTS);
   const settings: Settings = { ...DEFAULTS, ...stored, options: { ...DEFAULT_PSEUDO, ...(stored ? stored.options : {}) } };
   const { options } = settings;
   const patch = (next: Partial<Settings>) => setStored({ ...settings, ...next });
@@ -50,19 +51,20 @@ export function PseudoLocalize() {
   useEffect(() => client.on<{ done: number }>('pseudo.progress', (p) => setDone(p.done)), []);
   // The same read as Translate: the selected frames and the text inside them.
   useEffect(() => {
-    if (busy || result) return;
+    if (!ready || busy || result) return;
     let alive = true;
-    client.call('translate.gather', { hidden: true }).then(
+    client.call('translate.gather', { hidden: true, inPlace: settings.inPlace }).then(
       (next) => alive && setGathered(next),
       () => alive && setGathered(null),
     );
     return () => {
       alive = false;
     };
-  }, [selection, busy, result]);
+  }, [ready, selection, settings.inPlace, busy, result]);
 
   const samples = useMemo(() => samplesOf(gathered), [gathered]);
   const strings = gathered ? gathered.frames.reduce((sum, f) => sum + f.strings.length, 0) : 0;
+  const variables = settings.inPlace && gathered && gathered.bound > 0 ? `${leftOut(gathered.bound)} A copy can change ${gathered.bound === 1 ? 'it' : 'them'} too.` : '';
   const nothing = !options.accents && !options.brackets && options.expand <= 0;
 
   const apply = async () => {
@@ -85,7 +87,7 @@ export function PseudoLocalize() {
       <Body>
         {busy && <Progress value={strings > 0 && done > 0 ? done / strings : undefined} />}
         {selection.count === 0 && <Empty icon="frame" title="Select the frames to test" hint="Their text turns longer and accented, so tight layouts show up before the real translation." />}
-        {selection.count > 0 && gathered && samples.length === 0 && <Empty icon="text" title="No text to change" hint="The selection holds only numbers, symbols or placeholders." />}
+        {selection.count > 0 && gathered && samples.length === 0 && <Empty icon="text" title="No text to change" hint={variables || 'The selection holds only numbers, symbols or placeholders.'} />}
         {samples.length > 0 && (
           <div class="k-stack">
             <SectionHeader title="From your selection" meta={pluralize(strings, 'text layer')} />
@@ -109,6 +111,7 @@ export function PseudoLocalize() {
           <Toggle label="Brackets around each text, to spot cut-offs" checked={options.brackets} onChange={(brackets) => option({ brackets })} />
           <Toggle label="Change the frames themselves, without a copy" checked={settings.inPlace} onChange={(inPlace) => patch({ inPlace })} />
         </div>
+        {variables !== '' && samples.length > 0 && <span class="k-muted">{variables}</span>}
         {nothing ? <Notice kind="warn">Every option is off, so nothing would change.</Notice> : <span class="k-muted">Placeholders such as {'{count}'}, numbers, links and markup stay as they are.</span>}
       </Body>
       <Footer meta={busy ? (done > 0 ? `${pluralize(done, 'text layer')} so far` : 'Working') : selectionLabel(selection)}>
@@ -133,6 +136,7 @@ function Overflowing(props: { result: PseudoResult; onBack: () => void }) {
         {result.missingFont > 0 && <Notice kind="warn">{pluralize(result.missingFont, 'layer')} skipped because a font is not installed.</Notice>}
         {result.unmeasured > 0 && <Notice kind="warn">{pluralize(result.unmeasured, 'fixed-size layer')} could not be measured, so check {result.unmeasured === 1 ? 'it' : 'them'} by eye.</Notice>}
         {result.truncated && <Notice kind="warn">The selection is very large, so only the first part was changed.</Notice>}
+        {result.bound > 0 && <span class="k-muted">{pluralize(result.bound, 'layer')} left alone: {result.bound === 1 ? 'it shows' : 'they show'} a variable.</span>}
         {result.unchanged > 0 && <span class="k-muted">{pluralize(result.unchanged, 'layer')} left alone: only numbers, symbols or placeholders.</span>}
       </div>
       <Body flush>

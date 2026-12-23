@@ -1,9 +1,10 @@
 // Noise, sandbox side: lays a tile over the selected layers, as a new rectangle or as an extra fill.
-import { insideInstance } from '@ofp/sandbox';
+import { insideInstance, pause } from '@ofp/sandbox';
 import type { NoiseBlend } from '../lib/noise';
-import { anchorFor, copyCorners, insertAfter, pageTransform, sizeOf } from '../sandbox/pixels';
+import { leadersFirst, partners, sameFills } from '../sandbox/partners';
+import { anchorFor, copyCorners, coverFrame, insertAfter, pageTransform, sizeOf } from '../sandbox/pixels';
 
-// On a noise rectangle: the id of the layer it covers. Applying again replaces it instead of stacking another.
+// On a noise rectangle: the layer it covers. Applying again replaces it instead of stacking another.
 const COVER_KEY = 'pegboard-noise-for';
 // On a layer that was given a noise fill: that fill's image hash, for the same reason.
 const FILL_KEY = 'pegboard-noise-fill';
@@ -35,7 +36,13 @@ export const noiseHandlers = {
     const tile: ImagePaint = { type: 'IMAGE', imageHash: image.hash, scaleMode: 'TILE', scalingFactor: p.density === 2 ? 0.5 : 1 };
     const result: NoiseApplied = { applied: 0, replaced: 0, skipped: 0 };
 
-    for (const node of selection) {
+    const covers = partners(COVER_KEY);
+    const targets = p.mode === 'fill' ? { nodes: selection, lost: 0 } : await covers.owners(selection);
+    result.skipped = targets.lost;
+
+    let since = 0;
+    for (const { node, leaders } of await leadersFirst(targets.nodes)) {
+      if (++since % 50 === 0) await pause();
       const size = sizeOf(node);
       if (!(size.width > 0) || !(size.height > 0)) {
         result.skipped++;
@@ -45,6 +52,11 @@ export const noiseHandlers = {
       if (p.mode === 'fill') {
         if (!('fills' in node) || node.fills === figma.mixed) {
           result.skipped++;
+          continue;
+        }
+        if (leaders.some((leader) => sameFills(leader, node))) {
+          // An instance whose main component just got the texture shows it too.
+          result.applied++;
           continue;
         }
         const old = node.getPluginData(FILL_KEY);
@@ -58,41 +70,29 @@ export const noiseHandlers = {
         continue;
       }
 
+      const found = await covers.find(node, true);
+      result.applied++;
+      result.replaced += found.own.length;
+      if (covers.arrived(found.inherited)) {
+        covers.clear(found.own);
+        continue;
+      }
+      result.replaced += found.inherited.length;
+      covers.clear(found.own.concat(found.inherited));
+
       const rect = figma.createRectangle();
       rect.name = 'Noise';
       rect.fills = [tile];
       rect.blendMode = blend;
       rect.opacity = opacity;
       rect.resize(Math.max(0.01, size.width), Math.max(0.01, size.height));
-      rect.setPluginData(COVER_KEY, node.id);
-
       if ((node.type === 'FRAME' || node.type === 'COMPONENT') && !insideInstance(node)) {
-        for (const child of node.children.slice()) {
-          if (child.getPluginData(COVER_KEY) === node.id) {
-            child.remove();
-            result.replaced++;
-          }
-        }
-        node.appendChild(rect);
-        if (node.layoutMode !== 'NONE') rect.layoutPositioning = 'ABSOLUTE';
-        rect.x = 0;
-        rect.y = 0;
-        rect.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
-        // A frame that clips its content rounds the texture for us; one that does not needs matching corners.
-        if (!node.clipsContent) copyCorners(node, rect);
+        coverFrame(node, rect, 'top', covers.lists);
       } else {
-        const anchor = anchorFor(node, 'over');
-        const siblings = anchor.parent ? anchor.parent.children.slice() : [];
-        for (const sibling of siblings) {
-          if (sibling.getPluginData(COVER_KEY) === node.id) {
-            sibling.remove();
-            result.replaced++;
-          }
-        }
-        insertAfter(rect, anchor, pageTransform(node));
+        insertAfter(rect, anchorFor(node, 'over'), pageTransform(node), false, covers.lists);
         copyCorners(node, rect);
       }
-      result.applied++;
+      covers.join(node, rect);
     }
 
     figma.commitUndo();

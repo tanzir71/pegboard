@@ -76,6 +76,26 @@ export function rasterSize(layerSide: number): number {
   return Math.min(1024, Math.max(64, Math.ceil(side * 2)));
 }
 
+/** How many avatars a group shows, and the number on the counter behind them (0 for none). */
+export function stackOf(total: number, most: number): { shown: number; more: number } {
+  const shown = Math.min(total, Math.max(1, Math.round(most)));
+  return { shown, more: total - shown };
+}
+
+/** Overlap and white edge of the avatars in a group, for their size. Letters need more of the circle than a face does. */
+export function stackLook(size: number, letters = false): { overlap: number; ring: number } {
+  return { overlap: Math.round(size * (letters ? 0.18 : 0.28)), ring: Math.max(1, Math.round(size / 20)) };
+}
+
+/** Height of the letters as a share of the avatar. In a group the next avatar must not cover them. */
+export const LETTERS = 0.42;
+export const GROUP_LETTERS = 0.3;
+
+/** Font size of the counter, smaller for longer numbers so they stay inside it. */
+export function counterFont(size: number, text: string): number {
+  return Math.max(1, Math.round(size * 0.36 * Math.min(1, 3.2 / Math.max(1, text.length))));
+}
+
 /** Grid columns for `count` avatars: one row up to eight, then rows of eight. */
 export function gridColumns(count: number): number {
   return Math.max(1, Math.min(8, count));

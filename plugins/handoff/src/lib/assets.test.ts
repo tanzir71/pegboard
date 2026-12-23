@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv } from '@ofp/shared';
 import {
   ASSET_PRESETS,
+  assetPaths,
   constraintLabel,
   exportFileName,
   findIssues,
@@ -9,6 +10,7 @@ import {
   missing2x,
   missingFromPreset,
   outputSize,
+  parseSize,
   presetById,
   sameSettings,
   settingsLabel,
@@ -23,8 +25,9 @@ const svg: AssetSetting = { format: 'SVG', suffix: '', constraint: 'scale', valu
 const item = (id: string, name: string, settings: AssetSetting[], width = 24, height = 24): AssetItem => ({ id, name, type: 'FRAME', width, height, settings });
 
 describe('presets', () => {
-  it('offers the four presets from the brief', () => {
-    expect(ASSET_PRESETS.map((p) => p.label)).toEqual(['PNG 1x and 2x', 'PNG 1x, 2x and 3x', 'SVG', 'PDF']);
+  it('offers bitmaps in the usual sizes and both vector formats', () => {
+    expect(ASSET_PRESETS.map((p) => p.label)).toEqual(['PNG 1x', 'PNG 1x and 2x', 'PNG 1x, 2x and 3x', 'PNG 1x to 4x, for Android', 'JPG 1x and 2x', 'SVG', 'PDF']);
+    expect(presetById('png-5')?.settings.map((s) => s.suffix)).toEqual(['', '@1.5x', '@2x', '@3x', '@4x']);
     expect(presetById('png-3')?.settings).toEqual([png(1), png(2), png(3)]);
     expect(presetById('pdf')?.settings).toEqual([{ format: 'PDF', suffix: '', constraint: 'scale', value: 1 }]);
     expect(presetById('nope')).toBeNull();
@@ -133,5 +136,56 @@ describe('manifestCsv', () => {
   });
   it('writes only the header for an empty list', () => {
     expect(manifestCsv([])).toBe('Layer,Type,Width,Height,Format,Size,Suffix,File,Output width,Output height,Issues\r\n');
+  });
+});
+
+describe('parseSize', () => {
+  it('reads what the export panel reads', () => {
+    expect(parseSize('2x')).toEqual({ constraint: 'scale', value: 2 });
+    expect(parseSize(' 1,5 X ')).toEqual({ constraint: 'scale', value: 1.5 });
+    expect(parseSize('3')).toEqual({ constraint: 'scale', value: 3 });
+    expect(parseSize('512w')).toEqual({ constraint: 'width', value: 512 });
+    expect(parseSize('h200')).toEqual({ constraint: 'height', value: 200 });
+  });
+  it('refuses the rest', () => {
+    for (const bad of ['', 'big', '0x', '-2x', '512px', 'w2h', '99999w', '500x']) expect([bad, parseSize(bad)]).toEqual([bad, null]);
+  });
+});
+
+describe('assetPaths', () => {
+  const items = [
+    item('1', 'icon/Arrow Left', [svg, png(1), png(2)]),
+    item('2', 'Icon/arrow left', [svg]),
+    item('3', 'Card: 50% / CON', [png(1.5), { format: 'JPG', suffix: '', constraint: 'width', value: 512 }]),
+    item('4', '2x sale', [png(3)]),
+  ];
+  const paths = (naming: Parameters<typeof assetPaths>[1]) => assetPaths(items, naming).files.map((f) => f.path);
+  it('keeps the names of the layers, made safe and different', () => {
+    expect(paths('figma')).toEqual(['icon/Arrow Left.svg', 'icon/Arrow Left.png', 'icon/Arrow Left@2x.png', 'Icon/arrow left-2.svg', 'Card- 50%/CON-@1.5x.png', 'Card- 50%/CON-.jpg', '2x sale@3x.png']);
+  });
+  it('writes one case throughout', () => {
+    expect(paths('kebab').slice(0, 4)).toEqual(['icon/arrow-left.svg', 'icon/arrow-left.png', 'icon/arrow-left@2x.png', 'icon/arrow-left-2.svg']);
+    expect(paths('snake')[3]).toBe('icon/arrow_left_2.svg');
+  });
+  it('sorts bitmaps by density for Android, with names it accepts', () => {
+    const android = paths('android');
+    expect(android.slice(0, 4)).toEqual(['svg/icon_arrow_left.svg', 'res/drawable-mdpi/icon_arrow_left.png', 'res/drawable-xhdpi/icon_arrow_left.png', 'svg/icon_arrow_left_2.svg']);
+    expect(android[4]).toMatch(/^res\/drawable-hdpi\//);
+    expect(android[5]).toMatch(/^res\/drawable-nodpi\//);
+    for (const path of android) expect(path.split('/').pop()).toMatch(/^[a-z][a-z0-9_]*\.(svg|png|jpg)$/);
+  });
+  it('writes an image set with its Contents.json for Xcode', () => {
+    const { files, extra } = assetPaths([item('1', 'icon/Star', [png(1), png(2), png(3)]), item('2', 'Logo', [svg])], 'ios');
+    expect(files.map((f) => f.path)).toEqual(['Assets.xcassets/icon/Star.imageset/Star.png', 'Assets.xcassets/icon/Star.imageset/Star@2x.png', 'Assets.xcassets/icon/Star.imageset/Star@3x.png', 'Assets.xcassets/Logo.imageset/Logo.svg']);
+    expect(extra.map((e) => e.path)).toEqual(['Assets.xcassets/icon/Star.imageset/Contents.json', 'Assets.xcassets/Logo.imageset/Contents.json', 'Assets.xcassets/Contents.json']);
+    expect(extra[0].json).toEqual({ images: [{ filename: 'Star.png', idiom: 'universal', scale: '1x' }, { filename: 'Star@2x.png', idiom: 'universal', scale: '2x' }, { filename: 'Star@3x.png', idiom: 'universal', scale: '3x' }], info: { author: 'xcode', version: 1 } });
+    expect(extra[1].json).toMatchObject({ images: [{ filename: 'Logo.svg', idiom: 'universal' }], properties: { 'preserves-vector-representation': true } });
+  });
+  it('never writes the same path twice', () => {
+    const many = Array.from({ length: 5 }, (_v, i) => item(String(i), i % 2 ? 'A/b' : 'a/B', [png(1), png(1), svg]));
+    for (const naming of ['figma', 'kebab', 'snake', 'ios', 'android'] as const) {
+      const all = assetPaths(many, naming).files.map((f) => f.path.toLowerCase());
+      expect([naming, new Set(all).size]).toEqual([naming, 15]);
+    }
   });
 });

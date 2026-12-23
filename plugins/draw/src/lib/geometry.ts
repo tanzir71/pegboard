@@ -66,6 +66,29 @@ export function cubicPoint(from: Point, c: Cubic, t: number): Point {
   };
 }
 
+/** How far it is from a point to a closed outline in one direction, or null when the outline is not that way. */
+export function reach(from: Point, way: Point, outline: ReadonlyArray<Point>): number | null {
+  let best: number | null = null;
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length];
+    const ex = q.x - p.x;
+    const ey = q.y - p.y;
+    const turn = way.x * ey - way.y * ex;
+    if (Math.abs(turn) < 1e-9) return;
+    const far = ((p.x - from.x) * ey - (p.y - from.y) * ex) / turn;
+    const along = ((p.x - from.x) * way.y - (p.y - from.y) * way.x) / turn;
+    if (far >= -1e-6 && along >= -1e-6 && along <= 1 + 1e-6 && (best === null || far < best)) best = Math.max(0, far);
+  });
+  return best;
+}
+
+/** The part two boxes share. Its width or height is zero or less when they are apart. */
+export function overlap(a: Rect, b: Rect): Rect {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return { x, y, w: Math.min(a.x + a.w, b.x + b.w) - x, h: Math.min(a.y + a.h, b.y + b.h) - y };
+}
+
 /** The box around a spline, found by sampling each curve. Close enough to fit a shape into a frame. */
 export function splineBounds(spline: Spline, samples = 24): Rect {
   let minX = spline.start.x;

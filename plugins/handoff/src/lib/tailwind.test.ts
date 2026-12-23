@@ -77,6 +77,8 @@ describe('declsToClasses', () => {
     expect(tw([['border', '3px dashed #000000']])).toBe('border-[3px] border-dashed border-black');
     expect(tw([['border-bottom', '1px solid #D8DDE3'], ['border-top', '2px solid #D8DDE3']])).toBe('border-b border-[#D8DDE3] border-t-2');
     expect(tw([['outline', '2px solid #6A4366']])).toBe('outline outline-2 outline-[#6A4366]');
+    // bg-[…] cannot say where a picture stops, so a gradient border is the whole property.
+    expect(tw([['background', 'linear-gradient(#FFF, #FFF) padding-box, linear-gradient(90deg, #F00, #00F) border-box']])).toBe('[background:linear-gradient(#FFF,#FFF)_padding-box,linear-gradient(90deg,#F00,#00F)_border-box]');
     expect(tw([['border-radius', '8px']])).toBe('rounded-lg');
     expect(tw([['border-radius', '4px']])).toBe('rounded-[4px]');
     expect(tw([['border-radius', '50%']])).toBe('rounded-full');
@@ -130,6 +132,6 @@ describe('a real layer', () => {
     const row = sampleToolRow().root;
     const classes = (useVariables: boolean) => tw(nodeStyle(row, null, { units: 'px', useVariables }).decls);
     expect(classes(false)).toBe('flex items-center gap-3 px-4 py-3 w-[336px] bg-white border-b border-[#D8DDE3]');
-    expect(classes(true)).toBe('flex items-center gap-3 px-4 py-3 w-[336px] bg-[color:var(--surface-card)] border-b border-[color:var(--surface-border)]');
+    expect(classes(true)).toBe('flex items-center gap-[var(--space-3)] px-[var(--space-4)] py-3 w-[336px] bg-[color:var(--surface-card)] border-b border-[color:var(--surface-border)]');
   });
 });

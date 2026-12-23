@@ -3,7 +3,8 @@ import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Button } from '@ofp/kit';
 
-export function FileButton(props: { accept: string; onFile: (file: File) => void; children?: ComponentChildren }) {
+/** With `onFiles`, several files can be chosen at once. */
+export function FileButton(props: { accept: string; onFile?: (file: File) => void; onFiles?: (files: File[]) => void; children?: ComponentChildren }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -15,10 +16,14 @@ export function FileButton(props: { accept: string; onFile: (file: File) => void
         type="file"
         hidden
         accept={props.accept}
+        multiple={props.onFiles !== undefined}
         onChange={(e) => {
           const el = e.currentTarget as HTMLInputElement;
-          const file = el.files ? el.files[0] : undefined;
-          if (file) props.onFile(file);
+          const files = Array.from(el.files ?? []);
+          if (files.length > 0) {
+            props.onFiles?.(files);
+            props.onFile?.(files[0]);
+          }
           // Cleared so choosing the same file again still fires.
           el.value = '';
         }}
@@ -27,8 +32,8 @@ export function FileButton(props: { accept: string; onFile: (file: File) => void
   );
 }
 
-/** Lets a file be dropped anywhere on its children. */
-export function FileDrop(props: { onFile: (file: File) => void; children?: ComponentChildren }) {
+/** Lets a file, or several with `onFiles`, be dropped anywhere on its children. */
+export function FileDrop(props: { onFile?: (file: File) => void; onFiles?: (files: File[]) => void; children?: ComponentChildren }) {
   const [over, setOver] = useState(false);
   return (
     <div
@@ -40,11 +45,12 @@ export function FileDrop(props: { onFile: (file: File) => void; children?: Compo
       onDragLeave={() => setOver(false)}
       onDrop={(e) => {
         setOver(false);
-        const file = e.dataTransfer?.files[0];
+        const files = Array.from(e.dataTransfer?.files ?? []);
         // Dropped text is left to the text box itself.
-        if (!file) return;
+        if (files.length === 0) return;
         e.preventDefault();
-        props.onFile(file);
+        props.onFiles?.(files);
+        props.onFile?.(files[0]);
       }}
     >
       {props.children}

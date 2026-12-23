@@ -7,11 +7,15 @@ import {
   fractionalDetail,
   fractionalKeys,
   groupFindings,
+  groupSides,
   isDefaultName,
   isFractional,
+  isSafe,
   mergeSwitches,
+  parseIgnored,
   roundBox,
   totalIssues,
+  withIgnored,
   type BoxChecks,
   type Finding,
 } from './lint';
@@ -81,10 +85,12 @@ describe('summaries', () => {
   const finding = (rule: Finding['rule'], n: number): Finding => ({ rule, id: `${rule}:${n}`, name: `Layer ${n}`, path: `Screen / Layer ${n}`, detail: '' });
   const findings = [finding('unboundPaint', 1), finding('fractional', 1), finding('noTextStyle', 1), finding('unboundPaint', 2), finding('hidden', 1)];
 
-  it('has the eight rules, all on by default', () => {
-    expect(RULES.map((r) => r.id)).toEqual(['unboundPaint', 'noTextStyle', 'defaultName', 'hidden', 'missingFont', 'emptyContainer', 'fractional', 'lowOpacity']);
-    expect(Object.keys(DEFAULT_SWITCHES).sort()).toEqual(RULES.map((r) => r.id).sort());
-    expect(Object.values(DEFAULT_SWITCHES).every(Boolean)).toBe(true);
+  it('keeps the first eight rules and has every rule on but fixed sizes', () => {
+    const ids = RULES.map((r) => r.id);
+    for (const id of ['unboundPaint', 'noTextStyle', 'defaultName', 'hidden', 'missingFont', 'emptyContainer', 'fractional', 'lowOpacity']) expect(ids).toContain(id);
+    expect(ids.length).toBe(17);
+    expect(Object.keys(DEFAULT_SWITCHES).sort()).toEqual(ids.slice().sort());
+    expect(ids.filter((id) => !DEFAULT_SWITCHES[id])).toEqual(['size']);
   });
 
   it('counts only the rules that are on', () => {
@@ -108,7 +114,7 @@ describe('summaries', () => {
 
   it('groups findings by rule in rule order', () => {
     const groups = groupFindings({ findings, counts }, DEFAULT_SWITCHES, 'all');
-    expect(groups.map((g) => g.rule.id)).toEqual(['unboundPaint', 'noTextStyle', 'hidden', 'fractional']);
+    expect(groups.map((g) => g.rule.id)).toEqual(['unboundPaint', 'noTextStyle', 'fractional', 'hidden']);
     expect(groups[0].count).toBe(20);
     expect(groups[0].rows.map((r) => r.id)).toEqual(['unboundPaint:1', 'unboundPaint:2']);
   });
@@ -117,5 +123,40 @@ describe('summaries', () => {
     expect(groupFindings({ findings, counts }, DEFAULT_SWITCHES, 'layers').map((g) => g.rule.id)).toEqual(['hidden']);
     expect(groupFindings({ findings, counts }, DEFAULT_SWITCHES, 'layout').map((g) => g.rule.id)).toEqual(['fractional']);
     expect(groupFindings({ findings, counts }, { ...DEFAULT_SWITCHES, unboundPaint: false }, 'colour')).toEqual([]);
+  });
+});
+
+describe('sides with the same value', () => {
+  const side = (field: string, label: string, value: number) => ({ field, label, value });
+  const four = (l: number, r: number, t: number, b: number) => [side('l', 'Left', l), side('r', 'Right', r), side('t', 'Top', t), side('b', 'Bottom', b)];
+  it('names each group', () => {
+    expect(groupSides(four(16, 16, 16, 16), 4)).toEqual([{ fields: ['l', 'r', 't', 'b'], label: '', value: 16 }]);
+    expect(groupSides(four(16, 16, 12, 8), 4).map((g) => `${g.label} ${g.value}`)).toEqual(['Left and right 16', 'Top 12', 'Bottom 8']);
+    // Three alike while the fourth is zero and was never passed in: not "all".
+    expect(groupSides(four(16, 16, 16, 0).slice(0, 3), 4)[0].label).toBe('Left, right and top');
+  });
+});
+
+describe('ignored rules on a layer', () => {
+  it('adds, removes and leaves nothing behind', () => {
+    const one = withIgnored('', 'padding', true);
+    expect(parseIgnored(one)).toEqual(['padding']);
+    const two = withIgnored(one, 'gap', true);
+    expect(parseIgnored(two)).toEqual(['padding', 'gap']);
+    expect(withIgnored(withIgnored(two, 'gap', false), 'padding', false)).toBe('');
+  });
+  it('reads damaged data as nothing ignored', () => {
+    expect(parseIgnored('{')).toEqual([]);
+    expect(parseIgnored('{"padding":true}')).toEqual([]);
+    expect(parseIgnored('["padding","no such rule"]')).toEqual(['padding']);
+  });
+});
+
+describe('safe fixes', () => {
+  it('are the ones that change nothing visible, and rounding', () => {
+    expect(isSafe({})).toBe(false);
+    expect(isSafe({ fix: { kind: 'variable', to: 'space/4', value: '16', exact: true } })).toBe(true);
+    expect(isSafe({ fix: { kind: 'variable', to: 'space/4', value: '16', exact: false } })).toBe(false);
+    expect(isSafe({ fix: { kind: 'round', to: '12', value: '', exact: false } })).toBe(true);
   });
 });

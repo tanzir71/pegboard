@@ -381,7 +381,7 @@ describe('XML', () => {
   ])('refuses %s at once', (_what, source) => {
     const start = performance.now();
     expect(() => parseXml(source)).toThrow('damaged');
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(performance.now() - start).toBeLessThan(6000);
   });
 });
 

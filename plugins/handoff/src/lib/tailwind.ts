@@ -11,17 +11,17 @@ export interface TailwindOptions {
 }
 
 /** Tailwind's default spacing scale: pixels to step. */
-const SPACING: Record<string, string> = {
+export const SPACING: Record<string, string> = {
   0: '0', 1: 'px', 2: '0.5', 4: '1', 6: '1.5', 8: '2', 10: '2.5', 12: '3', 14: '3.5', 16: '4', 20: '5', 24: '6', 28: '7', 32: '8', 36: '9', 40: '10', 44: '11', 48: '12',
   56: '14', 64: '16', 80: '20', 96: '24', 112: '28', 128: '32', 144: '36', 160: '40', 176: '44', 192: '48', 208: '52', 224: '56', 240: '60', 256: '64', 288: '72', 320: '80', 384: '96',
 };
-const FONT_SIZE: Record<string, string> = { 12: 'xs', 14: 'sm', 16: 'base', 18: 'lg', 20: 'xl', 24: '2xl', 30: '3xl', 36: '4xl', 48: '5xl', 60: '6xl', 72: '7xl', 96: '8xl', 128: '9xl' };
-const FONT_WEIGHT: Record<string, string> = { 100: 'thin', 200: 'extralight', 300: 'light', 400: 'normal', 500: 'medium', 600: 'semibold', 700: 'bold', 800: 'extrabold', 900: 'black' };
-const LEADING_PX: Record<string, string> = { 12: '3', 16: '4', 20: '5', 24: '6', 28: '7', 32: '8', 36: '9', 40: '10' };
-const LEADING_RATIO: Record<string, string> = { 1: 'none', 1.25: 'tight', 1.375: 'snug', 1.5: 'normal', 1.625: 'relaxed', 2: 'loose' };
-const TRACKING: Record<string, string> = { '-0.05em': 'tighter', '-0.025em': 'tight', '0.025em': 'wide', '0.05em': 'wider', '0.1em': 'widest' };
+export const FONT_SIZE: Record<string, string> = { 12: 'xs', 14: 'sm', 16: 'base', 18: 'lg', 20: 'xl', 24: '2xl', 30: '3xl', 36: '4xl', 48: '5xl', 60: '6xl', 72: '7xl', 96: '8xl', 128: '9xl' };
+export const FONT_WEIGHT: Record<string, string> = { 100: 'thin', 200: 'extralight', 300: 'light', 400: 'normal', 500: 'medium', 600: 'semibold', 700: 'bold', 800: 'extrabold', 900: 'black' };
+export const LEADING_PX: Record<string, string> = { 12: '3', 16: '4', 20: '5', 24: '6', 28: '7', 32: '8', 36: '9', 40: '10' };
+export const LEADING_RATIO: Record<string, string> = { 1: 'none', 1.25: 'tight', 1.375: 'snug', 1.5: 'normal', 1.625: 'relaxed', 2: 'loose' };
+export const TRACKING: Record<string, string> = { '-0.05em': 'tighter', '-0.025em': 'tight', '0.025em': 'wide', '0.05em': 'wider', '0.1em': 'widest' };
 // Only the radius names that mean the same size in Tailwind 3 and 4.
-const RADIUS: Record<string, string> = { 6: 'md', 8: 'lg', 12: 'xl', 16: '2xl', 24: '3xl' };
+export const RADIUS: Record<string, string> = { 6: 'md', 8: 'lg', 12: 'xl', 16: '2xl', 24: '3xl' };
 const BORDER_WIDTH: Record<string, string> = { 1: '', 2: '-2', 4: '-4', 8: '-8' };
 
 /** Pixels from "12px", "0" or "-4px"; null when the value is not a pixel length. */
@@ -49,6 +49,7 @@ export function space(prefix: string, pxValue: number, units: 'px' | 'rem' = 'px
 }
 
 function lengthClass(prefix: string, value: string, units: 'px' | 'rem'): string {
+  if (value === '100%') return `${prefix}-full`;
   const p = pixels(value);
   return p === null ? `${prefix}-[${arbitrary(value)}]` : space(prefix, p, units);
 }
@@ -76,28 +77,15 @@ function radiusClass(prefix: string, value: string, units: 'px' | 'rem'): string
 }
 
 function paddingClasses(value: string, units: 'px' | 'rem'): string[] {
-  const parts = value.split(/\s+/).map(pixels);
-  if (parts.some((p) => p === null)) return [`p-[${arbitrary(value)}]`];
-  const v = parts as number[];
+  const v = value.split(/\s+/);
   const top = v[0];
   const right = v.length > 1 ? v[1] : top;
   const bottom = v.length > 2 ? v[2] : top;
   const left = v.length > 3 ? v[3] : right;
-  if (top === right && right === bottom && bottom === left) return [space('p', top, units)];
-  const out: string[] = [];
-  if (left === right) {
-    if (left !== 0) out.push(space('px', left, units));
-  } else {
-    if (left !== 0) out.push(space('pl', left, units));
-    if (right !== 0) out.push(space('pr', right, units));
-  }
-  if (top === bottom) {
-    if (top !== 0) out.push(space('py', top, units));
-  } else {
-    if (top !== 0) out.push(space('pt', top, units));
-    if (bottom !== 0) out.push(space('pb', bottom, units));
-  }
-  return out;
+  const side = (prefix: string, length: string) => (length === '0' ? [] : [lengthClass(prefix, length, units)]);
+  if (top === right && right === bottom && bottom === left) return [lengthClass('p', top, units)];
+  const across = left === right ? side('px', left) : side('pl', left).concat(side('pr', right));
+  return across.concat(top === bottom ? side('py', top) : side('pt', top).concat(side('pb', bottom)));
 }
 
 /** "1px solid #D8DDE3" into width class suffix, dashed flag and colour. */
@@ -113,15 +101,23 @@ function widthSuffix(width: number | null): string {
   return named !== undefined ? named : `-[${num(width, 2)}px]`;
 }
 
-const SIMPLE: Record<string, Record<string, string>> = {
+/** Values with a utility of their own. tailwindCss.ts reads the same table backwards. */
+export const SIMPLE: Record<string, Record<string, string>> = {
   position: { absolute: 'absolute', relative: 'relative' },
-  display: { flex: 'flex', 'inline-flex': 'inline-flex', grid: 'grid' },
+  display: { flex: 'flex', 'inline-flex': 'inline-flex', grid: 'grid', 'inline-grid': 'inline-grid', block: 'block', contents: 'contents' },
   'flex-direction': { column: 'flex-col' },
+  inset: { 0: 'inset-0' },
+  'z-index': { '-1': 'z-[-1]' },
+  isolation: { isolate: 'isolate' },
+  'object-fit': { cover: 'object-cover', contain: 'object-contain' },
+  cursor: { pointer: 'cursor-pointer' },
+  'list-style': { none: 'list-none', disc: 'list-disc', decimal: 'list-decimal' },
   'flex-wrap': { wrap: 'flex-wrap' },
   'justify-content': { center: 'justify-center', 'flex-end': 'justify-end', 'space-between': 'justify-between' },
-  'align-items': { 'flex-start': 'items-start', center: 'items-center', 'flex-end': 'items-end', baseline: 'items-baseline' },
-  'align-content': { 'space-between': 'content-between' },
-  'align-self': { stretch: 'self-stretch' },
+  'align-items': { 'flex-start': 'items-start', center: 'items-center', 'flex-end': 'items-end', baseline: 'items-baseline', stretch: 'items-stretch' },
+  'align-content': { 'space-between': 'content-between', center: 'content-center', end: 'content-end' },
+  'align-self': { stretch: 'self-stretch', start: 'self-start', center: 'self-center', end: 'self-end' },
+  'justify-self': { start: 'justify-self-start', center: 'justify-self-center', end: 'justify-self-end' },
   flex: { '1 1 0%': 'flex-1' },
   'flex-shrink': { 0: 'shrink-0' },
   'min-width': { 0: 'min-w-0' },
@@ -131,11 +127,11 @@ const SIMPLE: Record<string, Record<string, string>> = {
   'background-position': { center: 'bg-center' },
   'background-repeat': { 'no-repeat': 'bg-no-repeat', repeat: 'bg-repeat' },
   'background-clip': { text: 'bg-clip-text' },
-  'font-style': { italic: 'italic' },
-  'text-align': { center: 'text-center', right: 'text-right', justify: 'text-justify' },
-  'text-transform': { uppercase: 'uppercase', lowercase: 'lowercase', capitalize: 'capitalize' },
-  'text-decoration': { underline: 'underline', 'line-through': 'line-through' },
-  'white-space': { nowrap: 'whitespace-nowrap' },
+  'font-style': { italic: 'italic', normal: 'not-italic' },
+  'text-align': { left: 'text-left', center: 'text-center', right: 'text-right', justify: 'text-justify' },
+  'text-transform': { uppercase: 'uppercase', lowercase: 'lowercase', capitalize: 'capitalize', none: 'normal-case' },
+  'text-decoration': { underline: 'underline', 'line-through': 'line-through', none: 'no-underline' },
+  'white-space': { nowrap: 'whitespace-nowrap', pre: 'whitespace-pre', 'pre-line': 'whitespace-pre-line' },
   'transform-origin': { '0 0': 'origin-top-left' },
 };
 
@@ -145,11 +141,26 @@ function one(prop: string, value: string, o: TailwindOptions): string[] {
   switch (prop) {
     case 'left':
     case 'top':
+    case 'right':
+    case 'bottom':
       return [lengthClass(prop, value, o.units)];
     case 'width':
       return [lengthClass('w', value, o.units)];
     case 'height':
       return [lengthClass('h', value, o.units)];
+    case 'min-width':
+    case 'max-width':
+    case 'min-height':
+    case 'max-height':
+      return [lengthClass(`${prop.slice(0, 3)}-${prop.charAt(4)}`, value, o.units)];
+    case 'margin-left':
+      return [lengthClass('ml', value, o.units)];
+    case 'margin-top':
+      return [lengthClass('mt', value, o.units)];
+    case 'margin-right':
+      return [lengthClass('mr', value, o.units)];
+    case 'margin-bottom':
+      return [lengthClass('mb', value, o.units)];
     case 'gap': {
       const parts = value.split(/\s+/);
       if (parts.length === 1) return [lengthClass('gap', value, o.units)];
@@ -162,8 +173,14 @@ function one(prop: string, value: string, o: TailwindOptions): string[] {
       const m = /^repeat\((\d+), minmax\(0, 1fr\)\)$/.exec(value);
       return m && Number(m[1]) <= 12 ? [`grid-cols-${m[1]}`] : [`grid-cols-[${arbitrary(value)}]`];
     }
+    case 'background-image':
+      return [`bg-[${arbitrary(value.replace(/"/g, "'"))}]`];
+    case 'background-size':
+      return [`bg-[length:${arbitrary(value)}]`];
     case 'background':
     case 'background-color':
+      // bg-[…] only sets the picture, which cannot say how far it reaches.
+      if (/ (border|padding)-box/.test(value)) return [`[background:${arbitrary(value)}]`];
       return /gradient\(/.test(value) ? [`bg-[${arbitrary(value)}]`] : [colorClass('bg', value)];
     case 'color':
       return [colorClass('text', value)];
@@ -173,6 +190,7 @@ function one(prop: string, value: string, o: TailwindOptions): string[] {
     case 'border-bottom':
     case 'border-left': {
       const side = prop === 'border' ? '' : `-${prop.charAt(7)}`;
+      if (value === '0') return [`border${side}-0`];
       const b = borderParts(value);
       const out = [`border${side}${widthSuffix(b.width)}`];
       if (b.dashed) out.push('border-dashed');
@@ -221,13 +239,17 @@ function one(prop: string, value: string, o: TailwindOptions): string[] {
       return m ? [`rotate-[${m[1]}]`] : [`[transform:${arbitrary(value)}]`];
     }
     case 'font-family':
+      if (/^var\(/.test(value)) return [`[font-family:${value}]`];
       return [`font-[${arbitrary(value.replace(/"/g, "'"))}]`];
     case 'font-size': {
       const p = pixels(value);
+      // A variable could be a colour or a size. The hint tells Tailwind which.
+      if (/^var\(/.test(value)) return [`text-[length:${value}]`];
       const named = p === null ? undefined : FONT_SIZE[String(p)];
       return [named ? `text-${named}` : `text-[${p === null ? arbitrary(value) : arbitraryLength(p, o.units)}]`];
     }
     case 'font-weight':
+      if (/^var\(/.test(value)) return [`[font-weight:${value}]`];
       return [FONT_WEIGHT[value] ? `font-${FONT_WEIGHT[value]}` : `font-[${value}]`];
     case 'line-height': {
       const p = pixels(value);

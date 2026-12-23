@@ -7,8 +7,8 @@
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["https://api.anthropic.com"],
-    "reasoning": "Translate and Proofread send the text you choose to the Claude API with your own key. Nothing else leaves the file."
+    "allowedDomains": ["https://api.anthropic.com", "https://sheets.googleapis.com", "https://api.airtable.com"],
+    "reasoning": "Translate, Proofread and Rewrite send the text you choose to the Claude API with your own key. Populate and Tables read a Google Sheet or an Airtable table that you connect, with your own key or token; nothing from the Figma file is sent to either. Each key is kept on your computer and sent only to its own service."
   },
   "menu": [
     { "name": "All tools", "command": "home" },
@@ -19,6 +19,8 @@
     { "name": "Tables", "command": "tables" },
     { "name": "Translate", "command": "translate" },
     { "name": "Proofread", "command": "proofread" },
+    { "name": "Rewrite", "command": "rewrite" },
+    { "name": "Right to left", "command": "mirror" },
     { "name": "Pseudo-localize", "command": "pseudo" }
   ]
 }

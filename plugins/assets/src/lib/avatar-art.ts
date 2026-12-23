@@ -6,7 +6,7 @@ import * as lorelei from '@dicebear/lorelei';
 import * as openPeeps from '@dicebear/open-peeps';
 import * as shapes from '@dicebear/shapes';
 import * as thumbs from '@dicebear/thumbs';
-import type { AvatarItem, AvatarStyleId } from './avatars';
+import { LETTERS, type AvatarItem, type AvatarStyleId } from './avatars';
 import { stripMetadata } from './svg';
 
 type AnyStyle = Style<Record<string, unknown>>;
@@ -24,6 +24,8 @@ export interface ArtOptions {
   background?: string[];
   /** Sets width and height on the SVG, in px. Needed before it is drawn to a canvas. */
   size?: number;
+  /** Height of the letters of initials, as a share of the avatar. */
+  letters?: number;
 }
 
 export interface AvatarArt {
@@ -42,7 +44,7 @@ export function makeAvatar(style: AvatarStyleId, seed: string, options: ArtOptio
     // Inter when the machine has it, so previews and image fills match the Inter text layer drawn on the canvas.
     input.fontFamily = ['Inter', 'Arial', 'sans-serif'];
     input.fontWeight = 500;
-    input.fontSize = 42;
+    input.fontSize = Math.round((options.letters || LETTERS) * 100);
   }
   const result = createAvatar(STYLES[style], input);
   const svg = stripMetadata(result.toString());

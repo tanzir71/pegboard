@@ -57,15 +57,31 @@ export function pngBytes(data: Uint8ClampedArray, width: number, height: number)
   return canvasToBytes(canvas, 'image/png');
 }
 
-/** Run a pass a slice at a time, pausing between slices. Stops early when `stale` says the result is no longer wanted. */
+/** How long work may run before the panel gets a turn. Long enough that the pauses themselves cost little. */
+const TURN = 24;
+
+/** Run a pass a slice at a time, pausing every few milliseconds. Stops early when `stale` says the result is no longer wanted. */
 export async function runSliced(pass: Pass, slice: number, tick: (share: number) => void, stale: () => boolean): Promise<boolean> {
+  let started = performance.now();
   for (let from = 0; from < pass.units; from += slice) {
     pass.step(from, Math.min(pass.units, from + slice));
+    if (performance.now() - started < TURN && from + slice < pass.units) continue;
     tick(Math.min(1, (from + slice) / pass.units));
     await breathe();
     if (stale()) return false;
+    started = performance.now();
   }
   return true;
+}
+
+const numbers = new WeakMap<HTMLCanvasElement, number>();
+let count = 0;
+
+/** A number that stands for one decoded picture, so thumbnails of it can be told from those of another. */
+export function pictureKey(canvas: HTMLCanvasElement): number {
+  let key = numbers.get(canvas);
+  if (key === undefined) numbers.set(canvas, (key = ++count));
+  return key;
 }
 
 /** Lay a repeating tile over what a canvas already shows, the way the tile will sit on a layer in Figma. */

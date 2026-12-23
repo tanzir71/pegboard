@@ -58,3 +58,50 @@ export function unionBox(a: Box, b: Box): Box {
   const y = Math.min(a.y, b.y);
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 }
+
+export interface Neighbour extends Box {
+  id: string;
+  name: string;
+}
+
+export interface AroundLine extends MeasureLine {
+  side: 'top' | 'right' | 'bottom' | 'left';
+  /** What the distance is measured to. Null for the edge of the parent. */
+  to: Neighbour | null;
+}
+
+/**
+ * From a layer outwards on all four sides: to the nearest sibling that stands in that direction, or else to the edge
+ * of the parent. A sibling that overlaps the layer is in no direction. Without a parent only siblings count.
+ */
+export function aroundLines(box: Box, parent: Box | null, siblings: ReadonlyArray<Neighbour>): AroundLine[] {
+  const right = box.x + box.width;
+  const bottom = box.y + box.height;
+  const side = (name: AroundLine['side'], distance: (s: Box) => number, faces: (s: Box) => boolean, edge: number | null): AroundLine | null => {
+    let to: Neighbour | null = null;
+    let length = edge;
+    for (const s of siblings) {
+      const d = distance(s);
+      if (!faces(s) || d < 0) continue;
+      // Behind the edge of the parent nobody measures to a sibling.
+      if (to === null ? length === null || length < 0 || d <= length : d < (length as number)) {
+        to = s;
+        length = d;
+      }
+    }
+    if (length === null || length < 0) return null;
+    const axis = name === 'left' || name === 'right' ? 'x' : 'y';
+    const cx = to ? sharedMiddle(box.x, box.width, to.x, to.width) : box.x + box.width / 2;
+    const cy = to ? sharedMiddle(box.y, box.height, to.y, to.height) : box.y + box.height / 2;
+    const rounded = Math.round(length * 100) / 100;
+    return { side: name, to, axis, length: rounded, x: name === 'left' ? box.x - length : name === 'right' ? right : cx, y: name === 'top' ? box.y - length : name === 'bottom' ? bottom : cy };
+  };
+  const beside = (s: Box) => s.y < bottom && s.y + s.height > box.y;
+  const above = (s: Box) => s.x < right && s.x + s.width > box.x;
+  return [
+    side('top', (s) => box.y - (s.y + s.height), above, parent ? box.y - parent.y : null),
+    side('right', (s) => s.x - right, beside, parent ? parent.x + parent.width - right : null),
+    side('bottom', (s) => s.y - bottom, above, parent ? parent.y + parent.height - bottom : null),
+    side('left', (s) => box.x - (s.x + s.width), beside, parent ? box.x - parent.x : null),
+  ].filter((l): l is AroundLine => l !== null);
+}

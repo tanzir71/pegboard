@@ -1,23 +1,27 @@
 // Import tokens, UI side: take a file or pasted text, show per collection what would change, then write it.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Badge, Body, Button, DropZone, Footer, Icon, IconButton, IconTile, Kbd, Meter, Notice, Progress, Readout, Row, SectionHeader, Segmented, TextArea, Thumb, readText, useStored, useToast, type Option } from '@ofp/kit';
+import { Badge, Body, Button, Chips, DropZone, Footer, Icon, IconButton, IconTile, Kbd, Meter, Notice, Progress, Readout, Row, SectionHeader, Segmented, TextArea, Thumb, readText, useStored, useToast, type ChipOption, type Option } from '@ofp/kit';
 import { pluralize, rgbToHex } from '@ofp/shared';
 import { client } from '../client';
 import { CollectionPicker, firstPick, targetOf, type Picked } from '../components/CollectionPicker';
 import { Pair, Ramp, ValueTile } from '../components/parts';
 import { Problems } from '../components/Problems';
+import { SpecLead, specBinds, specText } from '../components/vars';
 import { tileText, valueSwatch, valueText } from '../components/values';
-import type { TokenCollection, TokenSet, TokenValue } from '../lib/model';
+import type { TokenCollection, TokenValue } from '../lib/model';
 import { arrange, FORMAT_LABEL, parseTokens, type CssSplit, type GroupLayout, type ParsedFile } from '../lib/parse';
-import { planImport, type PlannedCollection, type PlannedVariable } from '../lib/plan';
-import type { ImportSource } from './import.main';
-import type { ApplyResult } from './shared.main';
+import { planImport, type PlannedCollection, type PlannedStyle, type PlannedVariable } from '../lib/plan';
+import { STYLE_WORD } from '../lib/stylespec';
+import type { ImportFile, ImportResult, ImportSource } from './import.main';
+
+type Show = 'all' | 'live' | 'fixed';
 
 const LAYOUTS: ReadonlyArray<Option<GroupLayout>> = [
   { value: 'collections', label: 'Collections' },
   { value: 'name', label: 'Names' },
   { value: 'modes', label: 'Modes' },
 ];
+const THEMES: Option<GroupLayout> = { value: 'themes', label: 'Themes' };
 const SPLITS: ReadonlyArray<Option<CssSplit>> = [
   { value: 'every', label: 'a/b/c' },
   { value: 'first', label: 'a/b-c' },
@@ -28,16 +32,31 @@ const NESTED = 30;
 const EXAMPLE = `{
   "color": {
     "$type": "color",
+    "brand": { "$value": "#6A4366" },
     "surface": { "bg": { "$value": "#F1F3F5", "$extensions": { "mode": { "Dark": "#0A0C10" } } } },
     "text": {
       "primary": { "$value": "#12181F", "$extensions": { "mode": { "Dark": "#F1F3F5" } } },
-      "kicker": { "$value": "{color.text.primary}" }
-    }
+      "link": { "$value": "{color.brand}" }
+    },
+    "focus": { "ring": { "$value": "rgba({color.brand}, 0.4)" } }
   },
   "space": {
     "$type": "dimension",
-    "2": { "$value": "8px" },
-    "4": { "$value": "1rem" }
+    "base": { "$value": "8px" },
+    "card": { "$value": "{space.base} * 2" },
+    "section": { "$value": "{space.card} * 3 + 4px" }
+  },
+  "type": {
+    "title": {
+      "$type": "typography",
+      "$value": { "fontFamily": "Inter", "fontWeight": 600, "fontSize": "24px", "lineHeight": 1.25, "letterSpacing": "-0.02em" }
+    }
+  },
+  "elevation": {
+    "raised": {
+      "$type": "shadow",
+      "$value": { "color": "rgba({color.text.primary}, 0.16)", "offsetX": "0px", "offsetY": "4px", "blur": "{space.card}", "spread": "0px" }
+    }
   }
 }`;
 
@@ -101,12 +120,13 @@ export function ImportTokens() {
   const [editing, setEditing] = useState(false);
   const [layout, setLayout] = useStored<GroupLayout>('import.layout', 'collections');
   const [cssSplit, setCssSplit] = useStored<CssSplit>('import.cssSplit', 'every');
-  const [existing, setExisting] = useState<TokenSet | null>(null);
+  const [existing, setExisting] = useState<ImportFile | null>(null);
   const [picked, setPicked] = useState<Picked>({ id: '', newName: 'Tokens' });
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<ApplyResult | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [show, setShow] = useState<Show>('all');
   const saver = useRef(0);
 
   const reload = () =>
@@ -169,16 +189,30 @@ export function ImportTokens() {
 
   const target = targetOf(collections, picked);
   const arranged = useMemo(() => (file ? arrange(file, { layout, collection: target, cssSplit }) : null), [file, layout, cssSplit, target.id, target.name]);
-  const plan = useMemo(() => (arranged && existing ? planImport(arranged.groups, existing) : null), [arranged, existing]);
+  const plan = useMemo(() => (arranged && existing ? planImport(arranged.groups, existing, { styles: arranged.styles, extras: file ? file.extras : [], styleNames: existing.styleNames }) : null), [arranged, existing, file]);
   const problems = useMemo(() => (file && arranged && plan ? file.problems.concat(arranged.problems, plan.problems) : []), [file, arranged, plan]);
 
-  const writes = plan ? plan.create + plan.update : 0;
-  const shown = plan ? plan.collections.filter((c) => c.variables.length > 0) : [];
+  const styles = plan ? plan.styles : [];
+  const variableWrites = plan ? plan.create + plan.update : 0;
+  const writes = variableWrites + styles.length;
+  const isLive = (v: PlannedVariable) => v.values.some((x) => x.value.kind === 'alias');
+  const isFixed = (v: PlannedVariable) => v.values.some((x) => x.formula !== undefined);
+  const wanted = (v: PlannedVariable) => (show === 'live' ? isLive(v) : show === 'fixed' ? isFixed(v) : true);
+  const planned = plan ? plan.collections.reduce((all, c) => all.concat(c.variables), [] as PlannedVariable[]) : [];
+  const live = planned.filter(isLive).length;
+  const fixed = planned.filter(isFixed).length;
+  const shown = plan ? plan.collections.filter((c) => c.variables.some(wanted)) : [];
+  const shows: ReadonlyArray<ChipOption<Show>> = [
+    { value: 'all', label: 'All', count: planned.length },
+    { value: 'live', label: 'Live references', count: live },
+    { value: 'fixed', label: 'Worked out', count: fixed },
+  ];
   const newCollections = shown.filter((c) => c.id === null).length;
   const newModes = shown.reduce((sum, c) => sum + c.addModes.length, 0);
   const isJson = !!file && file.format !== 'css';
   // In the collections layout only tokens outside any group need a collection picked for them.
-  const needsTarget = !!file && (!isJson || layout !== 'collections' || file.tokens.some((t) => t.path.length < 2));
+  const themed = isJson && file !== null && layout === 'themes' && file.themes.length > 0;
+  const needsTarget = !!file && !themed && file.tokens.length > 0 && (!isJson || layout === 'name' || layout === 'modes' || file.tokens.some((t) => t.path.length < 2));
   const needsName = needsTarget && !target.id && target.name === '';
 
   const load = (files: File[]) => {
@@ -193,11 +227,11 @@ export function ImportTokens() {
     setBusy(true);
     setProgress(0);
     client
-      .call('import.apply', { groups: arranged.groups })
+      .call('import.apply', { groups: arranged.groups, styles: arranged.styles, extras: file ? file.extras : [] })
       .then(
         (done) => {
           setResult(done);
-          toast(`Created ${done.created}, updated ${done.updated}`);
+          toast(`Created ${done.created + (done.styles ? done.styles.created : 0)}, updated ${done.updated + (done.styles ? done.styles.updated : 0)}`);
           return reload();
         },
         (err: Error) => toast(err.message, true),
@@ -257,26 +291,78 @@ export function ImportTokens() {
 
   const variableRow = (pc: PlannedCollection, pv: PlannedVariable) => {
     const changed = pv.values.filter((v) => v.changed);
-    const first = pv.action === 'update' ? changed[0] : pv.values.find((v) => v.mode === '') || pv.values[0];
-    if (!first) return <Row key={pv.name} lead={<IconTile icon="text" tone="neutral" />} title={pv.name} sub="Description changes" trail={<Badge kind="warn">Update</Badge>} />;
+    const first = pv.action === 'create' || changed.length === 0 ? pv.values.find((v) => v.mode === '') || pv.values[0] : changed[0];
+    const state = pv.action === 'create' ? <Badge kind="info">New</Badge> : pv.action === 'update' ? <Badge kind="warn">Update</Badge> : undefined;
+    if (!first) return <Row key={pv.name} lead={<IconTile icon="text" tone="neutral" />} title={pv.name} sub="Description changes" trail={state} />;
     const next = first.value;
     const nextColor = next.kind === 'color' ? rgbToHex(next.color) : null;
-    if (pv.action === 'create') {
+    const trail = (
+      <>
+        {isLive(pv) && <Badge kind="component">Live</Badge>}
+        {isFixed(pv) && <Badge>Fixed</Badge>}
+        {state}
+      </>
+    );
+    const written = first.formula !== undefined ? `${first.formula} = ${valueText(next)}` : valueText(next);
+    const hint = pv.values.map((v) => `${v.mode === '' ? '' : `${v.mode}: `}${v.formula !== undefined ? `${v.formula} = ` : ''}${valueText(v.value)}`).join('\n');
+    if (pv.action !== 'update') {
       const lead = nextColor ? <Thumb color={nextColor} /> : next.kind === 'alias' ? <IconTile icon="link" tone="neutral" /> : <ValueTile>{tileText(next)}</ValueTile>;
-      return <Row key={pv.name} lead={lead} title={pv.name} sub={valueText(next) + (pv.values.length > 1 ? ` · ${pluralize(pv.values.length, 'mode')}` : '')} trail={<Badge kind="info">New</Badge>} />;
+      return <Row key={pv.name} lead={lead} title={pv.name} sub={written + (pv.values.length > 1 ? ` · ${pluralize(pv.values.length, 'mode')}` : '')} hint={hint} trail={trail} />;
     }
     const old = before(pc, pv.name, first.mode);
     const oldColor = existing ? valueSwatch(existing, old.value, old.modeName) : null;
     const lead = nextColor ? <Pair a={oldColor} b={nextColor} /> : next.kind === 'alias' ? <IconTile icon="link" tone="neutral" /> : <ValueTile>{tileText(next)}</ValueTile>;
     const where = first.mode !== '' || pv.values.length > 1 ? ` · ${old.modeName}` : '';
     const more = changed.length > 1 ? ` · +${changed.length - 1}` : '';
-    return <Row key={pv.name} lead={lead} title={pv.name} sub={`${valueText(old.value)} to ${valueText(next)}${where}${more}`} trail={<Badge kind="warn">Update</Badge>} />;
+    return <Row key={pv.name} lead={lead} title={pv.name} sub={`${valueText(old.value)} to ${written}${where}${more}`} hint={hint} trail={trail} />;
+  };
+
+  const styleRow = (s: PlannedStyle) => {
+    const binds = specBinds(s.spec);
+    return (
+      <Row
+        key={`${s.spec.kind} ${s.spec.name}`}
+        lead={<SpecLead spec={s.spec} />}
+        title={s.spec.name}
+        sub={`${specText(s.spec)}${binds > 0 ? ` · ${binds} bound` : ''}`}
+        hint={binds > 0 ? `${pluralize(binds, 'field')} follow a variable` : undefined}
+        trail={s.action === 'create' ? <Badge kind="info">New</Badge> : <Badge kind="warn">Update</Badge>}
+      />
+    );
+  };
+  const stylesRow = () => {
+    const words = (['paint', 'text', 'effect'] as const).map((k) => [styles.filter((s) => s.spec.kind === k).length, STYLE_WORD[k].toLowerCase()] as const).filter(([n]) => n > 0);
+    const isOpen = open['\nstyles'] === undefined ? styles.length <= 8 : open['\nstyles'];
+    const fresh = styles.filter((s) => s.action === 'create').length;
+    return (
+      <div>
+        <Row
+          lead={<SpecLead spec={styles[0].spec} />}
+          title="Styles"
+          sub={words.map(([n, word]) => pluralize(n, word)).join(', ')}
+          trail={
+            <>
+              {fresh > 0 && <Badge kind="info">New {fresh}</Badge>}
+              {styles.length - fresh > 0 && <Badge kind="warn">Updates {styles.length - fresh}</Badge>}
+              <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} size={12} class="k-muted" />
+            </>
+          }
+          onClick={() => setOpen({ ...open, '\nstyles': !isOpen })}
+        />
+        {isOpen && (
+          <div class="tokens-nest">
+            {styles.slice(0, NESTED).map(styleRow)}
+            {styles.length > NESTED && <div class="k-muted">And {styles.length - NESTED} more</div>}
+          </div>
+        )}
+      </div>
+    );
   };
 
   const collectionRow = (pc: PlannedCollection, index: number) => {
     const create = pc.variables.filter((v) => v.action === 'create').length;
     const update = pc.variables.filter((v) => v.action === 'update').length;
-    const changes = pc.variables.filter((v) => v.action !== 'unchanged');
+    const changes = pc.variables.filter((v) => (show === 'all' ? v.action !== 'unchanged' : wanted(v)));
     const c = existing && pc.id ? existing.collections.find((x) => x.id === pc.id) : undefined;
     const modes = (c ? c.modes.map((m) => m.name) : [pc.renameDefault || 'Mode 1']).concat(pc.addModes);
     const colors: string[] = [];
@@ -286,7 +372,7 @@ export function ImportTokens() {
     }
     // The first collection with something to review starts open.
     const firstWithChanges = shown.findIndex((x) => x.variables.some((v) => v.action !== 'unchanged'));
-    const isOpen = open[pc.name] === undefined ? index === firstWithChanges : open[pc.name];
+    const isOpen = open[pc.name] === undefined ? show !== 'all' || index === firstWithChanges : open[pc.name];
     return (
       <div key={pc.name}>
         <Row
@@ -313,7 +399,7 @@ export function ImportTokens() {
     );
   };
 
-  const detail = file ? `${FORMAT_LABEL[file.format]} · ${pluralize(file.tokens.length, 'token')}${file.modes.length > 0 ? ` · ${file.modes.join(', ')}` : ''}` : parsed.error ? 'Could not be read' : 'Empty';
+  const detail = file ? `${FORMAT_LABEL[file.format]} · ${pluralize(file.tokens.length + file.styles.length, 'token')}${file.modes.length > 0 ? ` · ${file.modes.join(', ')}` : ''}` : parsed.error ? 'Could not be read' : 'Empty';
   const meta = plan
     ? [newCollections > 0 ? pluralize(newCollections, 'new collection') : '', newModes > 0 ? pluralize(newModes, 'new mode') : '', problems.length > 0 ? `${problems.length} skipped` : ''].filter(Boolean).join(' · ') || 'Nothing skipped'
     : '';
@@ -338,7 +424,7 @@ export function ImportTokens() {
         {busy && <Progress value={progress} />}
         {plan && (
           <div class="k-stack">
-            <Readout value={writes} caption={writes === 0 ? `Nothing to change · ${plan.unchanged} already match` : `${plan.create} new · ${plan.update} updated · ${plan.unchanged} unchanged`} />
+            <Readout value={writes} caption={writes === 0 ? `Nothing to change · ${plan.unchanged} already match` : `${plan.create} new · ${plan.update} updated${styles.length > 0 ? ` · ${pluralize(styles.length, 'style')}` : ` · ${plan.unchanged} unchanged`}`} />
             <Meter
               parts={[
                 { value: plan.create, kind: 'info', label: 'new' },
@@ -348,13 +434,18 @@ export function ImportTokens() {
             />
           </div>
         )}
-        {file && isJson && file.groups.length > 0 && <Segmented label="Groups become" value={layout} options={LAYOUTS} onChange={setLayout} />}
+        {file && isJson && file.groups.length > 0 && <Segmented label="Groups become" value={layout === 'themes' && file.themes.length === 0 ? 'collections' : layout} options={file.themes.length > 0 ? LAYOUTS.concat(THEMES) : LAYOUTS} onChange={setLayout} />}
         {file && !isJson && <Segmented label="Dashes become" value={cssSplit} options={SPLITS} onChange={setCssSplit} />}
         {needsTarget && <CollectionPicker label={isJson && layout === 'collections' ? 'Ungrouped into' : 'Collection'} collections={collections} value={picked} onChange={setPicked} />}
+        {live + fixed > 0 && <Chips value={show} options={shows} onChange={setShow} />}
         {shown.length > 0 && <div>{shown.map(collectionRow)}</div>}
+        {show === 'all' && styles.length > 0 && stylesRow()}
+        {fixed > 0 && !result && <Notice>Figma variables cannot hold a sum. {pluralize(fixed, 'token')} with maths or a colour change {fixed === 1 ? 'is' : 'are'} written as the result, and will not follow the variables {fixed === 1 ? 'it was' : 'they were'} worked out from.</Notice>}
+        {file && file.borders > 0 && !result && <Notice>Figma has no border style, so {pluralize(file.borders, 'border')} became a colour and a width variable each.</Notice>}
         {result && (
           <Notice>
             Created {result.created} and updated {result.updated}. {pluralize(result.aliases, 'reference')} written as aliases.
+            {result.styles ? ` Styles: ${result.styles.created} created, ${result.styles.updated} updated.` : ''}
             {result.modesAdded.length > 0 ? ` New modes: ${result.modesAdded.join(', ')}.` : ''}
           </Notice>
         )}

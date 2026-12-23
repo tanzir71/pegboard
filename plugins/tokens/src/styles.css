@@ -194,3 +194,420 @@
 .tokens-space-bar {
   display: block;
 }
+
+/* One colour, the size of a value tile. */
+.tokens-dab {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.tokens-dab.is-none {
+  background: repeating-linear-gradient(135deg, var(--bg-tertiary) 0 2px, var(--bg) 2px 5px);
+}
+.tokens-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+/* A shadow needs something to fall from and something to fall on, in both themes. */
+.tokens-plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.tokens-plate > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--bg);
+}
+.tokens-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.tokens-more:hover {
+  color: var(--text);
+}
+.tokens-nest-end {
+  padding: 6px 0;
+}
+
+/* Bulk edit: filters and column heads that stay in place above the table. */
+.tokens-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 12px 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tokens-bar .k-chip {
+  flex: none;
+}
+/* Five filters with their counts on one line. */
+.tokens-tight .k-chip {
+  padding: 0 8px;
+}
+.tokens-table {
+  padding: 0 12px 12px;
+}
+.tokens-tr {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 32px;
+  margin: 0 -12px;
+  padding: 4px 12px;
+}
+.tokens-tr:hover {
+  background: var(--bg-hover);
+}
+.tokens-tr.is-picked {
+  background: var(--bg-selected);
+}
+.tokens-tr.is-head,
+.tokens-tr.is-head:hover {
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.tokens-tr.is-head > span {
+  padding-left: 6px;
+}
+.tokens-tr.is-head > span:first-of-type {
+  padding-left: 0;
+}
+.tokens-tr.is-group,
+.tokens-tr.is-group:hover {
+  min-height: 28px;
+  margin-top: 4px;
+  background: transparent;
+  font-weight: 600;
+}
+.tokens-tr.is-group > .tokens-tr-count {
+  grid-column: -2;
+  padding-right: 6px;
+  color: var(--text-secondary);
+  font-weight: 400;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tokens-tr .k-check > .k-grow {
+  display: none;
+}
+.tokens-td-name {
+  display: flex;
+  min-width: 0;
+}
+.tokens-td-name .k-icon {
+  margin-left: 4px;
+  color: var(--icon-secondary);
+  vertical-align: -2px;
+}
+.tokens-td-name .k-icon.is-warn {
+  margin: 0 4px 0 0;
+  color: var(--icon-warning);
+}
+.tokens-td-name .is-new {
+  color: var(--text-brand);
+}
+.tokens-td-name .is-gone {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+.tokens-td-note {
+  grid-column: 2 / -1;
+  padding-bottom: 2px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.tokens-td-note.is-bad {
+  color: var(--text-warning);
+}
+.tokens-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.tokens-cell.is-ref {
+  border-color: var(--border);
+  background: var(--bg);
+}
+.tokens-cell:hover {
+  border-color: var(--border-selected);
+}
+.tokens-cell.is-changed {
+  color: var(--text-brand);
+}
+.tokens-cell.is-bad {
+  border-color: var(--icon-danger);
+  color: var(--text-danger);
+}
+.tokens-cell > .k-icon {
+  color: var(--icon-warning);
+}
+.tokens-cell .tokens-pair {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.tokens-cell.is-open {
+  border-color: var(--border-selected);
+  outline: 1px solid var(--border-selected);
+  outline-offset: -2px;
+  background: var(--bg);
+  user-select: text;
+}
+.tokens-dock-line > .tokens-fixed {
+  flex: none;
+}
+.tokens-dock-line > .tokens-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.tokens-dock-line > .tokens-tools.is-start {
+  flex: none;
+  justify-content: flex-start;
+}
+.tokens-dock-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+/* Usage: the members of one set of duplicates. */
+.tokens-set {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.tokens-set > .k-line > .k-check {
+  flex: 1;
+}
+
+/* Rebind, Swap: what is used now, and what takes its place. */
+.tokens-bar.is-picker {
+  padding-bottom: 8px;
+}
+.tokens-bar.is-picker .k-line > .k-field {
+  flex: 1;
+}
+.tokens-slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--icon-secondary);
+}
+.tokens-swap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px 132px;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.tokens-swap-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.tokens-swap-from:hover .k-crow-title {
+  text-decoration: underline;
+}
+.tokens-swap-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+.tokens-swap-to:hover {
+  border-color: var(--border-selected);
+}
+.tokens-swap-to > .k-clip {
+  flex: 1;
+}
+.tokens-swap-to > .k-icon {
+  flex: none;
+  color: var(--icon-secondary);
+}
+.tokens-swap-to.is-empty {
+  color: var(--text-secondary);
+}
+.tokens-swap-to .tokens-dab,
+.tokens-swap-to .tokens-plate {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+.tokens-swap-to .tokens-plate > span {
+  width: 8px;
+  height: 8px;
+}
+.tokens-swap-to .tokens-value {
+  width: auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+}
+
+/* Modes: one mode a row, with what can be done to it. */
+.tokens-mode {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 5px;
+}
+.tokens-mode.is-picked {
+  background: var(--bg-selected);
+}
+.tokens-mode-name {
+  align-self: stretch;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.tokens-mode > .tokens-cell {
+  flex: 1;
+  margin: 0 6px;
+}
+.tokens-mode-from {
+  flex: none;
+  max-width: 120px;
+}
+.tokens-value-end {
+  max-width: 120px;
+}
+
+/* Scales: a palette of ramps, one button each. */
+.tokens-ramp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px;
+  padding: 3px 6px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.tokens-ramp:hover {
+  background: var(--bg-hover);
+}
+.tokens-ramp.is-selected {
+  background: var(--bg);
+}
+.tokens-ramp-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tokens-ramp .tokens-strip {
+  height: 28px;
+}
+.tokens-ramp .tokens-strip > span {
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.tokens-chord {
+  display: flex;
+  width: 100%;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.tokens-chord > span {
+  flex: 1;
+}
+.tokens-own > .k-iconbtn {
+  align-self: center;
+}
+.tokens-shadows {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), 64px);
+  justify-content: space-evenly;
+  align-content: space-evenly;
+  width: 100%;
+  height: 100%;
+}
+/* White plates in both themes: this is a picture of the result, not part of the panel. */
+.tokens-shadows > span {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #4a525e;
+}
+.tokens-lookbed {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 32px;
+  border-radius: 4px;
+  background: #eef0f2;
+}
+.tokens-lookbed > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+.tokens-allbox {
+  padding: 4px 0;
+}

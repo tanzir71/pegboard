@@ -9,8 +9,10 @@ import {
   buildJob,
   countRequests,
   frameOutcome,
+  glossaryFor,
   jobChunks,
   keepOuterSpace,
+  missesGlossary,
   parseKeepWords,
   readTranslations,
   runTranslation,
@@ -18,6 +20,7 @@ import {
   worthTranslating,
   type ApplyRequest,
   type FrameStrings,
+  type GlossaryEntry,
   type TranslateReply,
 } from './translate';
 
@@ -191,7 +194,7 @@ describe('runTranslation', () => {
   };
   const recorder = (applied: ApplyRequest[]) => async (request: ApplyRequest) => {
     applied.push(request);
-    return { id: `copy-of-${request.frameId}`, name: `${request.frameId} · ${request.language}`, changed: request.items.length, unchanged: 0, missingFont: 0, unmatched: 0 };
+    return { id: `copy-of-${request.frameId}`, name: `${request.frameId} · ${request.language}`, changed: request.items.length, unchanged: 0, missingFont: 0, unmatched: 0, oneStyle: 0 };
   };
 
   it('translates every frame into every language and writes each one', async () => {
@@ -318,7 +321,7 @@ describe('runTranslation', () => {
       ask: echo([]),
       apply: async (request) => {
         if (request.frameId === '1:1') throw new Error('This layer was deleted after its text was read.');
-        return { id: 'x', name: 'x', changed: 2, unchanged: 0, missingFont: 1, unmatched: 0 };
+        return { id: 'x', name: 'x', changed: 2, unchanged: 0, missingFont: 1, unmatched: 0, oneStyle: 0 };
       },
     });
     expect(out.results.map((r) => [r.frame, r.status, r.error, r.missingFont])).toEqual([
@@ -384,5 +387,66 @@ describe('runTranslation', () => {
     const base = { frames: FRAMES, keep: [], ask: echo([]), apply: recorder([]) };
     await expect(runTranslation({ ...base, languages: [FR, DE], inPlace: true })).rejects.toThrow(IN_PLACE_ONE_LANGUAGE);
     await expect(runTranslation({ ...base, languages: [], inPlace: false })).rejects.toThrow('Choose at least one language.');
+  });
+});
+
+describe('mixed styles', () => {
+  it('sends the marked text, and compares placeholders without the marks', () => {
+    const frames: FrameStrings[] = [
+      {
+        id: 'f',
+        name: 'Note',
+        strings: [
+          { id: 'a', text: 'Hi {name}, read the terms', marked: 'Hi {name}, read the <x1>terms</x1>' },
+          { id: 'b', text: 'Hi {name}, read the terms' },
+        ],
+      },
+    ];
+    const job = buildJob(frames);
+    expect(job.units.map((u) => u.text)).toEqual(['Hi {name}, read the <x1>terms</x1>', 'Hi {name}, read the terms']);
+    const read = readTranslations(job.units, { items: [{ id: 's1', text: '<x1>利用規約</x1>をお読みください、{name}さん' }] });
+    expect(read.placeholderChanges).toBe(0);
+    expect(frameOutcome({ ...frames[0], strings: [frames[0].strings[0]] }, job, read.texts, new Map())).toEqual({ ok: true, items: [{ id: 'a', text: '<x1>利用規約</x1>をお読みください、{name}さん' }], untouched: 0 });
+    expect(TRANSLATE_SYSTEM).toContain('<x1>');
+  });
+});
+
+describe('glossary, form of address and style guide', () => {
+  const entries: GlossaryEntry[] = [
+    { term: 'basket', to: { fr: 'panier', 'fr-CA': 'panier d’achat' } },
+    { term: 'sign in', to: { de: 'anmelden', fr: ' ' } },
+  ];
+  it('picks the terms of one language, or of its parent language', () => {
+    expect(glossaryFor(entries, 'fr-CA')).toEqual([{ term: 'basket', to: 'panier d’achat' }]);
+    expect(glossaryFor(entries, 'fr-CH')).toEqual([{ term: 'basket', to: 'panier' }]);
+    expect(glossaryFor(entries, 'ja')).toEqual([]);
+  });
+  it('puts them in the request', () => {
+    const user = translateUser(languageByCode('de')!, ['Pegboard'], [], { glossary: glossaryFor(entries, 'de'), formality: 'informal', guide: { voice: 'Warm', use: '', avoid: '', on: true } });
+    expect(user.split('\n').slice(0, 7)).toEqual(['Target language: German (de)', 'Do not translate these words: Pegboard', 'Set translations: sign in = anmelden', 'Form of address: informal', '', 'Style guide of this product:', '- Voice: Warm']);
+  });
+  it('counts translations without the set wording', () => {
+    const pairs = [{ term: 'basket', to: 'panier' }];
+    expect(missesGlossary('Your basket is empty', 'Votre panier est vide', pairs)).toBe(false);
+    expect(missesGlossary('Your basket is empty', 'Votre chariot est vide', pairs)).toBe(true);
+    expect(missesGlossary('Basketball shoes', 'Chaussures de basket', pairs)).toBe(false);
+  });
+  it('runs with them, language by language', async () => {
+    const asked: string[] = [];
+    const out = await runTranslation({
+      frames: [{ id: 'f', name: 'Cart', strings: [{ id: 'a', text: 'Your basket is empty' }] }],
+      languages: [languageByCode('fr')!, languageByCode('ja')!],
+      keep: [],
+      inPlace: false,
+      glossary: entries,
+      formality: 'formal',
+      ask: async (request) => {
+        asked.push(request.user.split('\n').slice(1, 3).join('|'));
+        return { items: [{ id: 's1', text: 'Votre chariot est vide' }] };
+      },
+      apply: async (request) => ({ id: request.frameId, name: 'Cart', changed: 1, unchanged: 0, missingFont: 0, unmatched: 0, oneStyle: 1 }),
+    });
+    expect(asked).toEqual(['Set translations: basket = panier|Form of address: formal', 'Form of address: formal|']);
+    expect([out.glossaryMisses, out.results.map((r) => r.oneStyle)]).toEqual([1, [1, 1]]);
   });
 });

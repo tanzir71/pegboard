@@ -1,38 +1,91 @@
 {
-  "export.summary": {
-    "collections": [
-      { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 },
-      { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
-    ],
-    "textStyles": 1
-  },
+  "export.summary": { "collections": [{ "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 }, { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }], "textStyles": 1 },
   "export.read": {
     "collections": [
-      { "id": "c1", "name": "Color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
-        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
-        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } },
-        { "name": "text/kicker", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "alias", "collection": "Color", "name": "text/primary" }, "d": { "kind": "alias", "collection": "Color", "name": "text/primary" } } },
-        { "name": "accent/signal", "type": "color", "description": "", "scopes": [], "values": { "l": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } } } }
-      ] },
-      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
-        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } },
-        { "name": "radius/none", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "m": { "kind": "number", "value": 0 } } },
-        { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "m": { "kind": "number", "value": 32 } } }
-      ] }
+      {
+        "id": "c1",
+        "name": "Color",
+        "defaultModeId": "l",
+        "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }],
+        "tokens": [
+          {
+            "name": "surface/bg",
+            "type": "color",
+            "description": "",
+            "scopes": ["FRAME_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } }
+          },
+          {
+            "name": "text/primary",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } }
+          },
+          {
+            "name": "text/kicker",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Color", "name": "text/primary" }, "d": { "kind": "alias", "collection": "Color", "name": "text/primary" } }
+          },
+          {
+            "name": "accent/signal",
+            "type": "color",
+            "description": "",
+            "scopes": [],
+            "values": { "l": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } } }
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Layout",
+        "defaultModeId": "m",
+        "modes": [{ "id": "m", "name": "Value" }],
+        "tokens": [
+          { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } },
+          { "name": "radius/none", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "m": { "kind": "number", "value": 0 } } },
+          { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "m": { "kind": "number", "value": 32 } } }
+        ]
+      }
     ],
     "textStyles": []
   },
   "import.read": {
     "collections": [
-      { "id": "c1", "name": "color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
-        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
-        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.2, "g": 0.2, "b": 0.2, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } }
-      ] },
-      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
-        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } }
-      ] }
+      {
+        "id": "c1",
+        "name": "color",
+        "defaultModeId": "l",
+        "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }],
+        "tokens": [
+          {
+            "name": "surface/bg",
+            "type": "color",
+            "description": "",
+            "scopes": ["FRAME_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } }
+          },
+          {
+            "name": "text/primary",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.2, "g": 0.2, "b": 0.2, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } }
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Layout",
+        "defaultModeId": "m",
+        "modes": [{ "id": "m", "name": "Value" }],
+        "tokens": [{ "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } }]
+      }
     ],
-    "textStyles": []
+    "textStyles": [],
+    "styleNames": { "text": ["type/body"], "effect": [], "paint": [] }
   },
   "styles.read": {
     "styles": [
@@ -51,28 +104,176 @@
       { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3, "names": ["space/4", "radius/none", "control/height"] }
     ]
   },
-  "scales.collections": [
-    { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 },
-    { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
-  ],
+  "scales.collections": [{ "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 4 }, { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }],
   "modes.read": {
     "collections": [
-      { "id": "c1", "name": "Color", "defaultModeId": "l", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "tokens": [
-        { "name": "surface/bg", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.039, "g": 0.047, "b": 0.063, "a": 1 } } } },
-        { "name": "surface/card", "type": "color", "description": "", "scopes": ["FRAME_FILL"], "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.086, "g": 0.102, "b": 0.125, "a": 1 } } } },
-        { "name": "text/primary", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.071, "g": 0.094, "b": 0.122, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.945, "g": 0.953, "b": 0.961, "a": 1 } } } },
-        { "name": "text/muted", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.29, "g": 0.322, "b": 0.369, "a": 1 } } } },
-        { "name": "text/kicker", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "alias", "collection": "Color", "name": "text/primary" }, "d": { "kind": "alias", "collection": "Color", "name": "text/primary" } } },
-        { "name": "accent/signal", "type": "color", "description": "", "scopes": [], "values": { "l": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.416, "g": 0.263, "b": 0.4, "a": 1 } } } },
-        { "name": "accent/link", "type": "color", "description": "", "scopes": ["TEXT_FILL"], "values": { "l": { "kind": "color", "color": { "r": 0.114, "g": 0.306, "b": 0.847, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.376, "g": 0.647, "b": 0.98, "a": 1 } } } },
-        { "name": "border/subtle", "type": "color", "description": "", "scopes": ["STROKE_COLOR"], "values": { "l": { "kind": "color", "color": { "r": 0.847, "g": 0.867, "b": 0.89, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.847, "g": 0.867, "b": 0.89, "a": 1 } } } },
-        { "name": "border/width", "type": "number", "description": "", "scopes": ["STROKE_FLOAT"], "values": { "l": { "kind": "number", "value": 1 }, "d": { "kind": "number", "value": 1 } } }
-      ] },
-      { "id": "c2", "name": "Layout", "defaultModeId": "m", "modes": [{ "id": "m", "name": "Value" }], "tokens": [
-        { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "m": { "kind": "number", "value": 16 } } },
-        { "name": "radius/md", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "m": { "kind": "number", "value": 8 } } },
-        { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "m": { "kind": "number", "value": 32 } } }
-      ] }
+      {
+        "id": "c1",
+        "name": "Theme",
+        "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }],
+        "defaultModeId": "l",
+        "tokens": [
+          {
+            "name": "surface/bg",
+            "type": "color",
+            "description": "",
+            "scopes": ["FRAME_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "gray/50" }, "d": { "kind": "alias", "collection": "Primitives", "name": "gray/950" } }
+          },
+          {
+            "name": "surface/card",
+            "type": "color",
+            "description": "",
+            "scopes": ["FRAME_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "alias", "collection": "Primitives", "name": "gray/900" } }
+          },
+          {
+            "name": "surface/raised",
+            "type": "color",
+            "description": "",
+            "scopes": ["FRAME_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.122, "g": 0.149, "b": 0.188, "a": 1 } } }
+          },
+          {
+            "name": "text/primary",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "gray/900" }, "d": { "kind": "alias", "collection": "Primitives", "name": "gray/50" } }
+          },
+          {
+            "name": "text/muted",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "gray/500" }, "d": { "kind": "alias", "collection": "Primitives", "name": "gray/300" } }
+          },
+          {
+            "name": "text/link",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "blue/500" }, "d": { "kind": "alias", "collection": "Primitives", "name": "blue/300" } }
+          },
+          {
+            "name": "text/disabled",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.655, "g": 0.686, "b": 0.737, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.357, "g": 0.392, "b": 0.447, "a": 1 } } }
+          },
+          {
+            "name": "border/subtle",
+            "type": "color",
+            "description": "",
+            "scopes": ["STROKE_COLOR"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "gray/100" }, "d": { "kind": "color", "color": { "r": 0.149, "g": 0.176, "b": 0.22, "a": 1 } } }
+          },
+          {
+            "name": "border/focus",
+            "type": "color",
+            "description": "",
+            "scopes": ["STROKE_COLOR"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "blue/500" }, "d": { "kind": "alias", "collection": "Primitives", "name": "blue/300" } }
+          },
+          {
+            "name": "status/danger",
+            "type": "color",
+            "description": "",
+            "scopes": ["ALL_SCOPES"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "red/500" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.439, "b": 0.373, "a": 1 } } }
+          },
+          {
+            "name": "status/success",
+            "type": "color",
+            "description": "",
+            "scopes": ["ALL_SCOPES"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "green/500" }, "d": { "kind": "color", "color": { "r": 0.361, "g": 0.749, "b": 0.525, "a": 1 } } }
+          },
+          {
+            "name": "status/warning",
+            "type": "color",
+            "description": "",
+            "scopes": ["ALL_SCOPES"],
+            "values": { "l": { "kind": "alias", "collection": "Primitives", "name": "amber/500" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.745, "b": 0.333, "a": 1 } } }
+          },
+          {
+            "name": "overlay/scrim",
+            "type": "color",
+            "description": "",
+            "scopes": ["ALL_SCOPES"],
+            "values": { "l": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "d": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 0.6 } } }
+          },
+          {
+            "name": "link/default",
+            "type": "color",
+            "description": "",
+            "scopes": ["TEXT_FILL"],
+            "values": { "l": { "kind": "alias", "collection": "Theme", "name": "text/link" }, "d": { "kind": "alias", "collection": "Theme", "name": "text/link" } }
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Primitives",
+        "modes": [{ "id": "v", "name": "Value" }],
+        "defaultModeId": "v",
+        "tokens": [
+          { "name": "gray/50", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } } } },
+          { "name": "gray/100", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } } } },
+          { "name": "gray/300", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } } } },
+          { "name": "gray/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } } } },
+          { "name": "gray/700", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } } } },
+          { "name": "gray/900", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } } },
+          { "name": "gray/950", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } } } },
+          { "name": "blue/300", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } } } },
+          { "name": "blue/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } } },
+          { "name": "blue/700", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } } } },
+          { "name": "red/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } } } },
+          { "name": "green/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } } } },
+          { "name": "amber/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } } } },
+          { "name": "ink", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } } },
+          { "name": "brand/link", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } } },
+          { "name": "coral/500", "type": "color", "description": "", "scopes": [], "values": { "v": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } } } }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Layout",
+        "modes": [{ "id": "dt", "name": "Desktop" }, { "id": "tb", "name": "Tablet" }, { "id": "mb", "name": "Mobile" }],
+        "defaultModeId": "dt",
+        "tokens": [
+          { "name": "space/1", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } } },
+          { "name": "space/2", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } } },
+          { "name": "space/4", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 12 } } },
+          { "name": "space/6", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } } },
+          { "name": "space/10", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 32 }, "mb": { "kind": "number", "value": 24 } } },
+          { "name": "grid/gutter", "type": "number", "description": "", "scopes": ["GAP"], "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } } },
+          { "name": "radius/sm", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } } },
+          { "name": "radius/md", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } } },
+          { "name": "radius/lg", "type": "number", "description": "", "scopes": ["CORNER_RADIUS"], "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 16 } } },
+          { "name": "control/height", "type": "number", "description": "", "scopes": ["WIDTH_HEIGHT"], "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 40 }, "mb": { "kind": "number", "value": 48 } } }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Type",
+        "modes": [{ "id": "t", "name": "Value" }],
+        "defaultModeId": "t",
+        "tokens": [
+          { "name": "font/family", "type": "string", "description": "", "scopes": ["FONT_FAMILY"], "values": { "t": { "kind": "string", "value": "Inter" } } },
+          { "name": "font-size/sm", "type": "number", "description": "", "scopes": ["FONT_SIZE"], "values": { "t": { "kind": "number", "value": 14 } } },
+          { "name": "font-size/md", "type": "number", "description": "", "scopes": ["FONT_SIZE"], "values": { "t": { "kind": "number", "value": 16 } } },
+          { "name": "font-size/lg", "type": "number", "description": "", "scopes": ["FONT_SIZE"], "values": { "t": { "kind": "number", "value": 20 } } },
+          { "name": "font-size/xl", "type": "number", "description": "", "scopes": ["FONT_SIZE"], "values": { "t": { "kind": "number", "value": 28 } } },
+          { "name": "font-size/2xl", "type": "number", "description": "", "scopes": ["FONT_SIZE"], "values": { "t": { "kind": "number", "value": 40 } } },
+          { "name": "line-height/sm", "type": "number", "description": "", "scopes": ["LINE_HEIGHT"], "values": { "t": { "kind": "number", "value": 20 } } },
+          { "name": "line-height/md", "type": "number", "description": "", "scopes": ["LINE_HEIGHT"], "values": { "t": { "kind": "number", "value": 24 } } },
+          { "name": "line-height/lg", "type": "number", "description": "", "scopes": ["LINE_HEIGHT"], "values": { "t": { "kind": "number", "value": 28 } } },
+          { "name": "line-height/xl", "type": "number", "description": "", "scopes": ["LINE_HEIGHT"], "values": { "t": { "kind": "number", "value": 36 } } },
+          { "name": "line-height/2xl", "type": "number", "description": "", "scopes": ["LINE_HEIGHT"], "values": { "t": { "kind": "number", "value": 48 } } }
+        ]
+      }
     ],
     "textStyles": []
   },
@@ -92,10 +293,2391 @@
     ],
     "insideInstances": 64,
     "mixedText": 2,
+    "faded": 3,
     "candidates": { "colors": 8, "numbers": 3 },
+    "collections": [{ "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 9 }, { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }]
+  },
+  "modes.file": {
     "collections": [
-      { "id": "c1", "name": "Color", "modes": ["Light", "Dark"], "count": 9 },
-      { "id": "c2", "name": "Layout", "modes": ["Value"], "count": 3 }
+      { "id": "c1", "name": "Theme", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "defaultModeId": "l" },
+      { "id": "c2", "name": "Primitives", "modes": [{ "id": "v", "name": "Value" }], "defaultModeId": "v" },
+      { "id": "c3", "name": "Layout", "modes": [{ "id": "dt", "name": "Desktop" }, { "id": "tb", "name": "Tablet" }, { "id": "mb", "name": "Mobile" }], "defaultModeId": "dt" },
+      { "id": "c4", "name": "Type", "modes": [{ "id": "t", "name": "Value" }], "defaultModeId": "t" }
+    ],
+    "variables": [
+      {
+        "id": "VariableID:1:1",
+        "name": "gray/50",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:2",
+        "name": "gray/100",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:3",
+        "name": "gray/300",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:4",
+        "name": "gray/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:5",
+        "name": "gray/700",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:6",
+        "name": "gray/900",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:7",
+        "name": "gray/950",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:8",
+        "name": "blue/300",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:9",
+        "name": "blue/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:10",
+        "name": "blue/700",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:11",
+        "name": "red/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:12",
+        "name": "green/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:13",
+        "name": "amber/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:14",
+        "name": "ink",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": false,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:15",
+        "name": "brand/link",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": false,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:16",
+        "name": "coral/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:17",
+        "name": "surface/bg",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:1" }, "d": { "kind": "alias", "id": "VariableID:1:7" } }
+      },
+      {
+        "id": "VariableID:1:18",
+        "name": "surface/card",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "alias", "id": "VariableID:1:6" } }
+      },
+      {
+        "id": "VariableID:1:19",
+        "name": "surface/raised",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.122, "g": 0.149, "b": 0.188, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:20",
+        "name": "text/primary",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:6" }, "d": { "kind": "alias", "id": "VariableID:1:1" } }
+      },
+      {
+        "id": "VariableID:1:21",
+        "name": "text/muted",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:4" }, "d": { "kind": "alias", "id": "VariableID:1:3" } }
+      },
+      {
+        "id": "VariableID:1:22",
+        "name": "text/link",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+      },
+      {
+        "id": "VariableID:1:23",
+        "name": "text/disabled",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:9:9" }, "d": { "kind": "color", "color": { "r": 0.357, "g": 0.392, "b": 0.447, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:24",
+        "name": "border/subtle",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["STROKE_COLOR"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:2" }, "d": { "kind": "color", "color": { "r": 0.149, "g": 0.176, "b": 0.22, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:25",
+        "name": "border/focus",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["STROKE_COLOR"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+      },
+      {
+        "id": "VariableID:1:26",
+        "name": "status/danger",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:11" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.439, "b": 0.373, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:27",
+        "name": "status/success",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:12" }, "d": { "kind": "color", "color": { "r": 0.361, "g": 0.749, "b": 0.525, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:28",
+        "name": "status/warning",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:13" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.745, "b": 0.333, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:29",
+        "name": "overlay/scrim",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "d": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 0.6 } } }
+      },
+      {
+        "id": "VariableID:1:30",
+        "name": "link/default",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:22" }, "d": { "kind": "alias", "id": "VariableID:1:22" } }
+      },
+      {
+        "id": "VariableID:1:31",
+        "name": "space/1",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+      },
+      {
+        "id": "VariableID:1:32",
+        "name": "space/2",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+      },
+      {
+        "id": "VariableID:1:33",
+        "name": "space/4",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 12 } }
+      },
+      {
+        "id": "VariableID:1:34",
+        "name": "space/6",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:35",
+        "name": "space/10",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 32 }, "mb": { "kind": "number", "value": 24 } }
+      },
+      {
+        "id": "VariableID:1:36",
+        "name": "grid/gutter",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:37",
+        "name": "radius/sm",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+      },
+      {
+        "id": "VariableID:1:38",
+        "name": "radius/md",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+      },
+      {
+        "id": "VariableID:1:39",
+        "name": "radius/lg",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:40",
+        "name": "control/height",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["WIDTH_HEIGHT"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 40 }, "mb": { "kind": "number", "value": 48 } }
+      },
+      { "id": "VariableID:1:41", "name": "font/family", "type": "string", "collectionId": "c4", "description": "", "scopes": ["FONT_FAMILY"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "string", "value": "Inter" } } },
+      { "id": "VariableID:1:42", "name": "font-size/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 14 } } },
+      { "id": "VariableID:1:43", "name": "font-size/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 16 } } },
+      { "id": "VariableID:1:44", "name": "font-size/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+      { "id": "VariableID:1:45", "name": "font-size/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+      { "id": "VariableID:1:46", "name": "font-size/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 40 } } },
+      { "id": "VariableID:1:47", "name": "line-height/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+      { "id": "VariableID:1:48", "name": "line-height/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 24 } } },
+      { "id": "VariableID:1:49", "name": "line-height/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+      { "id": "VariableID:1:50", "name": "line-height/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 36 } } },
+      { "id": "VariableID:1:51", "name": "line-height/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 48 } } }
+    ],
+    "outside": [{ "id": "VariableID:lib/1", "name": "color/ink", "collection": "Core 1", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }],
+    "overrideRefs": []
+  },
+  "bulk.read": {
+    "collections": [
+      { "id": "c1", "name": "Theme", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "defaultModeId": "l" },
+      { "id": "c2", "name": "Primitives", "modes": [{ "id": "v", "name": "Value" }], "defaultModeId": "v" },
+      { "id": "c3", "name": "Layout", "modes": [{ "id": "dt", "name": "Desktop" }, { "id": "tb", "name": "Tablet" }, { "id": "mb", "name": "Mobile" }], "defaultModeId": "dt" },
+      { "id": "c4", "name": "Type", "modes": [{ "id": "t", "name": "Value" }], "defaultModeId": "t" }
+    ],
+    "variables": [
+      {
+        "id": "VariableID:1:1",
+        "name": "gray/50",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:2",
+        "name": "gray/100",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:3",
+        "name": "gray/300",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:4",
+        "name": "gray/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:5",
+        "name": "gray/700",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:6",
+        "name": "gray/900",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:7",
+        "name": "gray/950",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:8",
+        "name": "blue/300",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:9",
+        "name": "blue/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:10",
+        "name": "blue/700",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:11",
+        "name": "red/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:12",
+        "name": "green/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:13",
+        "name": "amber/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:14",
+        "name": "ink",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": false,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:15",
+        "name": "brand/link",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": false,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:16",
+        "name": "coral/500",
+        "type": "color",
+        "collectionId": "c2",
+        "description": "",
+        "scopes": [],
+        "hidden": true,
+        "syntax": {},
+        "values": { "v": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:17",
+        "name": "surface/bg",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:1" }, "d": { "kind": "alias", "id": "VariableID:1:7" } }
+      },
+      {
+        "id": "VariableID:1:18",
+        "name": "surface/card",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "alias", "id": "VariableID:1:6" } }
+      },
+      {
+        "id": "VariableID:1:19",
+        "name": "surface/raised",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["FRAME_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.122, "g": 0.149, "b": 0.188, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:20",
+        "name": "text/primary",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:6" }, "d": { "kind": "alias", "id": "VariableID:1:1" } }
+      },
+      {
+        "id": "VariableID:1:21",
+        "name": "text/muted",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:4" }, "d": { "kind": "alias", "id": "VariableID:1:3" } }
+      },
+      {
+        "id": "VariableID:1:22",
+        "name": "text/link",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+      },
+      {
+        "id": "VariableID:1:23",
+        "name": "text/disabled",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:9:9" }, "d": { "kind": "color", "color": { "r": 0.357, "g": 0.392, "b": 0.447, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:24",
+        "name": "border/subtle",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["STROKE_COLOR"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:2" }, "d": { "kind": "color", "color": { "r": 0.149, "g": 0.176, "b": 0.22, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:25",
+        "name": "border/focus",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["STROKE_COLOR"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+      },
+      {
+        "id": "VariableID:1:26",
+        "name": "status/danger",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:11" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.439, "b": 0.373, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:27",
+        "name": "status/success",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:12" }, "d": { "kind": "color", "color": { "r": 0.361, "g": 0.749, "b": 0.525, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:28",
+        "name": "status/warning",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:13" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.745, "b": 0.333, "a": 1 } } }
+      },
+      {
+        "id": "VariableID:1:29",
+        "name": "overlay/scrim",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["ALL_SCOPES"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "d": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 0.6 } } }
+      },
+      {
+        "id": "VariableID:1:30",
+        "name": "link/default",
+        "type": "color",
+        "collectionId": "c1",
+        "description": "",
+        "scopes": ["TEXT_FILL"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "l": { "kind": "alias", "id": "VariableID:1:22" }, "d": { "kind": "alias", "id": "VariableID:1:22" } }
+      },
+      {
+        "id": "VariableID:1:31",
+        "name": "space/1",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+      },
+      {
+        "id": "VariableID:1:32",
+        "name": "space/2",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+      },
+      {
+        "id": "VariableID:1:33",
+        "name": "space/4",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 12 } }
+      },
+      {
+        "id": "VariableID:1:34",
+        "name": "space/6",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:35",
+        "name": "space/10",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 32 }, "mb": { "kind": "number", "value": 24 } }
+      },
+      {
+        "id": "VariableID:1:36",
+        "name": "grid/gutter",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["GAP"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:37",
+        "name": "radius/sm",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+      },
+      {
+        "id": "VariableID:1:38",
+        "name": "radius/md",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+      },
+      {
+        "id": "VariableID:1:39",
+        "name": "radius/lg",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["CORNER_RADIUS"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 16 } }
+      },
+      {
+        "id": "VariableID:1:40",
+        "name": "control/height",
+        "type": "number",
+        "collectionId": "c3",
+        "description": "",
+        "scopes": ["WIDTH_HEIGHT"],
+        "hidden": false,
+        "syntax": {},
+        "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 40 }, "mb": { "kind": "number", "value": 48 } }
+      },
+      { "id": "VariableID:1:41", "name": "font/family", "type": "string", "collectionId": "c4", "description": "", "scopes": ["FONT_FAMILY"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "string", "value": "Inter" } } },
+      { "id": "VariableID:1:42", "name": "font-size/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 14 } } },
+      { "id": "VariableID:1:43", "name": "font-size/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 16 } } },
+      { "id": "VariableID:1:44", "name": "font-size/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+      { "id": "VariableID:1:45", "name": "font-size/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+      { "id": "VariableID:1:46", "name": "font-size/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 40 } } },
+      { "id": "VariableID:1:47", "name": "line-height/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+      { "id": "VariableID:1:48", "name": "line-height/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 24 } } },
+      { "id": "VariableID:1:49", "name": "line-height/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+      { "id": "VariableID:1:50", "name": "line-height/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 36 } } },
+      { "id": "VariableID:1:51", "name": "line-height/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 48 } } }
+    ],
+    "outside": [{ "id": "VariableID:lib/1", "name": "color/ink", "collection": "Core 1", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }],
+    "overrideRefs": []
+  },
+  "usage.scan": {
+    "scope": "file",
+    "scanned": 3418,
+    "pages": 6,
+    "allPages": 6,
+    "file": {
+      "collections": [
+        { "id": "c1", "name": "Theme", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "defaultModeId": "l" },
+        { "id": "c2", "name": "Primitives", "modes": [{ "id": "v", "name": "Value" }], "defaultModeId": "v" },
+        { "id": "c3", "name": "Layout", "modes": [{ "id": "dt", "name": "Desktop" }, { "id": "tb", "name": "Tablet" }, { "id": "mb", "name": "Mobile" }], "defaultModeId": "dt" },
+        { "id": "c4", "name": "Type", "modes": [{ "id": "t", "name": "Value" }], "defaultModeId": "t" }
+      ],
+      "variables": [
+        {
+          "id": "VariableID:1:1",
+          "name": "gray/50",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:2",
+          "name": "gray/100",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:3",
+          "name": "gray/300",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:4",
+          "name": "gray/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:5",
+          "name": "gray/700",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:6",
+          "name": "gray/900",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:7",
+          "name": "gray/950",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:8",
+          "name": "blue/300",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:9",
+          "name": "blue/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:10",
+          "name": "blue/700",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:11",
+          "name": "red/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:12",
+          "name": "green/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:13",
+          "name": "amber/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:14",
+          "name": "ink",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": false,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:15",
+          "name": "brand/link",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": false,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:16",
+          "name": "coral/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:17",
+          "name": "surface/bg",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:1" }, "d": { "kind": "alias", "id": "VariableID:1:7" } }
+        },
+        {
+          "id": "VariableID:1:18",
+          "name": "surface/card",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "alias", "id": "VariableID:1:6" } }
+        },
+        {
+          "id": "VariableID:1:19",
+          "name": "surface/raised",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.122, "g": 0.149, "b": 0.188, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:20",
+          "name": "text/primary",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:6" }, "d": { "kind": "alias", "id": "VariableID:1:1" } }
+        },
+        {
+          "id": "VariableID:1:21",
+          "name": "text/muted",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:4" }, "d": { "kind": "alias", "id": "VariableID:1:3" } }
+        },
+        {
+          "id": "VariableID:1:22",
+          "name": "text/link",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+        },
+        {
+          "id": "VariableID:1:23",
+          "name": "text/disabled",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:9:9" }, "d": { "kind": "color", "color": { "r": 0.357, "g": 0.392, "b": 0.447, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:24",
+          "name": "border/subtle",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["STROKE_COLOR"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:2" }, "d": { "kind": "color", "color": { "r": 0.149, "g": 0.176, "b": 0.22, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:25",
+          "name": "border/focus",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["STROKE_COLOR"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+        },
+        {
+          "id": "VariableID:1:26",
+          "name": "status/danger",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:11" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.439, "b": 0.373, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:27",
+          "name": "status/success",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:12" }, "d": { "kind": "color", "color": { "r": 0.361, "g": 0.749, "b": 0.525, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:28",
+          "name": "status/warning",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:13" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.745, "b": 0.333, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:29",
+          "name": "overlay/scrim",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "d": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 0.6 } } }
+        },
+        {
+          "id": "VariableID:1:30",
+          "name": "link/default",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:22" }, "d": { "kind": "alias", "id": "VariableID:1:22" } }
+        },
+        {
+          "id": "VariableID:1:31",
+          "name": "space/1",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+        },
+        {
+          "id": "VariableID:1:32",
+          "name": "space/2",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+        },
+        {
+          "id": "VariableID:1:33",
+          "name": "space/4",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 12 } }
+        },
+        {
+          "id": "VariableID:1:34",
+          "name": "space/6",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:35",
+          "name": "space/10",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 32 }, "mb": { "kind": "number", "value": 24 } }
+        },
+        {
+          "id": "VariableID:1:36",
+          "name": "grid/gutter",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:37",
+          "name": "radius/sm",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+        },
+        {
+          "id": "VariableID:1:38",
+          "name": "radius/md",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+        },
+        {
+          "id": "VariableID:1:39",
+          "name": "radius/lg",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:40",
+          "name": "control/height",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["WIDTH_HEIGHT"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 40 }, "mb": { "kind": "number", "value": 48 } }
+        },
+        { "id": "VariableID:1:41", "name": "font/family", "type": "string", "collectionId": "c4", "description": "", "scopes": ["FONT_FAMILY"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "string", "value": "Inter" } } },
+        { "id": "VariableID:1:42", "name": "font-size/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 14 } } },
+        { "id": "VariableID:1:43", "name": "font-size/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 16 } } },
+        { "id": "VariableID:1:44", "name": "font-size/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+        { "id": "VariableID:1:45", "name": "font-size/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+        { "id": "VariableID:1:46", "name": "font-size/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 40 } } },
+        { "id": "VariableID:1:47", "name": "line-height/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+        { "id": "VariableID:1:48", "name": "line-height/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 24 } } },
+        { "id": "VariableID:1:49", "name": "line-height/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+        { "id": "VariableID:1:50", "name": "line-height/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 36 } } },
+        { "id": "VariableID:1:51", "name": "line-height/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 48 } } }
+      ],
+      "outside": [{ "id": "VariableID:lib/1", "name": "color/ink", "collection": "Core 1", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }],
+      "overrideRefs": []
+    },
+    "styles": [
+      { "id": "S:1,", "kind": "text", "name": "Heading/Large", "description": "", "signature": "a", "preview": { "note": "Inter Semi Bold 28" }, "refs": ["VariableID:1:45"] },
+      { "id": "S:2,", "kind": "text", "name": "Body/Default", "description": "", "signature": "b", "preview": { "note": "Inter Regular 16" }, "refs": ["VariableID:1:43", "VariableID:1:48"] },
+      { "id": "S:3,", "kind": "text", "name": "Body/Small", "description": "", "signature": "c", "preview": { "note": "Inter Regular 14" }, "refs": ["VariableID:1:42"] },
+      { "id": "S:4,", "kind": "text", "name": "Paragraph", "description": "", "signature": "b", "preview": { "note": "Inter Regular 16" }, "refs": ["VariableID:1:43", "VariableID:1:48"] },
+      { "id": "S:5,", "kind": "effect", "name": "Shadow/Card", "description": "", "signature": "e", "preview": { "css": "0 2px 6px rgba(11,14,19,0.18)", "note": "Shadow" }, "refs": [] },
+      { "id": "S:6,", "kind": "effect", "name": "Shadow/Dialog", "description": "", "signature": "f", "preview": { "css": "0 6px 14px rgba(11,14,19,0.32)", "note": "Shadow" }, "refs": [] },
+      { "id": "S:7,", "kind": "paint", "name": "Hero/Dawn", "description": "", "signature": "g", "preview": { "css": "linear-gradient(90deg, #F27059 0%, #E2A21B 100%)", "note": "Gradient" }, "refs": [] }
+    ],
+    "items": [
+      {
+        "id": "VariableID:1:1",
+        "kind": "color",
+        "name": "gray/50",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["surface/bg", "text/primary"],
+        "styles": [],
+        "total": 2,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:2",
+        "kind": "color",
+        "name": "gray/100",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["border/subtle"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:3",
+        "kind": "color",
+        "name": "gray/300",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["text/muted"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:4",
+        "kind": "color",
+        "name": "gray/500",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["text/muted"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      { "id": "VariableID:1:5", "kind": "color", "name": "gray/700", "group": "Primitives", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      {
+        "id": "VariableID:1:6",
+        "kind": "color",
+        "name": "gray/900",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["surface/card", "text/primary"],
+        "styles": [],
+        "total": 2,
+        "broken": null,
+        "twin": 0
+      },
+      {
+        "id": "VariableID:1:7",
+        "kind": "color",
+        "name": "gray/950",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["surface/bg"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:8",
+        "kind": "color",
+        "name": "blue/300",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["text/link", "border/focus"],
+        "styles": [],
+        "total": 2,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:9",
+        "kind": "color",
+        "name": "blue/500",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["text/link", "border/focus"],
+        "styles": [],
+        "total": 2,
+        "broken": null,
+        "twin": 1
+      },
+      { "id": "VariableID:1:10", "kind": "color", "name": "blue/700", "group": "Primitives", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      {
+        "id": "VariableID:1:11",
+        "kind": "color",
+        "name": "red/500",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["status/danger"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:12",
+        "kind": "color",
+        "name": "green/500",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["status/success"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:13",
+        "kind": "color",
+        "name": "amber/500",
+        "group": "Primitives",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": ["status/warning"],
+        "styles": [],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      { "id": "VariableID:1:14", "kind": "color", "name": "ink", "group": "Primitives", "uses": { "layers": 14, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 14, "broken": null, "twin": 0 },
+      { "id": "VariableID:1:15", "kind": "color", "name": "brand/link", "group": "Primitives", "uses": { "layers": 5, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 5, "broken": null, "twin": 1 },
+      { "id": "VariableID:1:16", "kind": "color", "name": "coral/500", "group": "Primitives", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:17", "kind": "color", "name": "surface/bg", "group": "Theme", "uses": { "layers": 46, "inInstances": 12, "prototypes": 0 }, "variables": [], "styles": [], "total": 58, "broken": null, "twin": null },
+      { "id": "VariableID:1:18", "kind": "color", "name": "surface/card", "group": "Theme", "uses": { "layers": 38, "inInstances": 64, "prototypes": 0 }, "variables": [], "styles": [], "total": 102, "broken": null, "twin": null },
+      { "id": "VariableID:1:19", "kind": "color", "name": "surface/raised", "group": "Theme", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:20", "kind": "color", "name": "text/primary", "group": "Theme", "uses": { "layers": 212, "inInstances": 388, "prototypes": 0 }, "variables": [], "styles": [], "total": 600, "broken": null, "twin": null },
+      { "id": "VariableID:1:21", "kind": "color", "name": "text/muted", "group": "Theme", "uses": { "layers": 97, "inInstances": 140, "prototypes": 0 }, "variables": [], "styles": [], "total": 237, "broken": null, "twin": null },
+      { "id": "VariableID:1:22", "kind": "color", "name": "text/link", "group": "Theme", "uses": { "layers": 18, "inInstances": 9, "prototypes": 0 }, "variables": ["link/default"], "styles": [], "total": 28, "broken": null, "twin": 2 },
+      {
+        "id": "VariableID:1:23",
+        "kind": "color",
+        "name": "text/disabled",
+        "group": "Theme",
+        "uses": { "layers": 3, "inInstances": 0, "prototypes": 0 },
+        "variables": [],
+        "styles": [],
+        "total": 3,
+        "broken": "Points to a variable that was deleted",
+        "twin": null
+      },
+      { "id": "VariableID:1:24", "kind": "color", "name": "border/subtle", "group": "Theme", "uses": { "layers": 74, "inInstances": 120, "prototypes": 0 }, "variables": [], "styles": [], "total": 194, "broken": null, "twin": null },
+      { "id": "VariableID:1:25", "kind": "color", "name": "border/focus", "group": "Theme", "uses": { "layers": 1, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 1, "broken": null, "twin": 2 },
+      { "id": "VariableID:1:26", "kind": "color", "name": "status/danger", "group": "Theme", "uses": { "layers": 9, "inInstances": 4, "prototypes": 0 }, "variables": [], "styles": [], "total": 13, "broken": null, "twin": null },
+      { "id": "VariableID:1:27", "kind": "color", "name": "status/success", "group": "Theme", "uses": { "layers": 6, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 6, "broken": null, "twin": null },
+      { "id": "VariableID:1:28", "kind": "color", "name": "status/warning", "group": "Theme", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:29", "kind": "color", "name": "overlay/scrim", "group": "Theme", "uses": { "layers": 2, "inInstances": 0, "prototypes": 1 }, "variables": [], "styles": [], "total": 3, "broken": null, "twin": null },
+      { "id": "VariableID:1:30", "kind": "color", "name": "link/default", "group": "Theme", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:31", "kind": "number", "name": "space/1", "group": "Layout", "uses": { "layers": 33, "inInstances": 20, "prototypes": 0 }, "variables": [], "styles": [], "total": 53, "broken": null, "twin": 3 },
+      { "id": "VariableID:1:32", "kind": "number", "name": "space/2", "group": "Layout", "uses": { "layers": 86, "inInstances": 210, "prototypes": 0 }, "variables": [], "styles": [], "total": 296, "broken": null, "twin": 4 },
+      { "id": "VariableID:1:33", "kind": "number", "name": "space/4", "group": "Layout", "uses": { "layers": 124, "inInstances": 96, "prototypes": 0 }, "variables": [], "styles": [], "total": 220, "broken": null, "twin": null },
+      { "id": "VariableID:1:34", "kind": "number", "name": "space/6", "group": "Layout", "uses": { "layers": 41, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 41, "broken": null, "twin": 5 },
+      { "id": "VariableID:1:35", "kind": "number", "name": "space/10", "group": "Layout", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:36", "kind": "number", "name": "grid/gutter", "group": "Layout", "uses": { "layers": 8, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 8, "broken": null, "twin": 5 },
+      { "id": "VariableID:1:37", "kind": "number", "name": "radius/sm", "group": "Layout", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": 3 },
+      { "id": "VariableID:1:38", "kind": "number", "name": "radius/md", "group": "Layout", "uses": { "layers": 52, "inInstances": 77, "prototypes": 0 }, "variables": [], "styles": [], "total": 129, "broken": null, "twin": 4 },
+      { "id": "VariableID:1:39", "kind": "number", "name": "radius/lg", "group": "Layout", "uses": { "layers": 1, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 1, "broken": null, "twin": 6 },
+      { "id": "VariableID:1:40", "kind": "number", "name": "control/height", "group": "Layout", "uses": { "layers": 12, "inInstances": 44, "prototypes": 0 }, "variables": [], "styles": [], "total": 56, "broken": null, "twin": null },
+      { "id": "VariableID:1:41", "kind": "string", "name": "font/family", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      {
+        "id": "VariableID:1:42",
+        "kind": "number",
+        "name": "font-size/sm",
+        "group": "Type",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": [],
+        "styles": ["Body/Small"],
+        "total": 1,
+        "broken": null,
+        "twin": null
+      },
+      {
+        "id": "VariableID:1:43",
+        "kind": "number",
+        "name": "font-size/md",
+        "group": "Type",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": [],
+        "styles": ["Body/Default", "Paragraph"],
+        "total": 2,
+        "broken": null,
+        "twin": 6
+      },
+      { "id": "VariableID:1:44", "kind": "number", "name": "font-size/lg", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": 7 },
+      {
+        "id": "VariableID:1:45",
+        "kind": "number",
+        "name": "font-size/xl",
+        "group": "Type",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": [],
+        "styles": ["Heading/Large"],
+        "total": 1,
+        "broken": null,
+        "twin": 8
+      },
+      { "id": "VariableID:1:46", "kind": "number", "name": "font-size/2xl", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:47", "kind": "number", "name": "line-height/sm", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": 7 },
+      {
+        "id": "VariableID:1:48",
+        "kind": "number",
+        "name": "line-height/md",
+        "group": "Type",
+        "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 },
+        "variables": [],
+        "styles": ["Body/Default", "Paragraph"],
+        "total": 2,
+        "broken": null,
+        "twin": null
+      },
+      { "id": "VariableID:1:49", "kind": "number", "name": "line-height/lg", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": 8 },
+      { "id": "VariableID:1:50", "kind": "number", "name": "line-height/xl", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "VariableID:1:51", "kind": "number", "name": "line-height/2xl", "group": "Type", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "S:1,", "kind": "text", "name": "Heading/Large", "group": "Text styles", "uses": { "layers": 16, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 16, "broken": null, "twin": null },
+      { "id": "S:2,", "kind": "text", "name": "Body/Default", "group": "Text styles", "uses": { "layers": 120, "inInstances": 85, "prototypes": 0 }, "variables": [], "styles": [], "total": 205, "broken": null, "twin": 9 },
+      { "id": "S:3,", "kind": "text", "name": "Body/Small", "group": "Text styles", "uses": { "layers": 34, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 34, "broken": null, "twin": null },
+      { "id": "S:4,", "kind": "text", "name": "Paragraph", "group": "Text styles", "uses": { "layers": 11, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 11, "broken": null, "twin": 9 },
+      { "id": "S:5,", "kind": "effect", "name": "Shadow/Card", "group": "Effect styles", "uses": { "layers": 21, "inInstances": 18, "prototypes": 0 }, "variables": [], "styles": [], "total": 39, "broken": null, "twin": null },
+      { "id": "S:6,", "kind": "effect", "name": "Shadow/Dialog", "group": "Effect styles", "uses": { "layers": 0, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 0, "broken": null, "twin": null },
+      { "id": "S:7,", "kind": "paint", "name": "Hero/Dawn", "group": "Colour styles", "uses": { "layers": 1, "inInstances": 0, "prototypes": 0 }, "variables": [], "styles": [], "total": 1, "broken": null, "twin": null }
+    ],
+    "twins": [
+      { "ids": ["VariableID:1:14", "VariableID:1:6"], "kind": "color" },
+      { "ids": ["VariableID:1:15", "VariableID:1:9"], "kind": "color" },
+      { "ids": ["VariableID:1:22", "VariableID:1:25"], "kind": "color" },
+      { "ids": ["VariableID:1:31", "VariableID:1:37"], "kind": "number" },
+      { "ids": ["VariableID:1:32", "VariableID:1:38"], "kind": "number" },
+      { "ids": ["VariableID:1:34", "VariableID:1:36"], "kind": "number" },
+      { "ids": ["VariableID:1:43", "VariableID:1:39"], "kind": "number" },
+      { "ids": ["VariableID:1:44", "VariableID:1:47"], "kind": "number" },
+      { "ids": ["VariableID:1:45", "VariableID:1:49"], "kind": "number" },
+      { "ids": ["S:2,", "S:4,"], "kind": "text" }
+    ],
+    "missing": [{ "id": "VariableID:7:3", "kind": "variable", "layers": 4 }],
+    "fromLibraries": 1
+  },
+  "usage.where": {
+    "places": [
+      { "id": "9:1", "name": "Title", "path": "Checkout / Summary / Title", "page": "Checkout" },
+      { "id": "9:2", "name": "Price", "path": "Checkout / Summary / Price", "page": "Checkout" },
+      { "id": "9:3", "name": "Label", "path": "Settings / Profile / Label", "page": "Settings" },
+      { "id": "9:4", "name": "Nav item", "path": "Settings / Sidebar / Nav item", "page": "Settings" }
+    ],
+    "total": 600
+  },
+  "rebind.swapScan": {
+    "scope": "page",
+    "scanned": 1284,
+    "rows": [
+      {
+        "id": "VariableID:lib/1",
+        "kind": "variable",
+        "type": "color",
+        "name": "text/primary",
+        "group": "Core 1",
+        "library": true,
+        "missing": false,
+        "value": { "kind": "color", "color": { "r": 0.106, "g": 0.106, "b": 0.122, "a": 1 } },
+        "preview": null,
+        "places": { "fill": 96 },
+        "layers": 96,
+        "inInstances": 140
+      },
+      {
+        "id": "VariableID:1:33",
+        "kind": "variable",
+        "type": "number",
+        "name": "space/4",
+        "group": "Layout",
+        "library": false,
+        "missing": false,
+        "value": { "kind": "number", "value": 16 },
+        "preview": null,
+        "places": { "gap": 22, "padding": 38 },
+        "layers": 52,
+        "inInstances": 30
+      },
+      {
+        "id": "VariableID:lib/2",
+        "kind": "variable",
+        "type": "color",
+        "name": "surface/card",
+        "group": "Core 1",
+        "library": true,
+        "missing": false,
+        "value": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } },
+        "preview": null,
+        "places": { "fill": 38 },
+        "layers": 38,
+        "inInstances": 12
+      },
+      {
+        "id": "VariableID:lib/3",
+        "kind": "variable",
+        "type": "color",
+        "name": "text/link",
+        "group": "Core 1",
+        "library": true,
+        "missing": false,
+        "value": { "kind": "color", "color": { "r": 0.184, "g": 0.42, "b": 1, "a": 1 } },
+        "preview": null,
+        "places": { "fill": 14, "stroke": 2 },
+        "layers": 16,
+        "inInstances": 0
+      },
+      {
+        "id": "S:2,",
+        "kind": "style",
+        "type": "text",
+        "name": "Body/Default",
+        "group": "Text styles",
+        "library": false,
+        "missing": false,
+        "value": null,
+        "preview": { "note": "Inter Regular 16" },
+        "places": { "text": 34 },
+        "layers": 34,
+        "inInstances": 60
+      },
+      {
+        "id": "VariableID:lib/4",
+        "kind": "variable",
+        "type": "color",
+        "name": "border/hairline",
+        "group": "Core 1",
+        "library": true,
+        "missing": false,
+        "value": { "kind": "color", "color": { "r": 0.855, "g": 0.863, "b": 0.878, "a": 1 } },
+        "preview": null,
+        "places": { "stroke": 11 },
+        "layers": 11,
+        "inInstances": 26
+      },
+      {
+        "id": "VariableID:1:38",
+        "kind": "variable",
+        "type": "number",
+        "name": "radius/md",
+        "group": "Layout",
+        "library": false,
+        "missing": false,
+        "value": { "kind": "number", "value": 8 },
+        "preview": null,
+        "places": { "radius": 9 },
+        "layers": 9,
+        "inInstances": 14
+      },
+      {
+        "id": "S:5,",
+        "kind": "style",
+        "type": "effect",
+        "name": "Shadow/Card",
+        "group": "Effect styles",
+        "library": false,
+        "missing": false,
+        "value": null,
+        "preview": { "css": "0 2px 6px rgba(11,14,19,0.18)", "note": "Shadow" },
+        "places": { "effect": 6 },
+        "layers": 6,
+        "inInstances": 8
+      },
+      {
+        "id": "VariableID:7:3",
+        "kind": "variable",
+        "type": "color",
+        "name": "Deleted variable",
+        "group": "Missing",
+        "library": false,
+        "missing": true,
+        "value": null,
+        "preview": null,
+        "places": { "fill": 4 },
+        "layers": 4,
+        "inInstances": 0
+      }
     ]
+  },
+  "rebind.sources": {
+    "sources": [
+      {
+        "id": "c1",
+        "name": "Theme",
+        "library": null,
+        "kind": "variable",
+        "targets": [
+          { "id": "VariableID:1:17", "name": "surface/bg", "type": "color", "value": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:18", "name": "surface/card", "type": "color", "value": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:19", "name": "surface/raised", "type": "color", "value": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:20", "name": "text/primary", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:21", "name": "text/muted", "type": "color", "value": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:22", "name": "text/link", "type": "color", "value": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:23", "name": "text/disabled", "type": "color", "value": null, "preview": null },
+          { "id": "VariableID:1:24", "name": "border/subtle", "type": "color", "value": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:25", "name": "border/focus", "type": "color", "value": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:26", "name": "status/danger", "type": "color", "value": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:27", "name": "status/success", "type": "color", "value": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:28", "name": "status/warning", "type": "color", "value": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:29", "name": "overlay/scrim", "type": "color", "value": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "preview": null },
+          { "id": "VariableID:1:30", "name": "link/default", "type": "color", "value": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } }, "preview": null }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Primitives",
+        "library": null,
+        "kind": "variable",
+        "targets": [
+          { "id": "VariableID:1:1", "name": "gray/50", "type": "color", "value": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:2", "name": "gray/100", "type": "color", "value": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:3", "name": "gray/300", "type": "color", "value": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:4", "name": "gray/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:5", "name": "gray/700", "type": "color", "value": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:6", "name": "gray/900", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:7", "name": "gray/950", "type": "color", "value": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:8", "name": "blue/300", "type": "color", "value": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:9", "name": "blue/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:10", "name": "blue/700", "type": "color", "value": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:11", "name": "red/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:12", "name": "green/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:13", "name": "amber/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:14", "name": "ink", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:15", "name": "brand/link", "type": "color", "value": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } }, "preview": null },
+          { "id": "VariableID:1:16", "name": "coral/500", "type": "color", "value": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } }, "preview": null }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Layout",
+        "library": null,
+        "kind": "variable",
+        "targets": [
+          { "id": "VariableID:1:31", "name": "space/1", "type": "number", "value": { "kind": "number", "value": 4 }, "preview": null },
+          { "id": "VariableID:1:32", "name": "space/2", "type": "number", "value": { "kind": "number", "value": 8 }, "preview": null },
+          { "id": "VariableID:1:33", "name": "space/4", "type": "number", "value": { "kind": "number", "value": 16 }, "preview": null },
+          { "id": "VariableID:1:34", "name": "space/6", "type": "number", "value": { "kind": "number", "value": 24 }, "preview": null },
+          { "id": "VariableID:1:35", "name": "space/10", "type": "number", "value": { "kind": "number", "value": 40 }, "preview": null },
+          { "id": "VariableID:1:36", "name": "grid/gutter", "type": "number", "value": { "kind": "number", "value": 24 }, "preview": null },
+          { "id": "VariableID:1:37", "name": "radius/sm", "type": "number", "value": { "kind": "number", "value": 4 }, "preview": null },
+          { "id": "VariableID:1:38", "name": "radius/md", "type": "number", "value": { "kind": "number", "value": 8 }, "preview": null },
+          { "id": "VariableID:1:39", "name": "radius/lg", "type": "number", "value": { "kind": "number", "value": 16 }, "preview": null },
+          { "id": "VariableID:1:40", "name": "control/height", "type": "number", "value": { "kind": "number", "value": 40 }, "preview": null }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Type",
+        "library": null,
+        "kind": "variable",
+        "targets": [
+          { "id": "VariableID:1:41", "name": "font/family", "type": "string", "value": { "kind": "string", "value": "Inter" }, "preview": null },
+          { "id": "VariableID:1:42", "name": "font-size/sm", "type": "number", "value": { "kind": "number", "value": 14 }, "preview": null },
+          { "id": "VariableID:1:43", "name": "font-size/md", "type": "number", "value": { "kind": "number", "value": 16 }, "preview": null },
+          { "id": "VariableID:1:44", "name": "font-size/lg", "type": "number", "value": { "kind": "number", "value": 20 }, "preview": null },
+          { "id": "VariableID:1:45", "name": "font-size/xl", "type": "number", "value": { "kind": "number", "value": 28 }, "preview": null },
+          { "id": "VariableID:1:46", "name": "font-size/2xl", "type": "number", "value": { "kind": "number", "value": 40 }, "preview": null },
+          { "id": "VariableID:1:47", "name": "line-height/sm", "type": "number", "value": { "kind": "number", "value": 20 }, "preview": null },
+          { "id": "VariableID:1:48", "name": "line-height/md", "type": "number", "value": { "kind": "number", "value": 24 }, "preview": null },
+          { "id": "VariableID:1:49", "name": "line-height/lg", "type": "number", "value": { "kind": "number", "value": 28 }, "preview": null },
+          { "id": "VariableID:1:50", "name": "line-height/xl", "type": "number", "value": { "kind": "number", "value": 36 }, "preview": null },
+          { "id": "VariableID:1:51", "name": "line-height/2xl", "type": "number", "value": { "kind": "number", "value": 48 }, "preview": null }
+        ]
+      },
+      {
+        "id": "styles:text",
+        "name": "Text styles",
+        "library": null,
+        "kind": "style",
+        "targets": [
+          { "id": "S:1,", "name": "Heading/Large", "type": "text", "value": null, "preview": { "note": "Inter Semi Bold 28" } },
+          { "id": "S:2,", "name": "Body/Default", "type": "text", "value": null, "preview": { "note": "Inter Regular 16" } },
+          { "id": "S:3,", "name": "Body/Small", "type": "text", "value": null, "preview": { "note": "Inter Regular 14" } },
+          { "id": "S:4,", "name": "Paragraph", "type": "text", "value": null, "preview": { "note": "Inter Regular 16" } }
+        ]
+      },
+      {
+        "id": "styles:effect",
+        "name": "Effect styles",
+        "library": null,
+        "kind": "style",
+        "targets": [
+          { "id": "S:5,", "name": "Shadow/Card", "type": "effect", "value": null, "preview": { "css": "0 2px 6px rgba(11,14,19,0.18)", "note": "Shadow" } },
+          { "id": "S:6,", "name": "Shadow/Dialog", "type": "effect", "value": null, "preview": { "css": "0 6px 14px rgba(11,14,19,0.32)", "note": "Shadow" } }
+        ]
+      },
+      { "id": "key:core2", "name": "Colour", "library": "Core 2", "kind": "variable", "targets": null }
+    ],
+    "libraryProblem": null
+  },
+  "rebind.library": [
+    { "id": "key:k0", "name": "text/primary", "type": "color", "value": null, "preview": null },
+    { "id": "key:k1", "name": "surface/card", "type": "color", "value": null, "preview": null },
+    { "id": "key:k2", "name": "text/link", "type": "color", "value": null, "preview": null },
+    { "id": "key:k3", "name": "border/hairline", "type": "color", "value": null, "preview": null }
+  ],
+  "scales.file": {
+    "file": {
+      "collections": [
+        { "id": "c1", "name": "Theme", "modes": [{ "id": "l", "name": "Light" }, { "id": "d", "name": "Dark" }], "defaultModeId": "l" },
+        { "id": "c2", "name": "Primitives", "modes": [{ "id": "v", "name": "Value" }], "defaultModeId": "v" },
+        { "id": "c3", "name": "Layout", "modes": [{ "id": "dt", "name": "Desktop" }, { "id": "tb", "name": "Tablet" }, { "id": "mb", "name": "Mobile" }], "defaultModeId": "dt" },
+        { "id": "c4", "name": "Type", "modes": [{ "id": "t", "name": "Value" }], "defaultModeId": "t" }
+      ],
+      "variables": [
+        {
+          "id": "VariableID:1:1",
+          "name": "gray/50",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.965, "g": 0.969, "b": 0.976, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:2",
+          "name": "gray/100",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.925, "g": 0.933, "b": 0.945, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:3",
+          "name": "gray/300",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.788, "g": 0.808, "b": 0.839, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:4",
+          "name": "gray/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.478, "g": 0.518, "b": 0.58, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:5",
+          "name": "gray/700",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.263, "g": 0.294, "b": 0.345, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:6",
+          "name": "gray/900",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:7",
+          "name": "gray/950",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:8",
+          "name": "blue/300",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.553, "g": 0.706, "b": 0.98, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:9",
+          "name": "blue/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:10",
+          "name": "blue/700",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.122, "g": 0.298, "b": 0.702, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:11",
+          "name": "red/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.847, "g": 0.255, "b": 0.184, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:12",
+          "name": "green/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.18, "g": 0.561, "b": 0.341, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:13",
+          "name": "amber/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.886, "g": 0.635, "b": 0.106, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:14",
+          "name": "ink",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": false,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:15",
+          "name": "brand/link",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": false,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.231, "g": 0.463, "b": 0.941, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:16",
+          "name": "coral/500",
+          "type": "color",
+          "collectionId": "c2",
+          "description": "",
+          "scopes": [],
+          "hidden": true,
+          "syntax": {},
+          "values": { "v": { "kind": "color", "color": { "r": 0.949, "g": 0.439, "b": 0.349, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:17",
+          "name": "surface/bg",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:1" }, "d": { "kind": "alias", "id": "VariableID:1:7" } }
+        },
+        {
+          "id": "VariableID:1:18",
+          "name": "surface/card",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "alias", "id": "VariableID:1:6" } }
+        },
+        {
+          "id": "VariableID:1:19",
+          "name": "surface/raised",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["FRAME_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 1, "g": 1, "b": 1, "a": 1 } }, "d": { "kind": "color", "color": { "r": 0.122, "g": 0.149, "b": 0.188, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:20",
+          "name": "text/primary",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:6" }, "d": { "kind": "alias", "id": "VariableID:1:1" } }
+        },
+        {
+          "id": "VariableID:1:21",
+          "name": "text/muted",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:4" }, "d": { "kind": "alias", "id": "VariableID:1:3" } }
+        },
+        {
+          "id": "VariableID:1:22",
+          "name": "text/link",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+        },
+        {
+          "id": "VariableID:1:23",
+          "name": "text/disabled",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:9:9" }, "d": { "kind": "color", "color": { "r": 0.357, "g": 0.392, "b": 0.447, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:24",
+          "name": "border/subtle",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["STROKE_COLOR"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:2" }, "d": { "kind": "color", "color": { "r": 0.149, "g": 0.176, "b": 0.22, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:25",
+          "name": "border/focus",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["STROKE_COLOR"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:9" }, "d": { "kind": "alias", "id": "VariableID:1:8" } }
+        },
+        {
+          "id": "VariableID:1:26",
+          "name": "status/danger",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:11" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.439, "b": 0.373, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:27",
+          "name": "status/success",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:12" }, "d": { "kind": "color", "color": { "r": 0.361, "g": 0.749, "b": 0.525, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:28",
+          "name": "status/warning",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:13" }, "d": { "kind": "color", "color": { "r": 0.941, "g": 0.745, "b": 0.333, "a": 1 } } }
+        },
+        {
+          "id": "VariableID:1:29",
+          "name": "overlay/scrim",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["ALL_SCOPES"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "color", "color": { "r": 0.043, "g": 0.055, "b": 0.075, "a": 0.4 } }, "d": { "kind": "color", "color": { "r": 0, "g": 0, "b": 0, "a": 0.6 } } }
+        },
+        {
+          "id": "VariableID:1:30",
+          "name": "link/default",
+          "type": "color",
+          "collectionId": "c1",
+          "description": "",
+          "scopes": ["TEXT_FILL"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "l": { "kind": "alias", "id": "VariableID:1:22" }, "d": { "kind": "alias", "id": "VariableID:1:22" } }
+        },
+        {
+          "id": "VariableID:1:31",
+          "name": "space/1",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+        },
+        {
+          "id": "VariableID:1:32",
+          "name": "space/2",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+        },
+        {
+          "id": "VariableID:1:33",
+          "name": "space/4",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 12 } }
+        },
+        {
+          "id": "VariableID:1:34",
+          "name": "space/6",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:35",
+          "name": "space/10",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 32 }, "mb": { "kind": "number", "value": 24 } }
+        },
+        {
+          "id": "VariableID:1:36",
+          "name": "grid/gutter",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["GAP"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 24 }, "tb": { "kind": "number", "value": 24 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:37",
+          "name": "radius/sm",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 4 }, "tb": { "kind": "number", "value": 4 }, "mb": { "kind": "number", "value": 4 } }
+        },
+        {
+          "id": "VariableID:1:38",
+          "name": "radius/md",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 8 }, "tb": { "kind": "number", "value": 8 }, "mb": { "kind": "number", "value": 8 } }
+        },
+        {
+          "id": "VariableID:1:39",
+          "name": "radius/lg",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["CORNER_RADIUS"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 16 }, "tb": { "kind": "number", "value": 16 }, "mb": { "kind": "number", "value": 16 } }
+        },
+        {
+          "id": "VariableID:1:40",
+          "name": "control/height",
+          "type": "number",
+          "collectionId": "c3",
+          "description": "",
+          "scopes": ["WIDTH_HEIGHT"],
+          "hidden": false,
+          "syntax": {},
+          "values": { "dt": { "kind": "number", "value": 40 }, "tb": { "kind": "number", "value": 40 }, "mb": { "kind": "number", "value": 48 } }
+        },
+        { "id": "VariableID:1:41", "name": "font/family", "type": "string", "collectionId": "c4", "description": "", "scopes": ["FONT_FAMILY"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "string", "value": "Inter" } } },
+        { "id": "VariableID:1:42", "name": "font-size/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 14 } } },
+        { "id": "VariableID:1:43", "name": "font-size/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 16 } } },
+        { "id": "VariableID:1:44", "name": "font-size/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+        { "id": "VariableID:1:45", "name": "font-size/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+        { "id": "VariableID:1:46", "name": "font-size/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["FONT_SIZE"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 40 } } },
+        { "id": "VariableID:1:47", "name": "line-height/sm", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 20 } } },
+        { "id": "VariableID:1:48", "name": "line-height/md", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 24 } } },
+        { "id": "VariableID:1:49", "name": "line-height/lg", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 28 } } },
+        { "id": "VariableID:1:50", "name": "line-height/xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 36 } } },
+        { "id": "VariableID:1:51", "name": "line-height/2xl", "type": "number", "collectionId": "c4", "description": "", "scopes": ["LINE_HEIGHT"], "hidden": false, "syntax": {}, "values": { "t": { "kind": "number", "value": 48 } } }
+      ],
+      "outside": [{ "id": "VariableID:lib/1", "name": "color/ink", "collection": "Core 1", "type": "color", "value": { "kind": "color", "color": { "r": 0.086, "g": 0.106, "b": 0.133, "a": 1 } } }],
+      "overrideRefs": []
+    },
+    "styleNames": { "text": ["Heading/Large", "Body/Default", "Body/Small", "Paragraph"], "effect": ["Shadow/Card", "Shadow/Dialog"], "paint": ["text/primary", "text/muted", "Hero/Dawn"] },
+    "families": ["Inter", "Geist", "Roboto"]
+  },
+  "import.last": {
+    "name": "tokens.json",
+    "text": "{\n  \"color\": {\n    \"$type\": \"color\",\n    \"brand\": {\n      \"$value\": \"#6A4366\"\n    },\n    \"surface\": {\n      \"bg\": {\n        \"$value\": \"#F1F3F5\",\n        \"$extensions\": {\n          \"mode\": {\n            \"Dark\": \"#0A0C10\"\n          }\n        }\n      }\n    },\n    \"text\": {\n      \"primary\": {\n        \"$value\": \"#12181F\",\n        \"$extensions\": {\n          \"mode\": {\n            \"Dark\": \"#F1F3F5\"\n          }\n        }\n      },\n      \"link\": {\n        \"$value\": \"{color.brand}\"\n      }\n    },\n    \"focus\": {\n      \"ring\": {\n        \"$value\": \"rgba({color.brand}, 0.4)\"\n      }\n    }\n  },\n  \"space\": {\n    \"$type\": \"dimension\",\n    \"base\": {\n      \"$value\": \"8px\"\n    },\n    \"card\": {\n      \"$value\": \"{space.base} * 2\"\n    },\n    \"section\": {\n      \"$value\": \"{space.card} * 3 + 4px\"\n    }\n  },\n  \"type\": {\n    \"title\": {\n      \"$type\": \"typography\",\n      \"$value\": {\n        \"fontFamily\": \"Inter\",\n        \"fontWeight\": 600,\n        \"fontSize\": \"24px\",\n        \"lineHeight\": 1.25,\n        \"letterSpacing\": \"-0.02em\"\n      }\n    },\n    \"body\": {\n      \"$type\": \"typography\",\n      \"$value\": {\n        \"fontFamily\": \"Inter\",\n        \"fontWeight\": 400,\n        \"fontSize\": \"{space.card}\",\n        \"lineHeight\": 1.5\n      }\n    }\n  },\n  \"elevation\": {\n    \"raised\": {\n      \"$type\": \"shadow\",\n      \"$value\": {\n        \"color\": \"rgba({color.text.primary}, 0.16)\",\n        \"offsetX\": \"0px\",\n        \"offsetY\": \"4px\",\n        \"blur\": \"{space.card}\",\n        \"spread\": \"0px\"\n      }\n    }\n  }\n}"
   }
 }

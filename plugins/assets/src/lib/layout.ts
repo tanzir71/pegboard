@@ -46,6 +46,11 @@ export function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+/** True when `inner` lies within `outer`, give or take half a pixel. */
+export function contains(outer: Box, inner: Box): boolean {
+  return inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5 && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
+}
+
 /** Outer size of a grid of square cells: `columns` across, wrapping as needed. */
 export function gridSize(count: number, columns: number, cell: number, gap: number): { width: number; height: number; rows: number } {
   const cols = Math.max(1, Math.min(columns, Math.max(1, count)));

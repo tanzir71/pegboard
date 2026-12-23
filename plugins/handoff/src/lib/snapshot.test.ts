@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleEmail, sampleToolRow } from './sample';
-import { blankNode, cornersEqual, countNodes, eachNode, gradientAngle, hasStroke, inFlow, isItalicStyle, layoutLabel, round2, sidesEqual, topSolid, weightFromStyle, type SnapPaint } from './snapshot';
+import { blankNode, cornersEqual, cornerStops, countNodes, eachNode, gradientPlace, hasStroke, inFlow, isItalicStyle, layoutLabel, round2, sidesEqual, tidyCells, topSolid, trimStops, weightFromStyle, type SnapNode, type SnapPaint } from './snapshot';
 
 describe('weightFromStyle', () => {
   it('reads the weight out of a font style name', () => {
@@ -23,25 +23,73 @@ describe('weightFromStyle', () => {
   });
 });
 
-describe('gradientAngle', () => {
-  it('reads left to right from the identity transform', () => {
-    expect(gradientAngle([[1, 0, 0], [0, 1, 0]], 100, 100)).toBe(90);
+describe('gradientPlace', () => {
+  const linear = (m: number[][], w = 100, h = 100) => gradientPlace('linear', m, w, h);
+  it('reads the four plain directions', () => {
+    expect(linear([[1, 0, 0], [0, 1, 0]])).toEqual({ angle: 90 });
+    // How Figma makes a new gradient.
+    expect(linear([[0, 1, 0], [-1, 0, 1]])).toEqual({ angle: 180 });
+    expect(linear([[-1, 0, 1], [0, -1, 1]])).toEqual({ angle: 270 });
+    expect(linear([[0, -1, 1], [1, 0, 0]])).toEqual({ angle: 0 });
   });
-  it('reads top to bottom, which is how Figma makes a new gradient', () => {
-    expect(gradientAngle([[0, 1, 0], [-1, 0, 1]], 100, 100)).toBe(180);
-  });
-  it('reads right to left and bottom to top', () => {
-    expect(gradientAngle([[-1, 0, 1], [0, -1, 1]], 100, 100)).toBe(270);
-    expect(gradientAngle([[0, -1, 1], [1, 0, 0]], 100, 100)).toBe(0);
-  });
-  it('accounts for the shape of the layer on a diagonal', () => {
-    // Corner to corner: 45 degrees on a square, flatter on a wide box.
+  it('turns the lines of one colour with the shape of the layer', () => {
+    // From corner to corner. In a wide box the lines stay on the other two corners, so the angle is steeper than the handles.
     const diagonal = [[0.5, 0.5, 0], [-0.5, 0.5, 0.5]];
-    expect(gradientAngle(diagonal, 100, 100)).toBe(135);
-    expect(gradientAngle(diagonal, 300, 100)).toBe(108);
+    expect(linear(diagonal)).toEqual({ angle: 135 });
+    expect(linear(diagonal, 300, 100)).toEqual({ angle: 161.6 });
+  });
+  it('keeps how far the corners lie from the ends of the handles', () => {
+    // Handles from a quarter to three quarters of the width.
+    const place = linear([[2, 0, -0.5], [0, 1, 0]]);
+    expect(place).toEqual({ angle: 90, reach: [-0.5, 1.5] });
+    const stops = [{ position: 0, color: { r: 1, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }];
+    expect(cornerStops({ stops, reach: place.reach }).map((s) => s.position)).toEqual([0.25, 0.75]);
+    expect(cornerStops({ stops }).map((s) => s.position)).toEqual([0, 1]);
   });
   it('falls back to top to bottom for a transform that cannot be inverted', () => {
-    expect(gradientAngle([[0, 0, 0], [0, 0, 0]], 10, 10)).toBe(180);
+    expect(linear([[0, 0, 0], [0, 0, 0]], 10, 10)).toEqual({ angle: 180 });
+    expect(gradientPlace('radial', [[0, 0, 0], [0, 0, 0]], 10, 10)).toEqual({ angle: 90 });
+  });
+  it('finds the middle and the radii of a radial gradient', () => {
+    expect(gradientPlace('radial', [[1, 0, 0], [0, 1, 0]], 200, 100)).toEqual({ angle: 90 });
+    // Half as big, in the top left quarter.
+    expect(gradientPlace('radial', [[2, 0, 0], [0, 2, 0]], 200, 100)).toEqual({ angle: 90, oval: { x: 0.25, y: 0.25, rx: 0.25, ry: 0.25 } });
+    // A quarter turn swaps the two radii and leaves the picture as it was.
+    expect(gradientPlace('radial', [[0, 1, 0], [-1, 0, 1]], 200, 100)).toEqual({ angle: 180 });
+  });
+  it('reads where an angular gradient starts', () => {
+    expect(gradientPlace('angular', [[1, 0, 0], [0, 1, 0]], 100, 100)).toEqual({ angle: 90 });
+    expect(gradientPlace('angular', [[0, -1, 1], [1, 0, 0]], 100, 100)).toEqual({ angle: 0 });
+  });
+});
+
+describe('trimStops', () => {
+  const stop = (position: number, r: number) => ({ position, color: { r, g: 0, b: 0, a: 1 } });
+  it('cuts a gradient off at the edges with the colour it has there', () => {
+    expect(trimStops([stop(-1, 0), stop(1, 1)])).toEqual([stop(0, 0.5), stop(1, 1)]);
+    expect(trimStops([stop(0.5, 0), stop(1.5, 1)])).toEqual([stop(0, 0), stop(0.5, 0), stop(1, 0.5)]);
+    expect(trimStops([stop(2, 0), stop(3, 1)])).toEqual([stop(0, 0), stop(1, 0)]);
+  });
+  it('leaves one that fits alone', () => {
+    expect(trimStops([stop(0.2, 0), stop(1, 1)])).toEqual([stop(0.2, 0), stop(1, 1)]);
+  });
+});
+
+describe('tidyCells', () => {
+  const cell = (column: number, row: number, columnSpan = 1, rowSpan = 1) => blankNode({ cell: { column, row, columnSpan, rowSpan } });
+  const flows = (cells: SnapNode[], columns: number) => {
+    tidyCells(cells, columns);
+    return cells.map((c) => c.cell!.flows === true);
+  };
+  it('knows when a grid fills itself the same way', () => {
+    expect(flows([cell(1, 1), cell(2, 1), cell(1, 2)], 2)).toEqual([true, true, true]);
+    expect(flows([cell(1, 1, 2), cell(1, 2), cell(2, 2)], 2)).toEqual([true, true, true]);
+    expect(flows([cell(1, 1, 1, 2), cell(2, 1), cell(2, 2)], 2)).toEqual([true, true, true]);
+  });
+  it('keeps every place written when one cell was skipped or the order differs', () => {
+    expect(flows([cell(1, 1), cell(1, 2)], 2)).toEqual([false, false]);
+    expect(flows([cell(2, 1), cell(1, 1)], 2)).toEqual([false, false]);
+    expect(flows([cell(1, 1, 3)], 2)).toEqual([false]);
   });
 });
 

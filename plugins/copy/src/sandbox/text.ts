@@ -44,6 +44,33 @@ export async function textNodeById(id: string): Promise<TextNode | null> {
   return node && node.type === 'TEXT' && !node.removed ? node : null;
 }
 
+interface Tied {
+  readonly boundVariables?: { readonly value?: unknown; readonly defaultValue?: unknown };
+}
+
+/** True when a component property takes its value from a variable: on an instance, or as the default in its component. */
+export const isTied = (property: Tied | undefined): boolean => !!property && !!property.boundVariables && !!(property.boundVariables.value || property.boundVariables.defaultValue);
+
+/**
+ * True when the text of this layer comes from a string variable, by itself or through a text property. Figma lets a plugin
+ * write to such a layer, and it stops following the variable without a word.
+ */
+export function showsVariable(node: TextNode): boolean {
+  if (node.boundVariables && (node.boundVariables as { characters?: unknown }).characters) return true;
+  const uses = node.componentPropertyReferences;
+  const key = uses ? uses.characters : undefined;
+  if (!key) return false;
+  try {
+    for (let up: BaseNode | null = node.parent; up && up.type !== 'PAGE' && up.type !== 'DOCUMENT'; up = up.parent) {
+      if (up.type === 'INSTANCE' && up.componentProperties[key]) return isTied(up.componentProperties[key]);
+      if (up.type === 'COMPONENT_SET' || (up.type === 'COMPONENT' && !(up.parent && up.parent.type === 'COMPONENT_SET'))) return isTied(up.componentPropertyDefinitions[key]);
+    }
+  } catch (_err) {
+    // A component with conflicting variants cannot be asked for its properties.
+  }
+  return false;
+}
+
 export interface CollectOptions {
   /** Include text layers that are hidden, or sit inside a hidden layer. */
   hidden: boolean;
@@ -51,6 +78,8 @@ export interface CollectOptions {
   instances: boolean;
   /** Stop after this many text layers. */
   limit?: number;
+  /** Text layers that show a variable: 'none' leaves them out, 'picked' takes only those that are in `roots` themselves. All by default. */
+  variables?: 'all' | 'picked' | 'none';
 }
 
 export interface Collected {
@@ -59,6 +88,8 @@ export interface Collected {
   hidden: number;
   /** Text layers left out because they sit inside an instance. */
   inInstances: number;
+  /** Text layers left out because they show a variable. */
+  bound: number;
   truncated: boolean;
 }
 
@@ -70,7 +101,8 @@ interface Visit {
 
 /** Every text layer in and under `roots`, in layer order, with counts of what the options left out. */
 export async function collectText(roots: ReadonlyArray<SceneNode>, options: CollectOptions): Promise<Collected> {
-  const out: Collected = { nodes: [], hidden: 0, inInstances: 0, truncated: false };
+  const out: Collected = { nodes: [], hidden: 0, inInstances: 0, bound: 0, truncated: false };
+  const variables = options.variables || 'all';
   const limit = options.limit === undefined ? Infinity : options.limit;
   const stack: Visit[] = [];
   for (let i = roots.length - 1; i >= 0; i--) {
@@ -87,6 +119,7 @@ export async function collectText(roots: ReadonlyArray<SceneNode>, options: Coll
     if (node.type === 'TEXT') {
       if (!visible && !options.hidden) out.hidden++;
       else if (visit.instance && !options.instances) out.inInstances++;
+      else if (variables !== 'all' && !(variables === 'picked' && roots.indexOf(node) !== -1) && showsVariable(node)) out.bound++;
       else if (out.nodes.length >= limit) {
         out.truncated = true;
         break;

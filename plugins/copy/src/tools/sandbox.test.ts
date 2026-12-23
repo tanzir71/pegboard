@@ -118,8 +118,10 @@ describe('populate', () => {
     const one = f.frame('Card 1', undefined, { x: 0, y: 0 });
     const name = f.text('#name', 'Name', one);
     const email = f.text('{email}', 'name@example.com', one);
-    const off = f.text('#phone', '000', one);
+    const off = f.text('Phone', '000', one);
     off.visible = false;
+    const tagged = f.text('#badge', 'New', one);
+    tagged.visible = false;
     const loose = f.text('Caption', 'Caption text');
     loose.x = 400;
     f.select(one, loose);
@@ -136,6 +138,7 @@ describe('populate', () => {
           layers: [
             { id: name.id, name: '#name', text: 'Name' },
             { id: email.id, name: '{email}', text: 'name@example.com' },
+            { id: tagged.id, name: '#badge', text: 'New', hidden: true },
           ],
         },
         { id: loose.id, name: 'Caption', x: 400, y: 0, direct: true, layers: [{ id: loose.id, name: 'Caption', text: 'Caption text' }] },
@@ -154,10 +157,175 @@ describe('populate', () => {
         { id: '999:9', text: 'Nobody' },
       ],
     });
-    expect(done).toEqual({ changed: 1, unchanged: 1, missingFont: 1, gone: 1 });
+    expect(done).toEqual({ changed: 1, unchanged: 1, missingFont: 1, gone: 1, refused: 0, untied: 0 });
     expect(name.characters).toBe('Ada Radcliffe');
     expect(broken.characters).toBe('Role');
     expect(f.undoSteps()).toBe(1);
+  });
+
+  it('reports shapes, and instances with the properties a column can set', async () => {
+    const card = f.frame('Card');
+    const photo = f.shape('Photo', card);
+    const badge = f.instance('Badge', card);
+    badge.componentProperties = { State: { type: 'VARIANT', value: 'Default' }, 'Label#1:0': { type: 'TEXT', value: 'New' }, 'Icon#1:1': { type: 'BOOLEAN', value: true }, 'Swap#1:2': { type: 'INSTANCE_SWAP', value: '1:1' } };
+    badge.variants = { State: ['Default', 'Done'] };
+    f.select(card);
+    const scan = await handlers['populate.scan']();
+    expect(scan.targets[0].direct).toBe(false);
+    expect(scan.targets[0].layers).toEqual([
+      { id: photo.id, name: 'Photo', text: '', kind: 'shape', color: '#CCCCCC' },
+      {
+        id: badge.id,
+        name: 'Badge',
+        text: '',
+        kind: 'instance',
+        properties: [
+          { key: 'State', name: 'State', type: 'VARIANT', value: 'Default', options: ['Default', 'Done'] },
+          { key: 'Label#1:0', name: 'Label', type: 'TEXT', value: 'New' },
+          { key: 'Icon#1:1', name: 'Icon', type: 'BOOLEAN', value: 'true' },
+        ],
+      },
+    ]);
+    f.select(photo);
+    expect((await handlers['populate.scan']()).targets[0].direct).toBe(true);
+  });
+
+  it('writes pictures, colours, properties and visibility in one undo step, and counts what refuses', async () => {
+    const card = f.frame('Card');
+    const overlay = { type: 'GRADIENT_LINEAR', gradientStops: [] };
+    const photo = f.shape('Photo', card, [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }, overlay]);
+    const cropped = f.shape('Cover', card, [{ type: 'IMAGE', scaleMode: 'CROP', imageHash: 'old' }]);
+    const bar = f.shape('Bar', card, [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0.5 }]);
+    const avatar = f.instance('Avatar', card);
+    const face = f.shape('Face', avatar, [{ type: 'IMAGE', scaleMode: 'FIT', imageHash: 'old' }]);
+    const badge = f.instance('Badge', card);
+    badge.componentProperties = { State: { type: 'VARIANT', value: 'Default' }, 'Label#1:0': { type: 'TEXT', value: 'New' } };
+    badge.variants = { State: ['Default', 'Done'] };
+    const label = f.text('Label', 'New', badge);
+    label.componentPropertyReferences = { characters: 'Label#1:0' };
+    const made = await handlers['populate.pictures']({
+      pictures: [
+        { name: 'ada.png', bytes: new Uint8Array([7]) },
+        { name: 'broken.png', bytes: new Uint8Array() },
+      ],
+    });
+    expect(made).toEqual([
+      { name: 'ada.png', hash: 'hash-7' },
+      { name: 'broken.png', hash: '' },
+    ]);
+    const done = await handlers['populate.apply']({
+      changes: [
+        { id: photo.id, use: 'image', value: 'hash-7' },
+        { id: cropped.id, use: 'image', value: 'hash-7' },
+        { id: avatar.id, use: 'image', value: 'hash-7' },
+        { id: bar.id, use: 'color', value: '#FF0000' },
+        { id: bar.id, use: 'color', value: '#FF0000' },
+        { id: badge.id, use: 'property', property: 'State', value: 'Done' },
+        { id: badge.id, use: 'property', property: 'Label#1:0', value: 'Shipped' },
+        { id: badge.id, use: 'property', property: 'State', value: 'Nope' },
+        { id: badge.id, use: 'property', property: 'Size', value: 'Large' },
+        { id: bar.id, use: 'visible', value: 'false' },
+      ],
+      source: 'rows:team.csv',
+      rows: [{ id: card.id, row: 'ada@x.io' }],
+    });
+    expect(done).toEqual({ changed: 7, unchanged: 1, missingFont: 0, gone: 0, refused: 2, untied: 0 });
+    expect(photo.fills).toEqual([{ type: 'IMAGE', scaleMode: 'FILL', imageHash: 'hash-7' }, overlay]);
+    expect(cropped.fills).toEqual([{ type: 'IMAGE', scaleMode: 'FILL', imageHash: 'hash-7' }]);
+    expect(face.fills).toEqual([{ type: 'IMAGE', scaleMode: 'FIT', imageHash: 'hash-7' }]);
+    expect(bar.fills).toEqual([{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 0.5 }]);
+    expect(bar.visible).toBe(false);
+    expect([badge.componentProperties.State.value, badge.componentProperties['Label#1:0'].value]).toEqual(['Done', 'Shipped']);
+    expect(f.undoSteps()).toBe(1);
+
+    // The row is remembered on the card, so a refresh can find it.
+    f.select();
+    expect(await handlers['populate.filled']({ source: 'rows:team.csv' })).toBe(1);
+    expect(await handlers['populate.filled']({ source: 'rows:other.csv' })).toBe(0);
+    expect(await handlers['populate.selectFilled']({ source: 'rows:team.csv' })).toBe(1);
+    expect(f.page.selection.map((n) => n.name)).toEqual(['Card']);
+    const again = await handlers['populate.scan']();
+    expect([again.targets[0].row, again.targets[0].source]).toEqual(['ada@x.io', 'rows:team.csv']);
+  });
+
+  it('remembers the last source of each tool with the file', async () => {
+    expect(await handlers['source.recall']({ tool: 'populate' })).toBeNull();
+    const saved = { ref: { kind: 'airtable' as const, base: 'app1', table: 'tbl1', view: '', name: 'Orders' }, chosen: { name: 'Customer' }, uses: { hex: 'text' as const } };
+    await handlers['source.remember']({ tool: 'populate', saved });
+    expect(await handlers['source.recall']({ tool: 'populate' })).toEqual(saved);
+    expect(await handlers['source.recall']({ tool: 'tables' })).toBeNull();
+  });
+
+  it('skips a text property when the font of its label is missing', async () => {
+    const badge = f.instance('Badge');
+    badge.componentProperties = { 'Label#1:0': { type: 'TEXT', value: 'New' } };
+    const label = f.text('Label', 'New', badge);
+    label.componentPropertyReferences = { characters: 'Label#1:0' };
+    label.hasMissingFont = true;
+    const done = await handlers['populate.apply']({ changes: [{ id: badge.id, use: 'property', property: 'Label#1:0', value: 'Old' }] });
+    expect([done.missingFont, done.changed, f.undoSteps()]).toEqual([1, 0, 0]);
+  });
+
+  it('finds the layers of an instance again after a row switched its variant', async () => {
+    const card = f.instance('Member');
+    card.componentProperties = { Status: { type: 'VARIANT', value: 'Active' } };
+    card.variants = { Status: ['Active', 'Away'] };
+    f.shape('#photo', card);
+    const texts = f.frame('Texts', card);
+    f.text('#line', 'One', texts);
+    f.text('#line', 'Two', texts);
+    const ids = texts.children.map((c) => c.id);
+    const done = await handlers['populate.apply']({
+      changes: [
+        { id: ids[0], text: 'Maya' },
+        { id: ids[1], text: 'maya@x.io' },
+        { id: card.children[0].id, use: 'image', value: 'hash-7' },
+        { id: card.id, use: 'property', property: 'Status', value: 'Away' },
+      ],
+    });
+    expect(done).toEqual({ changed: 4, unchanged: 0, missingFont: 0, gone: 0, refused: 0, untied: 0 });
+    const now = (card.children[1] as FakeParent).children as FakeText[];
+    expect(now.map((t) => t.characters)).toEqual(['Maya', 'maya@x.io']);
+    expect(now[0].id).not.toBe(ids[0]);
+    expect((card.children[0] as unknown as { fills: unknown[] }).fills).toEqual([{ type: 'IMAGE', scaleMode: 'FILL', imageHash: 'hash-7' }]);
+  });
+
+  it('counts the changes that took the place of a variable', async () => {
+    const card = f.frame('Card');
+    const name = f.text('#name', 'Name', card).bind();
+    const role = f.text('#role', 'Designer', card).bind();
+    const plain = f.text('#team', 'Team', card);
+    const badge = f.instance('Badge', card);
+    const alias = { type: 'VARIABLE_ALIAS', id: 'V:1' };
+    badge.componentProperties = { 'Label#1:0': { type: 'TEXT', value: 'New', boundVariables: { value: alias } }, 'Icon#1:1': { type: 'BOOLEAN', value: true } };
+    const done = await handlers['populate.apply']({
+      changes: [
+        { id: name.id, text: 'Maya' },
+        // Already right, so it keeps its variable.
+        { id: role.id, text: 'Designer' },
+        { id: plain.id, text: 'Growth' },
+        { id: badge.id, use: 'property', property: 'Label#1:0', value: 'Away' },
+        { id: badge.id, use: 'property', property: 'Icon#1:1', value: 'false' },
+      ],
+    });
+    expect([done.changed, done.unchanged, done.untied]).toEqual([4, 1, 2]);
+    expect([Object.keys(name.boundVariables), Object.keys(role.boundVariables)]).toEqual([[], ['characters']]);
+  });
+
+  it('tags the selected layers and takes the tag away again', async () => {
+    const title = f.text('Title', 'Team plan');
+    const auto = f.text('Where should we send it?', 'Where should we send it?');
+    auto.autoRename = true;
+    f.select(title, auto);
+    expect(await handlers['populate.tag']({ tag: '#title' })).toEqual({ tagged: 2, removed: 0, locked: 0 });
+    expect([title.name, auto.name]).toEqual(['Title #title', '#title']);
+    f.select(title);
+    expect(await handlers['populate.tag']({ tag: '#alt' })).toEqual({ tagged: 1, removed: 0, locked: 0 });
+    expect(title.name).toBe('Title #title #alt');
+    expect(await handlers['populate.tag']({ tag: '#title' })).toEqual({ tagged: 0, removed: 1, locked: 0 });
+    expect(title.name).toBe('Title #alt');
+    f.select();
+    await expect(handlers['populate.tag']({ tag: '#title' })).rejects.toThrow('Select the layers to tag first.');
   });
 });
 
@@ -179,10 +347,10 @@ describe('text sheet', () => {
     const n = build();
     const read = await handlers['sheet.read']({ scope: 'page', skipHidden: true, includeInstances: true });
     expect(read.rows).toEqual([
-      { id: n.title.id, page: 'Page 1', path: 'Card / Title', text: 'Team plan' },
-      { id: n.price.id, page: 'Page 1', path: 'Card / Header / Price', text: '$49 per month' },
-      { id: n.label.id, page: 'Page 1', path: 'Card / Button / Label', text: 'Start free trial' },
-      { id: n.stray.id, page: 'Page 1', path: 'Stray', text: 'Loose text' },
+      { id: n.title.id, page: 'Page 1', top: n.card.id, frame: 'Card', path: 'Card / Title', text: 'Team plan' },
+      { id: n.price.id, page: 'Page 1', top: n.card.id, frame: 'Card', path: 'Card / Header / Price', text: '$49 per month' },
+      { id: n.label.id, page: 'Page 1', top: n.card.id, frame: 'Card', path: 'Card / Button / Label', text: 'Start free trial' },
+      { id: n.stray.id, page: 'Page 1', top: n.stray.id, frame: '', path: 'Stray', text: 'Loose text' },
     ]);
     expect([read.frames, read.pages, read.hidden, read.inInstances]).toEqual([2, 1, 1, 0]);
   });
@@ -220,13 +388,17 @@ describe('text sheet', () => {
     const preview = await handlers['sheet.preview']({ rows });
     expect(preview).toEqual({
       changes: [
-        { id: n.title.id, path: 'Card / Title', before: 'Team plan', after: 'Team workspace' },
-        { id: n.label.id, path: 'Card / Button / Label', before: 'Start free trial', after: 'Try it free' },
+        { row: 0, id: n.title.id, path: 'Card / Title', before: 'Team plan', after: 'Team workspace', byName: false, edited: false, bound: false },
+        { row: 2, id: n.label.id, path: 'Card / Button / Label', before: 'Start free trial', after: 'Try it free', byName: false, edited: false, bound: false },
       ],
       changeCount: 2,
+      bound: [],
       unchanged: 1,
       missing: 2,
-      missingIds: ['404:1', 'not an id'],
+      missingRows: [
+        { row: 3, label: '404:1', text: 'Gone' },
+        { row: 4, label: 'not an id', text: 'Typed by hand' },
+      ],
     });
     expect(n.title.characters).toBe('Team plan');
 
@@ -237,6 +409,72 @@ describe('text sheet', () => {
     expect(n.label.characters).toBe('Try it free');
     expect(f.undoSteps()).toBe(1);
     expect((await handlers['sheet.preview']({ rows })).changeCount).toBe(0);
+  });
+  it('finds a layer by its path and old text when the id is gone, twins in order, and on the page the sheet names', async () => {
+    const n = build();
+    const twin = f.frame('Card');
+    const second = f.text('Title', 'Team plan', twin);
+    const archive = f.addPage('Archive');
+    const old = f.text('Title', 'Last year', f.frame('Card', archive));
+    const rows = [
+      { id: '', path: 'Card / Title', was: 'Team plan', text: 'First' },
+      { id: '404:1', path: 'Card / Title', was: 'Team plan', text: 'Second' },
+      { id: '', page: 'Archive', path: 'Card / Title', was: 'Last year', text: 'This year' },
+      { id: '', path: 'Card / Title', was: 'Not in the file', text: 'Nowhere' },
+    ];
+    const preview = await handlers['sheet.preview']({ rows });
+    expect(preview.changes.map((c) => [c.id, c.after, c.byName])).toEqual([
+      [n.title.id, 'First', true],
+      [second.id, 'Second', true],
+      [old.id, 'This year', true],
+    ]);
+    expect(preview.missingRows).toEqual([{ row: 3, label: 'Card / Title', text: 'Nowhere' }]);
+    expect(await handlers['sheet.apply']({ rows })).toEqual({ changed: 3, unchanged: 0, missing: 1, missingFont: 0 });
+    expect([n.title.characters, second.characters, old.characters]).toEqual(['First', 'Second', 'This year']);
+    expect(f.undoSteps()).toBe(1);
+  });
+  it('names every row whose layer shows a variable, and lists those also past the first 200 changes', async () => {
+    const page = f.frame('Long');
+    const plain = Array.from({ length: 230 }, (_, i) => f.text('Line', `Line ${i}`, page));
+    const badge = f.instance('Badge', page);
+    badge.componentProperties = { 'Label#1:0': { type: 'TEXT', value: 'New', boundVariables: { value: { type: 'VARIABLE_ALIAS', id: 'V:1' } } } };
+    const label = f.text('Label', 'New', badge);
+    label.componentPropertyReferences = { characters: 'Label#1:0' };
+    const same = f.text('Same', 'Same', page).bind();
+    const title = f.text('Title', 'Your cart', page).bind();
+    const rows = plain.concat(label, same, title).map((node) => ({ id: node.id, text: node === same ? 'Same' : `${node.characters}!` }));
+    const preview = await handlers['sheet.preview']({ rows });
+    expect([preview.changeCount, preview.unchanged, preview.bound]).toEqual([232, 1, [230, 232]]);
+    expect([preview.changes.length, preview.changes.filter((c) => c.bound).map((c) => c.row)]).toEqual([202, [230, 232]]);
+
+    // As the panel sends it: those rows are unticked. Then one of them is ticked.
+    expect((await handlers['sheet.apply']({ rows, skip: preview.bound })).changed).toBe(230);
+    expect([label.characters, title.characters, Object.keys(title.boundVariables)]).toEqual(['New', 'Your cart', ['characters']]);
+    expect((await handlers['sheet.apply']({ rows, skip: [230] })).changed).toBe(1);
+    expect([label.characters, title.characters]).toEqual(['New', 'Your cart!']);
+  });
+  it('gives a twin its own text when the other one is unticked', async () => {
+    const n = build();
+    const second = f.text('Title', 'Team plan', f.frame('Card')).bind();
+    const rows = [
+      { id: '', path: 'Card / Title', was: 'Team plan', text: 'First' },
+      { id: '', path: 'Card / Title', was: 'Team plan', text: 'Second' },
+    ];
+    const preview = await handlers['sheet.preview']({ rows });
+    expect(preview.bound).toEqual([1]);
+    expect(await handlers['sheet.apply']({ rows, skip: preview.bound })).toEqual({ changed: 1, unchanged: 0, missing: 0, missingFont: 0 });
+    expect([n.title.characters, second.characters]).toEqual(['First', 'Team plan']);
+  });
+  it('marks a layer that was edited after the export, and never gives one layer to two rows', async () => {
+    const n = build();
+    const preview = await handlers['sheet.preview']({
+      rows: [
+        { id: n.title.id, path: 'Card / Title', was: 'Starter plan', text: 'Solo plan' },
+        { id: '', path: 'Card / Title', was: 'Team plan', text: 'Another' },
+      ],
+    });
+    expect(preview.changes.map((c) => [c.id, c.edited])).toEqual([[n.title.id, true]]);
+    expect(preview.missing).toBe(1);
   });
 });
 
@@ -281,7 +519,7 @@ describe('find and replace', () => {
     const n = build();
     n.seats.paint(0, 1, 'bold');
     const done = await handlers['find.replaceAll']({ query: '(\\d+) seats?', options: { ...options, regex: true }, names: false, scope: 'page', replacement: '$1 people' });
-    expect(done).toEqual({ replaced: 2, layers: 1, missingFont: 0, lockedNames: 0 });
+    expect(done).toEqual({ replaced: 2, layers: 1, missingFont: 0, lockedNames: 0, locked: 0 });
     expect(n.seats.characters).toBe('3 people left, 1 people taken');
     expect(runs(n.seats)).toBe('bold×8 regular×21');
     expect(f.undoSteps()).toBe(1);
@@ -290,7 +528,7 @@ describe('find and replace', () => {
     const n = build();
     n.title.hasMissingFont = true;
     const done = await handlers['find.replaceAll']({ query: 'Team', options: { ...options, matchCase: true }, names: true, scope: 'page', replacement: 'Crew' });
-    expect(done).toEqual({ replaced: 1, layers: 1, missingFont: 1, lockedNames: 0 });
+    expect(done).toEqual({ replaced: 1, layers: 1, missingFont: 1, lockedNames: 0, locked: 0 });
     expect(n.card.name).toBe('Crew card');
     expect(n.title.characters).toBe('Team plan');
   });
@@ -393,12 +631,13 @@ describe('translate', () => {
           id: n.card.id,
           name: 'Card',
           strings: [
-            { id: n.title.id, text: 'Team plan' },
+            { id: n.title.id, text: 'Team plan', marked: 'Team<x1> plan</x1>' },
             { id: n.price.id, text: '$49' },
           ],
         },
       ],
       hidden: 1,
+      bound: 0,
       truncated: false,
     });
     const withHidden = await handlers['translate.gather']({ hidden: true });
@@ -406,20 +645,22 @@ describe('translate', () => {
   });
   it('writes into a duplicate to the right and leaves the original alone', async () => {
     const n = build();
-    const french = await handlers['translate.apply']({ frameId: n.card.id, language: 'French', inPlace: false, items: [{ id: n.title.id, text: 'Forfait Équipe' }] });
-    expect(french).toEqual({ id: french.id, name: 'Card · French', changed: 1, unchanged: 0, missingFont: 0, unmatched: 0 });
+    const french = await handlers['translate.apply']({ frameId: n.card.id, language: 'French', inPlace: false, items: [{ id: n.title.id, text: '<x1>Forfait</x1> Équipe' }] });
+    expect(french).toEqual({ id: french.id, name: 'Card · French', changed: 1, unchanged: 0, missingFont: 0, unmatched: 0, oneStyle: 0 });
     const copy = f.page.children[1] as FakeParent;
     expect(copy.id).toBe(french.id);
     expect([copy.x, copy.y]).toEqual([400, 0]);
     expect((copy.children[0] as FakeText).characters).toBe('Forfait Équipe');
-    // Nothing of the source survives a full translation, so the whole layer takes the style of its first character.
-    expect(runs(copy.children[0] as FakeText)).toBe('bold×14');
+    // "plan" was regular and "Team" bold. Both styles are on the words that translate them, in their new order.
+    expect(runs(copy.children[0] as FakeText)).toBe('regular×7 bold×7');
     expect(n.title.characters).toBe('Team plan');
 
     const german = await handlers['translate.apply']({ frameId: n.card.id, language: 'German', inPlace: false, items: [{ id: n.title.id, text: 'Teamtarif' }] });
     const second = f.page.children.filter((c) => c.id === german.id)[0];
     expect(second.name).toBe('Card · German');
     expect(second.x).toBe(800);
+    // The marks are gone, so the words are used in the main style and the layer is counted.
+    expect([runs((second as FakeParent).children[0] as FakeText), german.oneStyle]).toEqual(['bold×9', 1]);
     // The panel closes the undo step once, after the whole run.
     expect(f.undoSteps()).toBe(0);
   });
@@ -430,15 +671,28 @@ describe('translate', () => {
       language: 'French',
       inPlace: true,
       items: [
-        { id: n.title.id, text: 'Forfait Équipe' },
+        { id: n.title.id, text: 'Forfait<x1> Équipe</x1>' },
         { id: '404:1', text: 'Perdu' },
       ],
     });
-    expect(done).toEqual({ id: n.card.id, name: 'Card', changed: 1, unchanged: 0, missingFont: 0, unmatched: 1 });
+    expect(done).toEqual({ id: n.card.id, name: 'Card', changed: 1, unchanged: 0, missingFont: 0, unmatched: 1, oneStyle: 0 });
     expect(n.title.characters).toBe('Forfait Équipe');
     expect(f.page.children.length).toBe(1);
     n.card.remove();
     await expect(handlers['translate.apply']({ frameId: n.card.id, language: 'French', inPlace: true, items: [] })).rejects.toThrow('This layer was deleted after its text was read.');
+  });
+  it('leaves text that shows a variable out in place, and writes it on a copy', async () => {
+    const n = build();
+    n.title.bind();
+    f.select(n.card);
+    const place = await handlers['translate.gather']({ hidden: false, inPlace: true });
+    expect([place.frames[0].strings.map((s) => s.text), place.bound]).toEqual([['$49'], 1]);
+    const request = { frameId: n.card.id, language: 'French', items: [{ id: n.title.id, text: 'Forfait' }] };
+    expect((await handlers['translate.apply']({ ...request, inPlace: true })).changed).toBe(0);
+    const copied = await handlers['translate.gather']({ hidden: false });
+    expect([copied.frames[0].strings.length, copied.bound]).toEqual([2, 0]);
+    expect((await handlers['translate.apply']({ ...request, inPlace: false })).changed).toBe(1);
+    expect([n.title.characters, Object.keys(n.title.boundVariables)]).toEqual(['Team plan', ['characters']]);
   });
   it('puts a copy right after the original inside an auto-layout parent', () => {
     const list = f.frame('List');
@@ -465,11 +719,22 @@ describe('proofread', () => {
       ],
       scope: 'page',
       hidden: 0,
+      bound: 0,
       truncated: false,
     });
     f.select(card);
     const picked = await handlers['proofread.gather']();
     expect([picked.scope, picked.layers.length]).toEqual(['selection', 1]);
+  });
+  it('leaves out text that shows a variable, also when it is picked', async () => {
+    const card = f.frame('Card');
+    const title = f.text('Title', 'We recieve orders', card).bind();
+    f.text('Note', 'Their is no fee', card);
+    const page = await handlers['proofread.gather']();
+    expect([page.layers.map((l) => l.path), page.bound]).toEqual([['Card / Note'], 1]);
+    f.select(title);
+    const picked = await handlers['proofread.gather']();
+    expect([picked.layers, picked.bound]).toEqual([[], 1]);
   });
   it('replaces exactly the named span, and reports what could not be applied', async () => {
     const note = f.text('Note', 'Their is no fee , ever.').paint(0, 5, 'bold');
@@ -536,6 +801,19 @@ describe('pseudo-localize', () => {
     expect(title.characters).toBe('Saavee chaangees');
     expect(runs(title)).toBe('bold×6 regular×10');
     expect(f.page.children.length).toBe(1);
+  });
+  it('leaves text that shows a variable alone in place, and changes it on a copy', async () => {
+    const card = f.frame('Card');
+    const title = f.text('Title', 'Save changes', card).bind();
+    const note = f.text('Note', 'No fee', card);
+    f.select(card);
+    const copied = await handlers['pseudo.apply']({ options, inPlace: false });
+    expect([copied.changed, copied.bound]).toEqual([2, 0]);
+    expect(title.characters).toBe('Save changes');
+    f.select(card);
+    const place = await handlers['pseudo.apply']({ options, inPlace: true });
+    expect([place.changed, place.bound]).toEqual([1, 1]);
+    expect([title.characters, Object.keys(title.boundVariables), note.characters]).toEqual(['Save changes', ['characters'], '[No feeee]']);
   });
   it('asks for a selection', async () => {
     await expect(handlers['pseudo.apply']({ options, inPlace: true })).rejects.toThrow('Select the frames to pseudo-localize first.');

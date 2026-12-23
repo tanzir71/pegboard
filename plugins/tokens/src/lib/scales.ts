@@ -182,3 +182,11 @@ export function spacingScale(options: SpacingOptions): ScaleStep[] {
   }
   return out;
 }
+
+/** Line height in percent. Large text needs less room between lines, so it eases from `base` down to 110%. */
+export function lineHeightFor(size: number, base: number, baseSize: number, ease: boolean): number {
+  if (!ease || size <= baseSize) return base;
+  const floor = Math.min(base, 110);
+  const eased = floor + (base - floor) * Math.pow(baseSize / size, 1.2);
+  return Math.round(eased / 5) * 5;
+}

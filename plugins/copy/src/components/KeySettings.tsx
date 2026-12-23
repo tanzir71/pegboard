@@ -1,4 +1,4 @@
-// The Claude API key and model, shared by Translate and Proofread.
+// The Claude API key and model, shared by Translate, Proofread and Rewrite.
 // The key lives in Figma's client storage on this machine. It is never logged and never put in a message.
 import { useState } from 'preact/hooks';
 import { Button, Field, IconTile, Row, Select, useStored } from '@ofp/kit';

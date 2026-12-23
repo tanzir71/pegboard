@@ -2,7 +2,7 @@
 // Pure functions, no DOM and no Figma, so they are tested beside this file.
 import { rgbToHex, rgbToHsl, type RGB } from '@ofp/shared';
 import { formatRatio, requiredAt, type ContrastRow, type Level } from '../lib/contrast';
-import { RULES, type Finding, type RuleCounts, type RuleId, type RuleSwitches } from '../lib/lint';
+import { RULES, type Finding, type RuleCounts, type RuleSwitches } from '../lib/lint';
 import type { TypeRow } from '../lib/typeaudit';
 
 // ---------- Layers ----------
@@ -94,18 +94,6 @@ export function pairVerdict(ratio: number): string {
 }
 
 // ---------- Lint ----------
-
-/** Chip labels: short enough for eight of them to sit on two lines. */
-export const RULE_SHORT: Record<RuleId, string> = {
-  unboundPaint: 'Colour',
-  noTextStyle: 'Text style',
-  defaultName: 'Names',
-  hidden: 'Hidden',
-  missingFont: 'Fonts',
-  emptyContainer: 'Empty',
-  fractional: 'Fractional',
-  lowOpacity: 'Faint',
-};
 
 /** Distinct layers behind the findings of the rules that are switched on. */
 export function layersWithIssues(findings: ReadonlyArray<Finding>, switches: RuleSwitches): number {

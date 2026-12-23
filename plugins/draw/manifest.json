@@ -15,6 +15,7 @@
     { "name": "Isometric", "command": "isometric" },
     { "name": "Blobs and waves", "command": "blobs" },
     { "name": "Patterns", "command": "patterns" },
+    { "name": "Polygon backgrounds", "command": "polygons" },
     { "name": "QR codes", "command": "qr" }
   ]
 }

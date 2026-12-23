@@ -22,6 +22,8 @@ export interface PseudoResult {
   unchanged: number;
   /** Text layers skipped because a font they use is not installed. */
   missingFont: number;
+  /** Text layers left alone because they show a variable. Only in place: in a copy they are changed, and the original keeps its variable. */
+  bound: number;
   overflow: Overflow[];
   /** Fixed-size text layers that could not be measured, so they are not in the overflow list. */
   unmeasured: number;
@@ -84,43 +86,49 @@ export const pseudoHandlers = {
   'pseudo.apply': async (p: { options: PseudoOptions; inPlace: boolean }): Promise<PseudoResult> => {
     const selection = figma.currentPage.selection.slice();
     if (selection.length === 0) throw new Error('Select the frames to pseudo-localize first.');
-    const out: PseudoResult = { frames: 0, changed: 0, unchanged: 0, missingFont: 0, overflow: [], unmeasured: 0, truncated: false };
+    const out: PseudoResult = { frames: 0, changed: 0, unchanged: 0, missingFont: 0, bound: 0, overflow: [], unmeasured: 0, truncated: false };
     const targets: SceneNode[] = [];
+    // All text is read before the first change: an instance follows its component, and would be stretched twice.
+    const layers: Array<{ node: TextNode; text: string; box: number; parent: number }> = [];
     let done = 0;
     for (const root of selection) {
-      if (done >= MAX_LAYERS) {
+      if (layers.length >= MAX_LAYERS) {
         out.truncated = true;
         break;
       }
       const target = p.inPlace ? root : duplicateBeside(root, 'pseudo');
       targets.push(target);
       out.frames++;
-      const found = await collectText([target], { hidden: true, instances: true, limit: MAX_LAYERS - done });
+      const found = await collectText([target], { hidden: true, instances: true, limit: MAX_LAYERS - layers.length, variables: p.inPlace ? 'none' : 'all' });
       if (found.truncated) out.truncated = true;
+      out.bound += found.bound;
       for (const node of found.nodes) {
-        done++;
-        const edits = pseudoEdits(node.characters, p.options);
-        if (edits.length === 0) {
-          out.unchanged++;
-          continue;
-        }
-        if (!(await loadFonts(node))) {
-          out.missingFont++;
-          continue;
-        }
-        const boxBefore = boxOverflow(node);
-        const parentBefore = parentOverflow(node);
-        applyNodeEdits(node, edits);
-        out.changed++;
-        const boxAfter = boxOverflow(node);
-        const parentAfter = parentOverflow(node);
-        if (boxAfter === -1) out.unmeasured++;
-        else if (boxAfter > 0.5 && boxAfter > boxBefore + 0.5) out.overflow.push({ id: node.id, path: fullPath(node, 4), reason: 'box', by: Math.round(boxAfter) });
-        else if (parentAfter > 0.5 && parentAfter > parentBefore + 0.5) out.overflow.push({ id: node.id, path: fullPath(node, 4), reason: 'parent', by: Math.round(parentAfter) });
-        if (done % 40 === 0) {
-          emit('pseudo.progress', { done });
-          await pause();
-        }
+        const wide = pseudoEdits(node.characters, p.options).length > 0;
+        layers.push({ node, text: node.characters, box: wide ? boxOverflow(node) : 0, parent: wide ? parentOverflow(node) : 0 });
+        if (layers.length % 40 === 0) await pause();
+      }
+    }
+    for (const { node, text, box, parent } of layers) {
+      done++;
+      const edits = pseudoEdits(text, p.options);
+      if (edits.length === 0) {
+        out.unchanged++;
+        continue;
+      }
+      if (!(await loadFonts(node))) {
+        out.missingFont++;
+        continue;
+      }
+      if (node.characters === text) applyNodeEdits(node, edits);
+      out.changed++;
+      const boxAfter = boxOverflow(node);
+      const parentAfter = parentOverflow(node);
+      if (boxAfter === -1) out.unmeasured++;
+      else if (boxAfter > 0.5 && boxAfter > box + 0.5) out.overflow.push({ id: node.id, path: fullPath(node, 4), reason: 'box', by: Math.round(boxAfter) });
+      else if (parentAfter > 0.5 && parentAfter > parent + 0.5) out.overflow.push({ id: node.id, path: fullPath(node, 4), reason: 'parent', by: Math.round(parentAfter) });
+      if (done % 40 === 0) {
+        emit('pseudo.progress', { done });
+        await pause();
       }
     }
     if (!p.inPlace) figma.currentPage.selection = targets;

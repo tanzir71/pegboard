@@ -7,6 +7,99 @@
   background: var(--bg);
 }
 
+/* Code: the result with the layer laid over it, up to a line that can be dragged. */
+.handoff-result {
+  position: relative;
+  min-width: 0;
+}
+.handoff-result-scroll {
+  display: grid;
+  justify-items: center;
+  padding: 24px 0;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  overflow: hidden auto;
+}
+.handoff-result-page {
+  position: relative;
+}
+.handoff-result-page > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.handoff-result-cut {
+  overflow: hidden;
+  /* Covers the code underneath, which would show through a see-through layer. */
+  background: var(--bg-secondary);
+}
+.handoff-result-cut > img {
+  position: absolute;
+  max-width: none;
+}
+.handoff-result-page > iframe {
+  border: 0;
+  background: transparent;
+  color-scheme: light;
+  transform-origin: 0 0;
+}
+.handoff-result-page > i {
+  width: 1px;
+  height: 100%;
+  background: var(--border-selected);
+}
+.handoff-result-page > i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 11px;
+  height: 11px;
+  margin-top: -5px;
+  border: 1px solid var(--border-selected);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.handoff-result-page > input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.handoff-result-page > input:focus-visible + *,
+.handoff-result-page > i:has(+ input:focus-visible)::after {
+  background: var(--border-selected);
+}
+.handoff-result-tag {
+  position: absolute;
+  bottom: 5px;
+  left: 10px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 14px;
+  pointer-events: none;
+}
+.handoff-result-tag.is-end {
+  right: 10px;
+  left: auto;
+}
+.handoff-result-tag.is-off {
+  opacity: 0.4;
+}
+/* With room for both, the result and its code stand side by side. */
+.handoff-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 639px) {
+  .handoff-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Code: the files on one line, options beside them, and code that scrolls inside its own block. */
 .handoff-files {
   display: flex;
@@ -35,12 +128,18 @@
   flex: none;
   min-width: 0;
 }
+.handoff-files > .k-field {
+  flex: 1;
+  min-width: 0;
+}
 .handoff-options {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .handoff-options > .k-field {
-  flex: 1 1 auto;
+  flex: 1 1 30%;
+  min-width: 0;
 }
 /* The grey block carries the padding, so the code is always cut between two lines and never through one. */
 .handoff-code {
@@ -53,6 +152,9 @@
   padding: 0 10px;
   border-radius: 0;
   background: none;
+}
+.handoff-wide .handoff-code > .k-code {
+  max-height: 430px;
 }
 .handoff-code > .k-code::-webkit-scrollbar-thumb {
   border-color: var(--bg-secondary);
@@ -182,6 +284,73 @@
   transform: translateY(-50%);
 }
 
+/* The parent and the neighbours of the layer being measured stay in the background. */
+.handoff-box.is-parent {
+  border-style: dashed;
+  background: transparent;
+}
+.handoff-box.is-quiet {
+  border-color: var(--border);
+}
+
+/* The box model: rings around the content, as wide as their numbers need, not to scale. */
+.handoff-model {
+  position: absolute;
+  inset: 12px 24px 6px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.handoff-ring {
+  display: grid;
+  grid-template: 18px minmax(0, 1fr) 18px / 34px minmax(0, 1fr) 34px;
+  place-items: center;
+  border-radius: 4px;
+}
+.handoff-ring.is-border {
+  background: var(--bg-warning-tertiary);
+}
+.handoff-ring.is-padding {
+  background: var(--bg-success-tertiary);
+}
+.handoff-ring > .is-top,
+.handoff-ring > .is-bottom {
+  position: relative;
+  grid-column: 1 / -1;
+  width: 100%;
+  text-align: center;
+}
+.handoff-ring i {
+  position: absolute;
+  left: 6px;
+  color: var(--text-secondary);
+  font-style: normal;
+}
+.handoff-ring > div {
+  align-self: stretch;
+  justify-self: stretch;
+}
+.handoff-core {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 3px;
+  background: var(--bg-brand-tertiary);
+}
+.handoff-core > b {
+  font-size: 11px;
+  font-weight: 600;
+}
+.handoff-core > span,
+.handoff-model-foot {
+  color: var(--text-secondary);
+}
+.handoff-model-foot {
+  text-align: center;
+}
+
 /* Specs: the frame in miniature with the marks on top. Mark colours are the annotation colour, set inline. */
 .handoff-sketch {
   position: absolute;
@@ -260,32 +429,61 @@
   flex: 1;
 }
 
+/* Specs: the sheet as it will stand on the canvas, scrolled inside its own window. */
+.handoff-paper {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.handoff-paper > div {
+  overflow: hidden auto;
+}
+.handoff-paper > div > div {
+  position: relative;
+}
+.handoff-paper > span {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  border-radius: 5px;
+  background: var(--bg);
+}
+.handoff-count {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Variants: the sheet in miniature. */
 .handoff-sheet {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  padding: 0 12px;
+  gap: 12px;
+  padding: 12px;
+  color: var(--sheet-text);
 }
 .handoff-table {
   display: grid;
   align-items: center;
-  gap: 3px;
 }
 .handoff-table-title {
   grid-column: 1 / -1;
-  height: 13px;
+  overflow: hidden;
   font-size: 10px;
-  line-height: 13px;
+  line-height: 14px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .handoff-axis {
-  height: 13px;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--sheet-muted);
   font-size: 10px;
-  line-height: 13px;
+  line-height: 14px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -296,17 +494,118 @@
 .handoff-cell {
   display: grid;
   place-items: center;
+  min-width: 0;
   border-radius: 4px;
-  background: var(--bg);
+  overflow: hidden;
 }
-.handoff-cell > i {
+.handoff-copy {
+  position: relative;
+  display: block;
+}
+.handoff-copy.is-block {
   border-radius: 3px;
   background: var(--text-component);
-  opacity: 0.55;
+  opacity: 0.4;
 }
 .handoff-cell.is-empty {
-  border: 1px dashed var(--icon-tertiary);
-  background: transparent;
+  border: 1px dashed var(--sheet-line);
+}
+/* What each property does on the sheet, one line each, with the texts to try under a text property. */
+.handoff-roles .k-field {
+  width: 100%;
+}
+.handoff-roles .k-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Notes: markers over the drawing of the frame, and the same numbers in the list. */
+.handoff-pin,
+.handoff-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-onbrand);
+  font: 600 10px/1 var(--font, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.handoff-pinned {
+  background: var(--bg-secondary);
+}
+.handoff-pin {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-shadow: 0 0 0 1.5px var(--bg);
+  cursor: pointer;
+}
+.handoff-pin.is-selected {
+  box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--border-selected);
+}
+.handoff-target {
+  position: absolute;
+  outline: 1.5px solid var(--border-selected);
+  pointer-events: none;
+}
+.handoff-on {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.handoff-on > span {
+  flex: none;
+}
+.handoff-on > b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handoff-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+/* On the blue of a chosen chip the kind's own colour would not show. */
+.k-chip.is-selected .handoff-dot {
+  box-shadow: 0 0 0 1.5px var(--text-onbrand);
+}
+.handoff-note-text {
+  padding: 2px 0 8px 28px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.handoff-note-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 8px 28px;
+}
+.handoff-note-tools > span {
+  flex: 1;
+}
+.handoff-notes-frame {
+  padding: 8px 0 2px;
+  color: var(--text-secondary);
+}
+.handoff-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.handoff-stale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Email: the message itself, at phone width or scaled down from its full width. */
@@ -327,6 +626,72 @@
 .handoff-link {
   width: 160px;
 }
+.handoff-link.is-pair {
+  display: grid;
+  gap: 4px;
+}
+/* How much of what Gmail shows is used up. */
+.handoff-weight {
+  display: grid;
+  gap: 4px;
+  width: 108px;
+}
+.handoff-over {
+  color: var(--text-danger);
+}
+
+/* Email blocks: each one drawn as it lands on the canvas, on paper as an email is. */
+.handoff-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.handoff-blocks > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.handoff-blocks button {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+}
+.handoff-block {
+  position: relative;
+  display: block;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.handoff-blocks button:hover .handoff-block {
+  box-shadow: 0 0 0 1px var(--icon-tertiary);
+}
+.handoff-blocks .is-selected {
+  color: var(--text);
+}
+.handoff-blocks .is-selected .handoff-block,
+.handoff-blocks .is-selected:hover .handoff-block {
+  box-shadow: 0 0 0 2px var(--border-selected);
+}
+.handoff-block > b {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  text-align: center;
+}
 
 /* Asset list: presets for the selected layers stay in view above the footer. */
 .handoff-dock {
@@ -344,12 +709,15 @@
   margin-right: -8px;
   color: var(--text-secondary);
 }
-.handoff-presets {
-  display: flex;
+.handoff-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
 }
-.handoff-presets > .k-btn {
-  flex: 1 1 auto;
+.handoff-custom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 .handoff-end {
   padding: 8px 12px 12px;

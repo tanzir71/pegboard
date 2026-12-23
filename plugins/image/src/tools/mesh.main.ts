@@ -1,5 +1,6 @@
 // Mesh gradients, sandbox side: reports the selection's size and places the rendered gradient.
 import { placeOnPage } from '@ofp/sandbox';
+import { leadersFirst, sameFills } from '../sandbox/partners';
 import { sizeOf } from '../sandbox/pixels';
 
 export interface MeshTarget {
@@ -50,9 +51,15 @@ export const meshHandlers = {
       result.applied = 1;
       result.createdId = rect.id;
     } else {
-      for (const node of selection) {
-        if (!('fills' in node)) {
+      for (const { node, leaders } of await leadersFirst(selection)) {
+        const size = sizeOf(node);
+        // A line has fills as far as Figma is concerned, but no area to show them on.
+        if (!('fills' in node) || !(size.width > 0) || !(size.height > 0)) {
           result.skipped++;
+          continue;
+        }
+        if (leaders.some((leader) => sameFills(leader, node))) {
+          result.applied++;
           continue;
         }
         try {

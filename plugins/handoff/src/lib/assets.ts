@@ -1,6 +1,6 @@
 // Asset list, pure side: what each export setting will be called, what is wrong with the list, and the manifest.
 // Runs in the sandbox too, so it keeps to ES2017.
-import { toCsv } from '@ofp/shared';
+import { kebabCase, snakeCase, toCsv } from '@ofp/shared';
 
 export type AssetFormat = 'PNG' | 'JPG' | 'SVG' | 'PDF';
 
@@ -31,8 +31,11 @@ export interface AssetPreset {
 const scale = (format: AssetFormat, value: number): AssetSetting => ({ format, suffix: value === 1 ? '' : `@${value}x`, constraint: 'scale', value });
 
 export const ASSET_PRESETS: AssetPreset[] = [
+  { id: 'png-1', label: 'PNG 1x', settings: [scale('PNG', 1)] },
   { id: 'png-2', label: 'PNG 1x and 2x', settings: [scale('PNG', 1), scale('PNG', 2)] },
   { id: 'png-3', label: 'PNG 1x, 2x and 3x', settings: [scale('PNG', 1), scale('PNG', 2), scale('PNG', 3)] },
+  { id: 'png-5', label: 'PNG 1x to 4x, for Android', settings: [scale('PNG', 1), scale('PNG', 1.5), scale('PNG', 2), scale('PNG', 3), scale('PNG', 4)] },
+  { id: 'jpg-2', label: 'JPG 1x and 2x', settings: [scale('JPG', 1), scale('JPG', 2)] },
   { id: 'svg', label: 'SVG', settings: [scale('SVG', 1)] },
   { id: 'pdf', label: 'PDF', settings: [scale('PDF', 1)] },
 ];
@@ -195,4 +198,105 @@ export function sameSettings(a: ReadonlyArray<AssetSetting>, b: ReadonlyArray<As
 /** The preset's settings that the layer does not have yet, so adding a preset twice does not duplicate files. */
 export function missingFromPreset(existing: ReadonlyArray<AssetSetting>, preset: AssetPreset): AssetSetting[] {
   return preset.settings.filter((want) => !existing.some((have) => have.format === want.format && have.constraint === want.constraint && have.value === want.value && have.suffix === want.suffix));
+}
+
+/** "2x", "512w" or "h200", the way Figma's own export panel reads a size. Null when it is none of these. */
+export function parseSize(text: string): Pick<AssetSetting, 'constraint' | 'value'> | null {
+  const m = /^\s*([xwh])?\s*(\d+(?:[.,]\d+)?)\s*(x|w|h|px)?\s*$/i.exec(text);
+  if (!m || (m[1] && m[3] && m[3].toLowerCase() !== 'px')) return null;
+  const value = parseFloat(m[2].replace(',', '.'));
+  const unit = (m[1] || m[3] || 'x').toLowerCase();
+  if (unit === 'px' || value <= 0) return null;
+  if (unit === 'x') return value <= 100 ? { constraint: 'scale', value } : null;
+  return value <= 16384 ? { constraint: unit === 'w' ? 'width' : 'height', value } : null;
+}
+
+/** How the files in the ZIP are named and sorted into folders. */
+export type AssetNaming = 'figma' | 'kebab' | 'snake' | 'ios' | 'android';
+export const ASSET_NAMINGS: ReadonlyArray<{ value: AssetNaming; label: string }> = [
+  { value: 'figma', label: 'As the layers are named' },
+  { value: 'kebab', label: 'kebab-case' },
+  { value: 'snake', label: 'snake_case' },
+  { value: 'ios', label: 'Asset catalog for Xcode' },
+  { value: 'android', label: 'Drawable folders for Android' },
+];
+
+/** A part of a path every system can write: Figma's own export swaps these characters for a dash as well. */
+function safePart(part: string): string {
+  let out = '';
+  for (const ch of part) out += '\\:*?"<>|'.indexOf(ch) !== -1 || ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? '-' : ch;
+  out = out.trim().replace(/\.+$/, '');
+  return RESERVED.test(out.split('.')[0]) ? `${out}-` : out;
+}
+
+const DENSITIES: Array<[number, string]> = [[1, 'mdpi'], [1.5, 'hdpi'], [2, 'xhdpi'], [3, 'xxhdpi'], [4, 'xxxhdpi']];
+
+export interface AssetFile {
+  /** The layer, and which of its settings. */
+  id: string;
+  setting: number;
+  path: string;
+}
+
+interface CatalogEntry {
+  path: string;
+  json: unknown;
+}
+
+/**
+ * The path of every file, no two the same without case, and the Contents.json files an Xcode catalog needs.
+ * A slash in a layer name is a folder, except on Android where resources have no folders.
+ */
+export function assetPaths(items: ReadonlyArray<AssetItem>, naming: AssetNaming): { files: AssetFile[]; extra: CatalogEntry[] } {
+  const files: AssetFile[] = [];
+  const extra: CatalogEntry[] = [];
+  const taken: Record<string, true> = {};
+  const free = (make: (n: string) => string): string => {
+    for (let n = 1; ; n++) {
+      const path = make(n === 1 ? '' : String(n));
+      if (taken[path.toLowerCase()]) continue;
+      taken[path.toLowerCase()] = true;
+      return path;
+    }
+  };
+  for (const item of items) {
+    const parts = item.name.split('/').map(safePart).filter((p) => p !== '');
+    if (parts.length === 0) parts.push(item.type.toLowerCase());
+    if (naming === 'ios') {
+      const folder = parts.slice(0, -1).map((p) => `${p}/`).join('');
+      const last = parts[parts.length - 1];
+      const set = free((n) => `Assets.xcassets/${folder}${last}${n && ` ${n}`}.imageset`);
+      const images: Array<Record<string, string>> = [];
+      item.settings.forEach((setting, i) => {
+        const vector = !isRaster(setting.format);
+        const by = !vector && setting.constraint === 'scale' && [1, 2, 3].indexOf(setting.value) !== -1 ? `${setting.value}x` : '';
+        const path = free((n) => `${set}/${last}${by && by !== '1x' ? `@${by}` : by ? '' : constraintLabel(setting) && `-${constraintLabel(setting)}`}${n && `-${n}`}.${setting.format.toLowerCase()}`);
+        files.push({ id: item.id, setting: i, path });
+        const image: Record<string, string> = { filename: path.slice(set.length + 1), idiom: 'universal' };
+        // Xcode takes one file per scale. A vector has none: it serves all of them.
+        if (by) image.scale = by;
+        if ((by || vector) && !images.some((have) => have.scale === image.scale)) images.push(image);
+      });
+      const contents: Record<string, unknown> = { images, info: { author: 'xcode', version: 1 } };
+      if (images.some((image) => image.scale === undefined)) contents.properties = { 'preserves-vector-representation': true };
+      extra.push({ path: `${set}/Contents.json`, json: contents });
+      continue;
+    }
+    const cased = naming === 'kebab' ? parts.map((p) => kebabCase(p) || 'layer') : naming === 'figma' ? parts : parts.map((p) => snakeCase(p) || 'layer');
+    item.settings.forEach((setting, i) => {
+      const ext = setting.format.toLowerCase();
+      if (naming === 'android') {
+        const plain = cased.join('_').replace(/[^a-z0-9_]/g, '_');
+        const name = /^[a-z]/.test(plain) ? plain : `img_${plain}`;
+        const density = setting.constraint === 'scale' ? DENSITIES.filter((d) => d[0] === setting.value)[0] : undefined;
+        const folder = isRaster(setting.format) ? `res/drawable-${density ? density[1] : 'nodpi'}` : ext;
+        files.push({ id: item.id, setting: i, path: free((n) => `${folder}/${name}${n && `_${n}`}.${ext}`) });
+        return;
+      }
+      const suffix = safePart(setting.suffix);
+      files.push({ id: item.id, setting: i, path: free((n) => `${cased.join('/')}${n && (naming === 'snake' ? `_${n}` : `-${n}`)}${suffix}.${ext}`) });
+    });
+  }
+  if (naming === 'ios' && items.length > 0) extra.push({ path: 'Assets.xcassets/Contents.json', json: { info: { author: 'xcode', version: 1 } } });
+  return { files, extra };
 }

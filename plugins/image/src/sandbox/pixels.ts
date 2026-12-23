@@ -20,6 +20,8 @@ export interface PixelSource {
   fromOriginal: boolean;
   /** How the fill sits in the layer: FILL, FIT, CROP or TILE. Empty for a render. */
   scaleMode: string;
+  /** The effects this layer was given, as they were stored with it. Null when it has none, or none were kept. */
+  recipe?: unknown;
 }
 
 export interface Box {
@@ -35,14 +37,21 @@ const MEMO_KEY = 'pegboard-image-original';
 interface Memo {
   result: string;
   original: string;
+  /** The effects that turned one into the other, so they can be edited again later. */
+  recipe?: unknown;
+  /** The paint style the layer was linked to. Figma drops the link as soon as a fill changes. */
+  style?: string;
 }
+
+/** Figma takes up to 100 kB per entry. Effects are far smaller; anything near that is not worth keeping. */
+const MAX_MEMO = 90000;
 
 function readMemo(node: SceneNode): Memo | null {
   const raw = node.getPluginData(MEMO_KEY);
   if (!raw) return null;
   try {
     const memo = JSON.parse(raw) as Partial<Memo> | null;
-    return memo && typeof memo.result === 'string' && typeof memo.original === 'string' ? { result: memo.result, original: memo.original } : null;
+    return memo && typeof memo.result === 'string' && typeof memo.original === 'string' ? { result: memo.result, original: memo.original, recipe: memo.recipe, style: typeof memo.style === 'string' ? memo.style : undefined } : null;
   } catch (_e) {
     return null;
   }
@@ -54,8 +63,30 @@ export function originalHash(node: SceneNode, currentHash: string): string {
   return memo && memo.result === currentHash ? memo.original : currentHash;
 }
 
-export function rememberOriginal(node: SceneNode, result: string, original: string): void {
-  node.setPluginData(MEMO_KEY, JSON.stringify({ result, original }));
+export function rememberOriginal(node: SceneNode, result: string, original: string, recipe?: unknown, style?: string): void {
+  const full = JSON.stringify({ result, original, recipe, style: style || undefined });
+  node.setPluginData(MEMO_KEY, full.length <= MAX_MEMO ? full : JSON.stringify({ result, original, style: style || undefined }));
+}
+
+/** The paint style behind a layer's fills: the one it has now, or the one it had before Filters first touched it. */
+export function paintStyle(node: SceneNode): string {
+  const memo = isFiltered(node) ? readMemo(node) : null;
+  if (memo) return memo.style || '';
+  return 'fillStyleId' in node && typeof node.fillStyleId === 'string' ? node.fillStyleId : '';
+}
+
+/** Whether a layer already shows this image, made with these effects. */
+export function showsResult(node: SceneNode, result: string, recipe?: unknown): boolean {
+  const memo = readMemo(node);
+  const found = topImagePaint(node);
+  return memo !== null && found !== null && found.paint.imageHash === result && memo.result === result && JSON.stringify(memo.recipe) === JSON.stringify(recipe);
+}
+
+/** Whether a layer shows an image the Filters tool made. */
+export function isFiltered(node: SceneNode): boolean {
+  const memo = readMemo(node);
+  const found = topImagePaint(node);
+  return memo !== null && found !== null && found.paint.imageHash === memo.result && memo.original !== memo.result;
 }
 
 export function firstSelected(): SceneNode {
@@ -64,10 +95,15 @@ export function firstSelected(): SceneNode {
   return selection[0];
 }
 
-export async function sceneNode(id: string): Promise<SceneNode> {
+export async function sceneNodeOrNull(id: string): Promise<SceneNode | null> {
   const node = await figma.getNodeByIdAsync(id);
-  if (!node || node.removed || node.type === 'PAGE' || node.type === 'DOCUMENT') throw new Error('That layer is gone. Select a layer and try again.');
-  return node as SceneNode;
+  return node && !node.removed && node.type !== 'PAGE' && node.type !== 'DOCUMENT' ? (node as SceneNode) : null;
+}
+
+export async function sceneNode(id: string): Promise<SceneNode> {
+  const node = await sceneNodeOrNull(id);
+  if (!node) throw new Error('That layer is gone. Select a layer and try again.');
+  return node;
 }
 
 export interface FoundPaint {
@@ -93,6 +129,44 @@ export function withImage(node: SceneNode, found: FoundPaint, hash: string): Pai
   return fills;
 }
 
+const isKept = (paint: Paint, original: string) => paint.type === 'IMAGE' && paint.visible === false && paint.imageHash === original;
+
+/**
+ * Like withImage, but the untouched original stays in the layer as a hidden fill right below. Figma drops images that no
+ * layer uses any more from the file, and a hidden fill counts as use, so the original is still there next month.
+ */
+export function withKeptOriginal(node: SceneNode, found: FoundPaint, hash: string, original: string): Paint[] {
+  const fills = withImage(node, found, hash);
+  if (original !== hash && !fills.some((paint) => isKept(paint, original))) fills.splice(found.index, 0, Object.assign({}, found.paint, { imageHash: original, visible: false }));
+  return fills;
+}
+
+/** Puts the original image of a filtered layer back and removes what was kept for it. False when there is nothing to put back. */
+export async function restoreOriginal(node: SceneNode): Promise<boolean> {
+  const memo = readMemo(node);
+  const found = topImagePaint(node);
+  if (!memo || !found || !('fills' in node) || found.paint.imageHash !== memo.result || memo.original === memo.result) return false;
+  const fills = withImage(node, found, memo.original);
+  let kept = -1;
+  fills.forEach((paint, i) => {
+    if (isKept(paint, memo.original)) kept = i;
+  });
+  if (kept !== -1) fills.splice(kept, 1);
+  else if (!figma.getImageByHash(memo.original)) return false;
+  node.fills = fills;
+  node.setPluginData(MEMO_KEY, '');
+  if (memo.style && 'setFillStyleIdAsync' in node) {
+    try {
+      const style = await figma.getStyleByIdAsync(memo.style);
+      // Linked again only when that changes nothing: a fill added since then would be lost.
+      if (style && style.type === 'PAINT' && JSON.stringify(style.paints) === JSON.stringify(node.fills)) await node.setFillStyleIdAsync(memo.style);
+    } catch (_e) {
+      // The image is back, just not linked to the style.
+    }
+  }
+  return true;
+}
+
 export function sizeOf(node: SceneNode): { width: number; height: number } {
   return { width: 'width' in node ? node.width : 0, height: 'height' in node ? node.height : 0 };
 }
@@ -111,7 +185,8 @@ export function renderBox(node: SceneNode): Box {
   return box || boundingBox(node);
 }
 
-export async function readPixels(node: SceneNode, selected: number): Promise<PixelSource> {
+/** Reads a layer as pixels. A filtered layer gives its original, or with `shown` the image it shows now. */
+export async function readPixels(node: SceneNode, selected: number, shown = false): Promise<PixelSource> {
   const found = topImagePaint(node);
   if (found) {
     const hash = found.paint.imageHash as string;
@@ -119,12 +194,14 @@ export async function readPixels(node: SceneNode, selected: number): Promise<Pix
     const memo = readMemo(node);
     let bytes: Uint8Array | null = null;
     let fromOriginal = false;
-    if (memo && memo.result === hash && memo.original !== hash) {
+    let recipe: unknown = null;
+    if (!shown && memo && memo.result === hash && memo.original !== hash) {
       const original = figma.getImageByHash(memo.original);
       if (original) {
         try {
           bytes = await original.getBytesAsync();
           fromOriginal = true;
+          recipe = memo.recipe || null;
         } catch (_e) {
           bytes = null;
         }
@@ -135,7 +212,7 @@ export async function readPixels(node: SceneNode, selected: number): Promise<Pix
       if (!image) throw new Error('Figma could not find the image behind this fill.');
       bytes = await image.getBytesAsync();
     }
-    return { nodeId: node.id, name: node.name, kind: 'fill', bytes, width: size.width, height: size.height, selected, fromOriginal, scaleMode: found.paint.scaleMode };
+    return { nodeId: node.id, name: node.name, kind: 'fill', bytes, width: size.width, height: size.height, selected, fromOriginal, scaleMode: found.paint.scaleMode, recipe };
   }
 
   if (!('exportAsync' in node)) throw new Error('This kind of layer cannot be read as an image.');
@@ -174,17 +251,68 @@ function containerTransform(parent: BaseNode): Matrix {
   return IDENTITY;
 }
 
-/** Put `layer` just above `anchor` in the layer list, at the page transform `wanted`. */
-export function insertAfter(layer: SceneNode & LayoutMixin, anchor: SceneNode, wanted: Matrix): void {
+/**
+ * The layer lists one action works in. Figma takes long to hand over a list of thousands, so each is read once and then
+ * kept in step with what the action adds and removes.
+ */
+export function layerLists() {
+  const known = new Map<string, SceneNode[]>();
+  return {
+    of(parent: BaseNode & ChildrenMixin): SceneNode[] {
+      let list = known.get(parent.id);
+      if (!list) {
+        list = (parent.children as ReadonlyArray<SceneNode>).slice();
+        // What an instance holds changes along with its main component.
+        if (parent.type !== 'INSTANCE' && parent.id.charAt(0) !== 'I') known.set(parent.id, list);
+      }
+      return list;
+    },
+    /** Note a layer that was put in at the start or the end. */
+    added(parent: BaseNode, layer: SceneNode, first: boolean): void {
+      const list = known.get(parent.id);
+      if (list) list.splice(first ? 0 : list.length, 0, layer);
+    },
+    remove(layer: SceneNode): void {
+      const list = layer.parent && known.get(layer.parent.id);
+      if (list && list.indexOf(layer) !== -1) list.splice(list.indexOf(layer), 1);
+      layer.remove();
+    },
+  };
+}
+
+export type LayerLists = ReturnType<typeof layerLists>;
+
+/** Auto layout can stack its layers the other way round, the first on top. */
+export const firstOnTop = (parent: BaseNode): boolean => 'itemReverseZIndex' in parent && (parent.layoutMode === 'HORIZONTAL' || parent.layoutMode === 'VERTICAL') && parent.itemReverseZIndex;
+
+/** Put `layer` just above `anchor`, or just under it, at the page transform `wanted`. */
+export function insertAfter(layer: SceneNode & LayoutMixin, anchor: SceneNode, wanted: Matrix, under = false, lists = layerLists()): void {
   const parent = anchor.parent as (BaseNode & ChildrenMixin) | null;
   if (!parent) {
     figma.currentPage.appendChild(layer);
     layer.relativeTransform = wanted;
     return;
   }
-  parent.insertChild(parent.children.indexOf(anchor) + 1, layer);
+  const siblings = lists.of(parent);
+  const index = siblings.indexOf(anchor) + (under === firstOnTop(parent) ? 1 : 0);
+  parent.insertChild(index, layer);
+  siblings.splice(index, 0, layer);
   if ('layoutMode' in parent && parent.layoutMode !== 'NONE' && 'layoutPositioning' in layer) layer.layoutPositioning = 'ABSOLUTE';
   layer.relativeTransform = localTransform(containerTransform(parent), wanted);
+}
+
+/** Lay a rectangle over the whole of a frame, among its own contents: at the very top, or right on its fill. It grows with the frame. */
+export function coverFrame(frame: FrameNode | ComponentNode, rect: RectangleNode, place: 'top' | 'bottom', lists = layerLists()): void {
+  const first = (place === 'top') === firstOnTop(frame);
+  if (first) frame.insertChild(0, rect);
+  else frame.appendChild(rect);
+  lists.added(frame, rect, first);
+  if (frame.layoutMode !== 'NONE') rect.layoutPositioning = 'ABSOLUTE';
+  rect.x = 0;
+  rect.y = 0;
+  rect.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
+  // A frame that clips its content rounds the rectangle for us; one that does not needs matching corners.
+  if (!frame.clipsContent) copyCorners(frame, rect);
 }
 
 /** The page transform of a layer, rotation included. */

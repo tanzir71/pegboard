@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexToRgb, type RGB } from '@ofp/shared';
-import { colorRamp, DEFAULT_RAMP, hueName, RAMP_STEPS, sizeName, spacingScale, typeScale, TYPE_RATIOS } from './scales';
+import { colorRamp, DEFAULT_RAMP, hueName, lineHeightFor, RAMP_STEPS, sizeName, spacingScale, typeScale, TYPE_RATIOS } from './scales';
 
 const rgb = (hex: string): RGB => {
   const c = hexToRgb(hex);
@@ -165,5 +165,17 @@ describe('spacingScale', () => {
   });
   it('makes at least one step', () => {
     expect(spacingScale({ base: 8, series: 'linear', steps: 0, ratio: 2 })).toEqual([{ name: '1', value: 8 }]);
+  });
+});
+
+describe('lineHeightFor', () => {
+  it('tightens from the body size up and never goes under 110 per cent', () => {
+    expect([12, 16, 24, 40, 96].map((size) => lineHeightFor(size, 150, 16, true))).toEqual([150, 150, 135, 125, 115]);
+    expect(lineHeightFor(4000, 150, 16, true)).toBe(110);
+  });
+
+  it('leaves every size alone when it is switched off, and a tight base stays tight', () => {
+    expect(lineHeightFor(96, 150, 16, false)).toBe(150);
+    expect(lineHeightFor(96, 100, 16, true)).toBe(100);
   });
 });

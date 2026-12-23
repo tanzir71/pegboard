@@ -1,16 +1,24 @@
 // Translate, the pure part: what to send, how to split it, and how to turn replies into text for each frame.
 // The request itself is made by askJson in llm.ts, from the panel.
+import { escapeRegExp } from '@ofp/shared';
 import { hasText } from './edits';
 import type { Language } from './languages';
 import { chunk, type JsonRequest, type ObjectSchema } from './llm';
 import { samePlaceholders, splitFixed } from './placeholders';
 import { errorText, mayRetry, runPool } from './run';
+import { stripMarks } from './runs';
+import { guideLines, type StyleGuide } from './style-guide';
 
 /** One text layer: its node id and its full text. */
 export interface SourceString {
   id: string;
   text: string;
+  /** The text with its styles marked, when the layer has more than one. This is what is sent then. See runs.ts. */
+  marked?: string;
 }
+
+/** What goes to the model for a layer. */
+export const sentText = (s: SourceString): string => (s.marked === undefined ? s.text : s.marked);
 
 /** One selected frame and the text layers inside it. */
 export interface FrameStrings {
@@ -23,6 +31,8 @@ export interface GatherResult {
   frames: FrameStrings[];
   /** Hidden text layers that were left out. */
   hidden: number;
+  /** Text layers left out because they show a variable. Only when the frames themselves will be changed. */
+  bound: number;
   /** True when the selection was too large and only the first part was read. */
   truncated: boolean;
 }
@@ -35,7 +45,7 @@ export interface Unit {
 
 export interface Job {
   units: Unit[];
-  /** Source text to unit key, for every text worth translating. */
+  /** Text as it is sent to unit key, for every text worth translating. */
   keyByText: Map<string, string>;
 }
 
@@ -53,10 +63,11 @@ export function buildJob(frames: ReadonlyArray<FrameStrings>): Job {
   const job: Job = { units: [], keyByText: new Map() };
   for (const frame of frames) {
     for (const s of frame.strings) {
-      if (job.keyByText.has(s.text) || !worthTranslating(s.text)) continue;
+      const text = sentText(s);
+      if (job.keyByText.has(text) || !worthTranslating(s.text)) continue;
       const key = `s${job.units.length + 1}`;
-      job.keyByText.set(s.text, key);
-      job.units.push({ key, text: s.text });
+      job.keyByText.set(text, key);
+      job.units.push({ key, text });
     }
   }
   return job;
@@ -81,6 +92,44 @@ export function parseKeepWords(input: string): string[] {
   return out;
 }
 
+export type Formality = 'auto' | 'formal' | 'informal';
+
+/** A term with its set translation per language code. */
+export interface GlossaryEntry {
+  term: string;
+  to: Record<string, string>;
+}
+
+export interface GlossaryPair {
+  term: string;
+  to: string;
+}
+
+/** The set translations for one language. A region without its own takes those of its language: fr for fr-CA. */
+export function glossaryFor(entries: ReadonlyArray<GlossaryEntry>, code: string): GlossaryPair[] {
+  const out: GlossaryPair[] = [];
+  const base = code.split('-')[0];
+  for (const entry of entries) {
+    const term = entry.term.trim();
+    const to = ((entry.to && (entry.to[code] || entry.to[base])) || '').trim();
+    if (term !== '' && to !== '') out.push({ term, to });
+  }
+  return out;
+}
+
+const wholeWord = (term: string): RegExp => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(term)}($|[^\\p{L}\\p{N}])`, 'iu');
+
+/** True when a term of the glossary is in the source and its set translation is not in the result. */
+export function missesGlossary(source: string, translated: string, pairs: ReadonlyArray<GlossaryPair>): boolean {
+  return pairs.some((p) => wholeWord(p.term).test(source) && translated.toLowerCase().indexOf(p.to.toLowerCase()) === -1);
+}
+
+export interface TranslateExtras {
+  glossary?: ReadonlyArray<GlossaryPair>;
+  formality?: Formality;
+  guide?: StyleGuide | null;
+}
+
 export const TRANSLATE_SYSTEM = `You translate the text of a product design file, such as an app screen or a web page, for a design team that wants to see how the layout holds up in another language.
 
 Each request gives you a target language, an optional list of words to leave untranslated, and a JSON array of strings. Each string is the full text of one layer: a button label, a heading, a menu item, a paragraph. Strings in one request usually come from the same screens, so use them as context for each other and keep terms consistent across them.
@@ -93,6 +142,10 @@ Keep these exactly as they appear in the source, placed where they read naturall
 - numbers, dates written in digits, links and email addresses
 - line breaks: a string with three lines comes back with three lines
 - the words listed as do-not-translate, and brand or product names
+
+Some strings carry style marks such as <x1>and</x1>. They show words that have their own style, for example a bold word or a link. Put the same marks around the words that carry the same meaning in the translation, wherever those end up in the sentence. Use every mark, never nest them and never invent new ones.
+
+A request can also set translations for certain terms. Use them wherever the term occurs, inflected the way the sentence needs. It can set the form of address, formal or informal: follow it in every string where the language makes that difference. And it can carry the style guide of the product: follow its voice, and read its word lists as guidance for the choice of words in the target language.
 
 Layers have limited room, so keep each translation roughly the same length as its source. When the natural phrase is much longer, choose the shorter standard wording over a literal one.
 
@@ -120,10 +173,14 @@ export const TRANSLATE_SCHEMA: ObjectSchema = {
   additionalProperties: false,
 };
 
-/** The material for one request: language, words to keep, and the strings with their ids. */
-export function translateUser(language: Language, keep: ReadonlyArray<string>, units: ReadonlyArray<Unit>): string {
+/** The material for one request: language, words to keep, set translations, form of address, and the strings with their ids. */
+export function translateUser(language: Language, keep: ReadonlyArray<string>, units: ReadonlyArray<Unit>, extras: TranslateExtras = {}): string {
   const lines = [`Target language: ${language.name} (${language.code})`];
   if (keep.length > 0) lines.push(`Do not translate these words: ${keep.join(', ')}`);
+  if (extras.glossary && extras.glossary.length > 0) lines.push(`Set translations: ${extras.glossary.map((g) => `${g.term} = ${g.to}`).join('; ')}`);
+  if (extras.formality && extras.formality !== 'auto') lines.push(`Form of address: ${extras.formality}`);
+  const guide = guideLines(extras.guide);
+  if (guide.length > 0) lines.push('', ...guide);
   lines.push('', 'Strings to translate, as JSON:', JSON.stringify(units.map((u) => ({ id: u.key, text: u.text }))));
   return lines.join('\n');
 }
@@ -139,6 +196,8 @@ export interface ChunkResult {
   missing: string[];
   /** Translations that lost or changed a placeholder. They are still used; the panel says how many. */
   placeholderChanges: number;
+  /** Translations without the set wording of a glossary term that is in their source. The word may be inflected. */
+  glossaryMisses: number;
 }
 
 /** Spaces and line breaks around the source are layout, not language: put them back as they were. */
@@ -149,17 +208,18 @@ export function keepOuterSpace(source: string, translated: string): string {
 }
 
 /** Check one reply against the strings that were sent. Ids that were not asked for are ignored. */
-export function readTranslations(units: ReadonlyArray<Unit>, reply: TranslateReply): ChunkResult {
+export function readTranslations(units: ReadonlyArray<Unit>, reply: TranslateReply, glossary: ReadonlyArray<GlossaryPair> = []): ChunkResult {
   const source = new Map<string, string>();
   for (const u of units) source.set(u.key, u.text);
-  const result: ChunkResult = { texts: new Map(), missing: [], placeholderChanges: 0 };
+  const result: ChunkResult = { texts: new Map(), missing: [], placeholderChanges: 0, glossaryMisses: 0 };
   const items = reply && Array.isArray(reply.items) ? reply.items : [];
   for (const item of items) {
     if (!item || typeof item.id !== 'string' || typeof item.text !== 'string') continue;
     const original = source.get(item.id);
     if (original === undefined || result.texts.has(item.id) || item.text.trim() === '') continue;
     result.texts.set(item.id, keepOuterSpace(original, item.text));
-    if (!samePlaceholders(original, item.text)) result.placeholderChanges++;
+    if (!samePlaceholders(stripMarks(original), stripMarks(item.text))) result.placeholderChanges++;
+    if (missesGlossary(stripMarks(original), stripMarks(item.text), glossary)) result.glossaryMisses++;
   }
   for (const u of units) if (!result.texts.has(u.key)) result.missing.push(u.key);
   return result;
@@ -179,7 +239,7 @@ export function frameOutcome(frame: FrameStrings, job: Job, translated: Readonly
   let missing = 0;
   let error = '';
   for (const s of frame.strings) {
-    const key = job.keyByText.get(s.text);
+    const key = job.keyByText.get(sentText(s));
     if (key === undefined) {
       untouched++;
       continue;
@@ -206,6 +266,8 @@ export interface AppliedFrame {
   missingFont: number;
   /** Strings whose layer could not be found in the duplicate or has been deleted. */
   unmatched: number;
+  /** Layers whose bold words, links or colours could not all be put back, so they are in one style. */
+  oneStyle: number;
 }
 
 export interface ApplyRequest {
@@ -227,6 +289,7 @@ export interface FrameResult {
   changed: number;
   missingFont: number;
   unmatched: number;
+  oneStyle: number;
   /** Why, when failed. */
   error: string;
 }
@@ -236,6 +299,9 @@ export interface TranslateRun {
   languages: ReadonlyArray<Language>;
   keep: ReadonlyArray<string>;
   inPlace: boolean;
+  glossary?: ReadonlyArray<GlossaryEntry>;
+  formality?: Formality;
+  guide?: StyleGuide | null;
   /** One model request. Rejects with an Error whose message can be shown as it is. */
   ask: (request: JsonRequest) => Promise<TranslateReply>;
   /** Write one frame's translation into the file. */
@@ -252,6 +318,7 @@ export interface TranslateOutcome {
   results: FrameResult[];
   requests: number;
   placeholderChanges: number;
+  glossaryMisses: number;
   /** Why the run gave up early, when the first request showed that none could work (a rejected key, for one). */
   stopped: string | null;
   cancelled: boolean;
@@ -270,7 +337,7 @@ export async function runTranslation(run: TranslateRun): Promise<TranslateOutcom
   if (run.inPlace && run.languages.length > 1) throw new Error(IN_PLACE_ONE_LANGUAGE);
   const job = buildJob(run.frames);
   const chunks = jobChunks(job);
-  const out: TranslateOutcome = { results: [], requests: 0, placeholderChanges: 0, stopped: null, cancelled: false };
+  const out: TranslateOutcome = { results: [], requests: 0, placeholderChanges: 0, glossaryMisses: 0, stopped: null, cancelled: false };
   const total = chunks.length * run.languages.length;
   let done = 0;
   let succeeded = 0;
@@ -280,6 +347,7 @@ export async function runTranslation(run: TranslateRun): Promise<TranslateOutcom
       out.cancelled = true;
       break;
     }
+    const glossary = glossaryFor(run.glossary || [], language.code);
     const translated = new Map<string, string>();
     const failed = new Map<string, string>();
     const work = async (units: Unit[]): Promise<void> => {
@@ -290,10 +358,11 @@ export async function runTranslation(run: TranslateRun): Promise<TranslateOutcom
       }
       out.requests++;
       try {
-        const reply = await run.ask({ system: TRANSLATE_SYSTEM, user: translateUser(language, run.keep, units), schema: TRANSLATE_SCHEMA });
-        const read = readTranslations(units, reply);
+        const reply = await run.ask({ system: TRANSLATE_SYSTEM, user: translateUser(language, run.keep, units, { glossary, formality: run.formality, guide: run.guide }), schema: TRANSLATE_SCHEMA });
+        const read = readTranslations(units, reply, glossary);
         read.texts.forEach((text, key) => translated.set(key, text));
         out.placeholderChanges += read.placeholderChanges;
+        out.glossaryMisses += read.glossaryMisses;
         succeeded++;
       } catch (err) {
         const message = errorText(err);
@@ -310,7 +379,7 @@ export async function runTranslation(run: TranslateRun): Promise<TranslateOutcom
     await runPool(chunks.slice(alone), run.parallel === undefined ? 3 : run.parallel, work);
 
     for (const frame of run.frames) {
-      const result: FrameResult = { frameId: frame.id, frame: frame.name, language: language.name, status: 'nothing', targetId: null, changed: 0, missingFont: 0, unmatched: 0, error: '' };
+      const result: FrameResult = { frameId: frame.id, frame: frame.name, language: language.name, status: 'nothing', targetId: null, changed: 0, missingFont: 0, unmatched: 0, oneStyle: 0, error: '' };
       const outcome = frameOutcome(frame, job, translated, failed);
       if (!outcome.ok) {
         result.status = 'failed';
@@ -323,6 +392,7 @@ export async function runTranslation(run: TranslateRun): Promise<TranslateOutcom
           result.changed = applied.changed;
           result.missingFont = applied.missingFont;
           result.unmatched = applied.unmatched;
+          result.oneStyle = applied.oneStyle;
         } catch (err) {
           result.status = 'failed';
           result.error = errorText(err);

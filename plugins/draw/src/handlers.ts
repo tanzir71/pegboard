@@ -4,6 +4,7 @@ import { chartsHandlers } from './tools/charts.main';
 import { flowsHandlers } from './tools/flows.main';
 import { isometricHandlers } from './tools/isometric.main';
 import { patternsHandlers } from './tools/patterns.main';
+import { polygonsHandlers } from './tools/polygons.main';
 import { qrHandlers } from './tools/qr.main';
 
 export const handlers = {
@@ -12,6 +13,7 @@ export const handlers = {
   ...isometricHandlers,
   ...blobsHandlers,
   ...patternsHandlers,
+  ...polygonsHandlers,
   ...qrHandlers,
 };
 

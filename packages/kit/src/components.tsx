@@ -1,7 +1,7 @@
 // The shared controls. Mirrors the Components page of the design file.
 // The first half is the content-first set (rows, readouts, chips, tiles); the second half is plain form controls.
-import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useId, useRef, useState } from 'preact/hooks';
 import { ICONS, type IconName } from './icons';
 import { useTypedNumber } from './number';
 
@@ -36,7 +36,7 @@ export function Thumb(props: { src?: string; color?: string; icon?: IconName; si
   if (props.src) style.backgroundImage = `url("${props.src}")`;
   if (props.color) style.backgroundColor = props.color;
   return (
-    <span class={cx('k-thumb', props.round && 'is-round', props.contain && 'is-contain', (props.bordered || props.color) && 'is-bordered')} style={style}>
+    <span class={cx('k-thumb', props.src && 'is-picture', props.round && 'is-round', props.contain && 'is-contain', (props.bordered || props.color) && 'is-bordered')} style={style}>
       {props.icon && !props.src && <Icon name={props.icon} size={Math.round(size * 0.55)} />}
       {props.children}
     </span>
@@ -81,18 +81,21 @@ export interface RowProps {
 
 /** The content row: a picture of the thing, its name, one line about it, and its result. */
 export function Row(props: RowProps) {
+  const titleId = useId();
   const text = (
     <>
       {props.lead}
       <span class="k-crow-text">
-        <span class="k-crow-title">{props.title}</span>
+        <span class="k-crow-title" id={titleId}>
+          {props.title}
+        </span>
         {props.sub !== undefined && props.sub !== '' && <span class="k-crow-sub">{props.sub}</span>}
       </span>
     </>
   );
   const box = props.onCheck && (
     <>
-      <input type="checkbox" checked={props.checked === true} onChange={(e) => props.onCheck?.((e.currentTarget as HTMLInputElement).checked)} />
+      <input type="checkbox" aria-labelledby={titleId} checked={props.checked === true} onChange={(e) => props.onCheck?.((e.currentTarget as HTMLInputElement).checked)} />
       <span class="k-box">
         <Icon name="check" size={12} />
       </span>
@@ -245,6 +248,13 @@ export function Card(props: { outline?: boolean; row?: boolean; children?: Compo
   return <div class={cx('k-card', props.outline && 'is-outline', props.row && 'is-row')}>{props.children}</div>;
 }
 
+/** What the settings row around a control says, so a control without a label of its own still has a name. */
+const RowLabel = createContext('');
+const useName = (label: string | undefined, hint?: string): string | undefined => {
+  const row = useContext(RowLabel);
+  return label ? undefined : hint || row || undefined;
+};
+
 /** One setting on one line: label, control, value. */
 export function PropertyRow(props: { label: string; value?: ComponentChildren; children?: ComponentChildren }) {
   return (
@@ -252,7 +262,9 @@ export function PropertyRow(props: { label: string; value?: ComponentChildren; c
       <span class="k-label" title={props.label}>
         {props.label}
       </span>
-      <div class="k-prop-control">{props.children}</div>
+      <div class="k-prop-control">
+        <RowLabel.Provider value={props.label}>{props.children}</RowLabel.Provider>
+      </div>
       {props.value !== undefined && <span class="k-prop-value">{props.value}</span>}
     </div>
   );
@@ -332,6 +344,7 @@ export interface FieldProps {
 }
 
 export function Field(props: FieldProps) {
+  const name = useName(props.label);
   return (
     <label class={cx('k-field', props.stacked && 'is-stacked')}>
       {props.label && <span class="k-label">{props.label}</span>}
@@ -339,6 +352,7 @@ export function Field(props: FieldProps) {
         {props.icon && <Icon name={props.icon} size={12} />}
         <input
           type={(props.type ?? 'text') as 'text'}
+          aria-label={name}
           value={props.value}
           placeholder={props.placeholder}
           min={props.min}
@@ -397,12 +411,13 @@ export function NumberField(props: NumberFieldProps) {
 /** A colour swatch that opens the system picker, with the hex beside it. */
 export function ColorField(props: { label?: string; value: string; onInput: (hex: string) => void }) {
   const valid = /^#[0-9a-f]{6}$/i.test(props.value);
+  const name = useName(props.label) ?? props.label ?? 'Colour';
   return (
     <div class="k-field">
       {props.label && <span class="k-label">{props.label}</span>}
-      <input class="k-colorinput" type="color" aria-label={props.label ?? 'Colour'} value={valid ? props.value : '#000000'} onInput={(e) => props.onInput((e.currentTarget as HTMLInputElement).value.toUpperCase())} />
+      <input class="k-colorinput" type="color" aria-label={name} value={valid ? props.value : '#000000'} onInput={(e) => props.onInput((e.currentTarget as HTMLInputElement).value.toUpperCase())} />
       <span class="k-input is-mono">
-        <input type="text" value={props.value} spellcheck={false} aria-label={`${props.label ?? 'Colour'} hex`} onInput={(e) => props.onInput((e.currentTarget as HTMLInputElement).value)} />
+        <input type="text" value={props.value} spellcheck={false} aria-label={`${name} hex`} onInput={(e) => props.onInput((e.currentTarget as HTMLInputElement).value)} />
       </span>
     </div>
   );
@@ -415,11 +430,12 @@ export interface Option<T extends string = string> {
 
 /** hint names an unlabelled select for screen readers and the tooltip. placeholder shows while value is ''. */
 export function Select<T extends string>(props: { label?: string; hint?: string; placeholder?: string; value: T; options: ReadonlyArray<Option<T>>; onChange: (value: T) => void; disabled?: boolean }) {
+  const name = useName(props.label, props.hint);
   return (
     <label class="k-field" title={props.hint}>
       {props.label && <span class="k-label">{props.label}</span>}
       <span class={cx('k-input', props.disabled && 'is-disabled')}>
-        <select value={props.value} disabled={props.disabled} aria-label={props.label ? undefined : props.hint} onChange={(e) => props.onChange((e.currentTarget as HTMLSelectElement).value as T)}>
+        <select value={props.value} disabled={props.disabled} aria-label={name} onChange={(e) => props.onChange((e.currentTarget as HTMLSelectElement).value as T)}>
           {props.placeholder !== undefined && (
             <option value="" disabled hidden>
               {props.placeholder}
@@ -438,11 +454,13 @@ export function Select<T extends string>(props: { label?: string; hint?: string;
 }
 
 export function TextArea(props: { label?: string; value: string; onInput: (value: string) => void; placeholder?: string; rows?: number; mono?: boolean }) {
+  const name = useName(props.label);
   return (
     <label class="k-field is-stacked">
       {props.label && <span class="k-label">{props.label}</span>}
       <textarea
         class={cx('k-textarea', props.mono && 'is-mono')}
+        aria-label={name}
         rows={props.rows ?? 4}
         value={props.value}
         placeholder={props.placeholder}
@@ -453,10 +471,11 @@ export function TextArea(props: { label?: string; value: string; onInput: (value
   );
 }
 
-export function Checkbox(props: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; children?: ComponentChildren }) {
+/** A checkbox with its text. Without text beside it, `label` says what it ticks. */
+export function Checkbox(props: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; label?: string; children?: ComponentChildren }) {
   return (
     <label class={cx('k-check', props.disabled && 'is-disabled')}>
-      <input type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange((e.currentTarget as HTMLInputElement).checked)} />
+      <input type="checkbox" aria-label={props.label} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange((e.currentTarget as HTMLInputElement).checked)} />
       <span class="k-box">
         <Icon name="check" size={12} />
       </span>
@@ -475,10 +494,11 @@ export function Toggle(props: { checked: boolean; onChange: (checked: boolean) =
 }
 
 export function Segmented<T extends string>(props: { label?: string; value: T; options: ReadonlyArray<Option<T>>; onChange: (value: T) => void }) {
+  const name = useName(props.label) ?? props.label;
   return (
     <div class="k-field">
       {props.label && <span class="k-label">{props.label}</span>}
-      <div class="k-seg" role="radiogroup">
+      <div class="k-seg" role="radiogroup" aria-label={name}>
         {props.options.map((o) => (
           <button key={o.value} type="button" role="radio" aria-checked={o.value === props.value} class={cx(o.value === props.value && 'is-selected')} onClick={() => props.onChange(o.value)}>
             {o.label}
@@ -503,6 +523,7 @@ export function Tabs<T extends string>(props: { value: T; tabs: ReadonlyArray<Op
 
 /** Label, slider and value on one line. */
 export function Slider(props: { label?: string; value: number; min: number; max: number; step?: number; suffix?: string; onInput: (value: number) => void }) {
+  const name = useName(props.label);
   const span = props.max - props.min;
   const pct = span > 0 ? Math.min(100, Math.max(0, ((props.value - props.min) / span) * 100)) : 0;
   return (
@@ -512,6 +533,7 @@ export function Slider(props: { label?: string; value: number; min: number; max:
         <input
           class="k-range"
           type="range"
+          aria-label={name}
           min={props.min}
           max={props.max}
           step={props.step ?? 1}

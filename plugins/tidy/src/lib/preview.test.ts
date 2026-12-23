@@ -3,14 +3,16 @@ import { describe, expect, it } from 'vitest';
 import preview from '../../preview.json';
 import { DEFAULT_ARRANGE, arrange, movedCount, type ArrangeItem } from './arrange';
 import { CLEAN_KINDS, keptLines, type CleanCounts, type CleanKept } from './clean';
+import { groupNear, type ColorUse } from './colors';
 import { buildPairs, mapStyles, searchFamilies, type AvailableFamily, type FamilyUse } from './fonts';
 import { filterUsage, usageTotals, type UsageRow } from './instances';
 import { DEFAULT_RENAME, planRename, type RenameLayer } from './rename';
 import { TRAIT_KEYS } from './similar';
+import { planVariants, variantGroups } from './variants';
 
 describe('preview samples', () => {
   it('rename.read plans a rename for every layer', () => {
-    const layers: RenameLayer[] = preview['rename.read'].layers;
+    const layers: RenameLayer[] = preview['rename.read'].else.layers;
     const plan = planRename(layers, DEFAULT_RENAME);
     expect(plan.rows).toHaveLength(12);
     expect(plan.error).toBe('');
@@ -66,5 +68,22 @@ describe('preview samples', () => {
     expect(result.x).toBe(0);
     expect(result.y).toBe(-8);
     expect(movedCount(items, result)).toBeGreaterThan(0);
+  });
+
+  it('colors.scan counts add up, and near-duplicates end up under the colour in use the most', () => {
+    const colors: ColorUse[] = preview['colors.scan'].colors;
+    for (const color of colors) expect(Object.values(color.places).reduce((n, count) => n + (count || 0), 0)).toBe(color.uses);
+    const near = groupNear(colors, 2).filter((group) => group.near.length > 0);
+    expect(near.map((group) => group.lead.hex)).toEqual(['#111827', '#FFFFFF', '#6B7280', '#4F46E5', '#E5E7EB']);
+  });
+
+  it('components samples: every set has its main one and a picture, and the loose components form a set', () => {
+    const pictures = preview['components.thumbs'].map((thumb) => thumb.id);
+    for (const set of preview['components.find'].else.sets) {
+      expect(set.members.map((m) => m.id)).toContain(set.id);
+      expect(pictures).toContain(set.id);
+    }
+    const button = variantGroups(preview['components.loose'])[0];
+    expect([button.name, planVariants(button.parts).properties]).toEqual(['Button', ['Type', 'Size']]);
   });
 });

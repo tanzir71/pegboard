@@ -59,16 +59,14 @@ function breadth(scopes: ReadonlyArray<string>): number {
 export interface ColorMatch {
   candidate: ColorCandidate;
   distance: number;
-  /** The variable carries the transparency, so the paint's own opacity goes to 100% when it is bound. */
-  foldOpacity: boolean;
   /** How many other variables matched just as well. */
   alike: number;
 }
 
 /**
  * The best variable for a solid paint, or null. `tolerance` is the allowed channel distance (0 = exact).
- * An opaque variable matches on colour alone and leaves the paint's opacity as it is. A translucent variable
- * matches only a paint whose opacity equals the variable's alpha.
+ * The paint's opacity has to equal the variable's alpha: Figma puts the variable's own alpha in the paint when it is
+ * bound, so a paint at 30% would jump to 100% with an opaque variable.
  */
 export function matchColor(color: RGB, opacity: number, use: ColorUse, candidates: ReadonlyArray<ColorCandidate>, tolerance: number): ColorMatch | null {
   let best: ColorMatch | null = null;
@@ -78,12 +76,11 @@ export function matchColor(color: RGB, opacity: number, use: ColorUse, candidate
     if (!scopeAllowsColor(candidate.scopes, use)) continue;
     const distance = channelDistance(color, candidate.color);
     if (distance > tolerance) continue;
-    const translucent = candidate.color.a < 0.999;
-    if (translucent && Math.abs(byte(opacity) - byte(candidate.color.a)) > tolerance) continue;
+    if (Math.abs(byte(opacity) - byte(candidate.color.a)) > tolerance) continue;
     // Closest colour first, then the narrower scope. Later candidates only win when strictly better.
     const rank = distance * 1000 + breadth(candidate.scopes);
     if (rank < bestRank) {
-      best = { candidate, distance, foldOpacity: translucent, alike: 0 };
+      best = { candidate, distance, alike: 0 };
       bestRank = rank;
       alike = 0;
     } else if (rank === bestRank) {

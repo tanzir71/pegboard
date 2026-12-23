@@ -52,7 +52,7 @@ const EMPTY: TokenSet = { collections: [], textStyles: [] };
 
 const token = (name: string, values: ImportToken['values'], extra: Partial<ImportToken> = {}): ImportToken => {
   const first = values[Object.keys(values)[0]];
-  return { name, refs: [name.split('/').join('.')], type: first.kind === 'ref' ? null : first.kind, hint: '', description: '', values, loose: false, ...extra };
+  return { name, refs: [name.split('/').join('.')], type: first.kind === 'ref' || first.kind === 'formula' ? null : first.kind, hint: '', description: '', values, loose: false, ...extra };
 };
 const into = (collection: string, tokens: ImportToken[], collectionId?: string): ImportGroup[] => [{ collection, collectionId, tokens }];
 const variable = (plan: ReturnType<typeof planImport>, name: string): PlannedVariable => {
@@ -310,3 +310,77 @@ describe('export then import', () => {
 // A compile-time check that the fixture stays a valid Token list.
 const _tokens: Token[] = SET.collections[0].tokens;
 void _tokens;
+
+describe('planImport, formulas', () => {
+  const formula = (text: string) => ({ kind: 'formula' as const, text });
+  const ref = (r: string) => ({ kind: 'ref' as const, ref: r });
+  it('works a formula out from the import and says where the value came from', () => {
+    const plan = planImport(into('New', [token('space/base', { '': number(4) }), token('space/lg', { '': formula('{space.base} * 2 + 1px') }), token('space/xl', { '': formula('{space.lg} * 2') })]), EMPTY);
+    expect(plan.problems).toEqual([]);
+    expect(variable(plan, 'space/lg').values).toEqual([{ mode: '', value: number(9), changed: true, formula: '{space.base} * 2 + 1px' }]);
+    expect(variable(plan, 'space/xl').values[0].value).toEqual(number(18));
+  });
+  it('keeps a whole-value reference live and marks nothing on it', () => {
+    const plan = planImport(into('New', [token('a', { '': number(4) }), token('b', { '': ref('a') })]), EMPTY);
+    expect(variable(plan, 'b').values).toEqual([{ mode: '', value: { kind: 'alias', collection: 'New', name: 'a' }, changed: true }]);
+  });
+  it('works a formula out again for every mode in which its source differs', () => {
+    const plan = planImport(into('Theme', [token('brand', { Light: color(0, 0, 0), Dark: color(1, 1, 1) }), token('veil', { Light: formula('rgba({brand}, 0.5)') })]), EMPTY);
+    expect(variable(plan, 'veil').values).toEqual([
+      { mode: 'Light', value: color(0, 0, 0, 0.5), changed: true, formula: 'rgba({brand}, 0.5)' },
+      { mode: 'Dark', value: color(1, 1, 1, 0.5), changed: true, formula: 'rgba({brand}, 0.5)' },
+    ]);
+  });
+  it('reads variables that are already in the file, opacity included', () => {
+    const plan = planImport(into('New', [token('double', { '': formula('{space.4} * 2') }), token('mist', { '': formula('rgba({surface.bg}, {fade})') })]), SET);
+    expect(variable(plan, 'double').values[0].value).toEqual(number(32));
+    expect(variable(plan, 'mist').values[0].value).toEqual(color(1, 1, 1, 0.4));
+  });
+  it('finds loops of any length and names the way round', () => {
+    const plan = planImport(into('New', [token('a', { '': formula('{b} + 1') }, { type: 'number' }), token('b', { '': ref('c') }, { type: 'number' }), token('c', { '': formula('{a} * 2') }, { type: 'number' })]), EMPTY);
+    expect(plan.create).toBe(0);
+    expect(plan.problems.map((p) => p.name)).toEqual(['a', 'b', 'c']);
+    expect(plan.problems[0].reason).toBe('Goes round in a circle: a → b → c → a');
+    expect(plan.problems.every((p) => p.reason.indexOf('Goes round in a circle: ') === 0)).toBe(true);
+  });
+  it('reports what a formula cannot come to', () => {
+    const plan = planImport(
+      into('New', [
+        token('zero', { '': formula('1 / 0') }, { type: 'number' }),
+        token('wrong', { '': formula('{hue} + 1') }, { type: 'number' }),
+        token('hue', { '': color(1, 0, 0) }),
+        token('kind', { '': formula('rgba({hue}, 0.5)') }, { type: 'number' }),
+        token('unit', { '': formula('2em * 2') }, { type: 'number' }),
+      ]),
+      EMPTY,
+    );
+    expect(plan.problems).toEqual([
+      { name: 'zero', reason: 'Cannot be worked out: divides by zero' },
+      { name: 'wrong', reason: 'Cannot be worked out: uses a colour value where "+" needs a number' },
+      { name: 'kind', reason: 'Comes to a colour but is a number token' },
+      { name: 'unit', reason: 'Comes to 4em, which has no fixed pixel value' },
+    ]);
+  });
+  it('drops an alias whose target could not be read, and says so', () => {
+    const plan = planImport(into('New', [token('bad', { '': formula('1 / 0') }, { type: 'number' }), token('follows', { '': ref('bad') }, { type: 'number' })]), EMPTY);
+    expect(plan.create).toBe(0);
+    expect(plan.problems[1]).toEqual({ name: 'follows', reason: 'Points to bad, which could not be read' });
+  });
+  it('puts references into a font stack as text', () => {
+    const plan = planImport(into('New', [token('stack', { '': { kind: 'formula', text: '{font.body}, sans-serif', as: 'text' } })]), SET);
+    expect(variable(plan, 'stack').values[0].value).toEqual({ kind: 'string', value: 'Geist, sans-serif' });
+  });
+  it('turns composite tokens into styles bound to the variables of the same import', () => {
+    const file = parseTokens(
+      JSON.stringify({
+        size: { lg: { $type: 'dimension', $value: '24px' } },
+        track: { tight: { $type: 'dimension', $value: '-0.02em' } },
+        type: { title: { $type: 'typography', $value: { fontFamily: 'Geist', fontWeight: 600, fontSize: '{size.lg}', letterSpacing: '{track.tight}' } }, alias: { $type: 'typography', $value: '{type.title}' } },
+      }),
+    );
+    const { groups, styles } = arrange(file, { layout: 'name', collection: { name: 'New' }, cssSplit: 'every' });
+    const plan = planImport(groups, EMPTY, { styles, extras: file.extras, styleNames: { text: ['type/title'], effect: [], paint: [] } });
+    expect(plan.styles.map((s) => [s.action, s.spec.name])).toEqual([['update', 'type/title'], ['create', 'type/alias']]);
+    expect(plan.styles[0].spec).toMatchObject({ size: 24, letterSpacing: { unit: 'PERCENT', value: -2 }, bind: { fontSize: { collection: 'New', name: 'size/lg' } } });
+  });
+});

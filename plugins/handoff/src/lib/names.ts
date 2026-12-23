@@ -7,15 +7,18 @@ export type ClassCasing = 'kebab' | 'camel';
 
 const KIND_NAMES: Record<SnapNode['kind'], string> = { frame: 'frame', group: 'group', rect: 'box', ellipse: 'circle', line: 'line', text: 'text', vector: 'icon' };
 
+/** What a name is made from. */
+export type Named = Pick<SnapNode, 'name' | 'kind'>;
+
 export interface ClassNamer {
   /**
    * The class for a layer. `key` identifies its declarations: two layers with the same name and the same
    * declarations share one class, and a layer with the same name but different declarations gets a numbered one.
    */
-  assign(node: SnapNode, key: string): { name: string; fresh: boolean };
+  assign(node: Named, key: string): { name: string; fresh: boolean };
 }
 
-function baseName(node: SnapNode, naming: ClassNaming, casing: ClassCasing): string {
+function baseName(node: Named, naming: ClassNaming, casing: ClassCasing): string {
   const fromLayer = naming === 'layers' ? (casing === 'camel' ? camelCase(node.name) : kebabCase(node.name)) : '';
   const base = fromLayer || KIND_NAMES[node.kind];
   // A class cannot start with a digit: "2 columns" becomes "layer-2-columns".

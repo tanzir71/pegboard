@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bayerMatrix, createDitherPass, ditherColours, nearestLevel, type DitherOptions } from './dither';
+import { bayerMatrix, createDitherPass, ditherColours, isRamp, nearestLevel, type DitherOptions } from './dither';
 import { runPass } from './pass';
 
 function flat(width: number, height: number, rgb: number[]): Uint8ClampedArray {
@@ -127,5 +127,49 @@ describe('dot size', () => {
     const data = flat(2, 2, [128, 128, 128]);
     data[3] = 10;
     expect(dither(data, 2, 2, {})[3]).toBe(10);
+  });
+});
+
+describe('the other methods', () => {
+  it.each(['stucki', 'jarvis', 'sierra', 'burkes', 'blue', 'cluster', 'bayer4', 'bayer8'] as const)('%s uses black and white only and keeps the tone', (method) => {
+    for (const tone of [60, 128, 200]) {
+      const out = reds(dither(flat(64, 64, [tone, tone, tone]), 64, 64, { method }));
+      expect(out.every((v) => v === 0 || v === 255)).toBe(true);
+      expect(Math.abs(mean(out) - tone), String(tone)).toBeLessThan(8);
+    }
+  });
+  it('grows clustered dots from their middles: neighbours agree far more often than in blue noise', () => {
+    const agree = (method: DitherOptions['method']) => {
+      const out = reds(dither(flat(64, 64, [128, 128, 128]), 64, 64, { method }));
+      return out.filter((v, i) => i % 64 < 63 && v === out[i + 1]).length / out.length;
+    };
+    expect(agree('cluster')).toBeGreaterThan(agree('blue') + 0.3);
+  });
+  it('uses only the colours of a palette, and mixes them to the tone in between', () => {
+    const palette = [[20, 20, 40], [240, 200, 120], [200, 60, 40]];
+    const allowed = palette.map((c) => c.join());
+    for (const method of ['floyd', 'jarvis', 'blue', 'bayer8'] as const) {
+      const out = dither(flat(48, 48, [130, 110, 80]), 48, 48, { method, palette });
+      const used = new Set<string>();
+      for (let i = 0; i < out.length; i += 4) used.add([out[i], out[i + 1], out[i + 2]].join());
+      expect(used.size, method).toBeGreaterThan(1);
+      for (const colour of used) expect(allowed).toContain(colour);
+    }
+  });
+  it('lays tones along a palette of one hue, so white and black meet its ends and greys mix', () => {
+    const greens = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]];
+    expect(isRamp(greens)).toBe(true);
+    expect(isRamp([[20, 20, 40], [240, 200, 120]])).toBe(true);
+    expect(isRamp([[0, 0, 0], [85, 255, 255], [255, 85, 255], [255, 255, 255]])).toBe(false);
+    const used = (tone: number) => {
+      const out = dither(flat(16, 16, [tone, tone, tone]), 16, 16, { method: 'bayer4', palette: greens });
+      const found = new Set<string>();
+      for (let i = 0; i < out.length; i += 4) found.add([out[i], out[i + 1], out[i + 2]].join());
+      return Array.from(found).sort();
+    };
+    expect(used(0)).toEqual(['15,56,15']);
+    expect(used(255)).toEqual(['155,188,15']);
+    expect(used(212)).toEqual(['139,172,15', '155,188,15']);
+    expect(used(128)).toEqual(['139,172,15', '48,98,48']);
   });
 });

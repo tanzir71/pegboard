@@ -1,10 +1,11 @@
 // Tables, UI side: paste rows and see the table before it is built, or read a table back out as CSV.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Body, Button, Footer, IconTile, Notice, NumberField, Progress, PropertyRow, Row, SectionHeader, Segmented, Slider, Stage, TextArea, Toggle, copyText, readText, safeName, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
+import { Body, Button, Footer, IconTile, Notice, NumberField, Progress, PropertyRow, Row, SectionHeader, Segmented, Slider, Stage, Toggle, copyText, safeName, saveFile, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
-import { FileButton, FileDrop } from '../components/FileButton';
+import { DataSource, useSourceLoader } from '../components/DataSource';
 import { TableSketch } from '../components/TableSketch';
+import { currentRows, rowsToText, type Loaded, type SourceRef } from '../lib/sources';
 import { blankTable, checkTable, columnAlignments, parseTable, tableToCsv } from '../lib/tables';
 import type { TableRead } from './tables.main';
 
@@ -39,14 +40,35 @@ export function Tables() {
   const [selected, setSelected] = useState<TableRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const loader = useSourceLoader(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [last, setLast] = useState<SourceRef | null>(null);
 
   const text = typed === null ? kept : typed;
   const setText = (next: string) => {
     setTyped(next);
     setKept(next.length <= KEEP_CHARS ? next : '');
   };
+  const typeRows = (next: string) => {
+    setText(next);
+    // Edited rows are the person's own from here on, so they no longer follow the file or the service.
+    setLoaded(null);
+    setPicking(true);
+  };
+  const takeSource = (next: Loaded) => {
+    setLoaded(next);
+    setText(rowsToText(currentRows(next).rows));
+    if (next.ref.kind !== 'rows') client.call('source.remember', { tool: 'tables', saved: { ref: next.ref, chosen: {}, uses: {} } }).catch(() => undefined);
+  };
 
   useEffect(() => client.on<{ done: number; total: number }>('tables.progress', (p) => setProgress(p.total > 0 ? p.done / p.total : 0)), []);
+  useEffect(() => {
+    client.call('source.recall', { tool: 'tables' }).then(
+      (saved) => setLast(saved ? saved.ref : null),
+      () => undefined,
+    );
+  }, []);
   useEffect(() => {
     let alive = true;
     client.call('tables.read').then(
@@ -63,7 +85,6 @@ export function Tables() {
   const check = checkTable(rows);
   const aligns = useMemo(() => columnAlignments(rows, settings.header), [rows, settings.header]);
   const numeric = aligns.filter((a) => a === 'right').length;
-  const loadFile = (file: File) => readText(file).then(setText, () => toast('Could not read that file.', true));
 
   const create = async () => {
     setBusy(true);
@@ -85,19 +106,21 @@ export function Tables() {
         {busy && <Progress value={progress} />}
 
         <div class="k-stack">
-          <SectionHeader title="Rows" meta={pasted ? undefined : 'Paste from a spreadsheet'}>
+          <SectionHeader title="Rows">
             {pasted && (
-              <Button variant="quiet" size="s" onClick={() => setText('')}>
+              <Button
+                variant="quiet"
+                size="s"
+                onClick={() => {
+                  setLoaded(null);
+                  setText('');
+                }}
+              >
                 Clear
               </Button>
             )}
-            <FileButton accept=".csv,.tsv,.txt" onFile={loadFile}>
-              Choose file
-            </FileButton>
           </SectionHeader>
-          <FileDrop onFile={loadFile}>
-            <TextArea mono rows={5} value={text} onInput={setText} placeholder={'Plan\tSeats\tPrice\nStarter\t3\t$12.00\nTeam\t10\t$49.00'} />
-          </FileDrop>
+          <DataSource loader={loader} loaded={loaded} onLoad={takeSource} text={text} onText={typeRows} open={picking || !loaded} onOpen={setPicking} last={last} placeholder={'Plan\tSeats\tPrice\nStarter\t3\t$12.00\nTeam\t10\t$49.00'} />
           {!pasted && (
             <PropertyRow label="Empty table">
               <NumberField value={settings.blankRows} min={1} max={200} step={1} suffix="rows" onInput={(n) => patch({ blankRows: Math.max(1, Math.round(n)) })} />

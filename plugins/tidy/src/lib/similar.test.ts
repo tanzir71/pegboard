@@ -215,3 +215,21 @@ describe('describeTrait', () => {
     expect(swatchOf('type', { type: 'TEXT' })).toBeNull();
   });
 });
+
+describe('size tolerance, font style and text', () => {
+  it('lets sizes, weights, radii and font sizes differ by a few pixels', () => {
+    const a: Traits = { size: [100, 40], radius: [8], strokeWeight: [1], fontSize: 13 };
+    const b: Traits = { size: [103, 38], radius: [6], strokeWeight: [2], fontSize: 15 };
+    for (const key of ['size', 'radius', 'strokeWeight', 'fontSize'] as const) {
+      expect(sameTrait(key, a, b)).toBe(false);
+      expect(sameTrait(key, a, b, 0, 3)).toBe(true);
+    }
+    expect(sameTrait('size', a, { size: [104, 40] }, 0, 3)).toBe(false);
+  });
+  it('compares text without capitals and extra spaces', () => {
+    expect(sameTrait('text', { text: 'Buy  now ' }, { text: 'buy now' })).toBe(true);
+    expect(sameTrait('text', { text: 'Buy now' }, {})).toBe(false);
+    expect(sameTrait('fontStyle', { fontStyle: 'Bold' }, { fontStyle: 'Bold Italic' })).toBe(false);
+    expect(describeTrait('fontStyle', { fontStyle: 'Bold Italic' })).toBe('Bold Italic');
+  });
+});

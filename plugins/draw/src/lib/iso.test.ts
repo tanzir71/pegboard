@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIMETRIC, aboutCentre, affineCentre, applyAffine, applyMatrix, axes, extrudeFaces, faceCorners, planeMatrix, sameMatrix, shade, type Plane } from './iso';
+import { DIMETRIC, MOST_LINES, aboutCentre, affineCentre, applyAffine, applyMatrix, axes, boxFaces, boxFrom, cover, extrudeFaces, faceCorners, gridPath, planeMatrix, roundSides, roundingOf, sameMatrix, shade, spread, type Plane } from './iso';
 
 const COS = Math.cos(Math.PI / 6);
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
@@ -176,9 +176,106 @@ describe('extrudeFaces', () => {
   });
 });
 
+describe('sides of round layers', () => {
+  const numbers = (d: string) => (d.match(/-?[\d.]+/g) || []).map(Number);
+  it('is the flat faces when the corners are all but square', () => {
+    for (const plane of ['top', 'left', 'right'] as Plane[]) {
+      const none = [0, 0, 0, 0].map(() => [0, 0] as const);
+      const flat = extrudeFaces(plane, 200, 120, 24, DIMETRIC);
+      roundSides(plane, 200, 120, none, 24, DIMETRIC).forEach((side, i) => {
+        expect([side.name, side.shade]).toEqual([flat[i].name, flat[i].shade]);
+        const n = numbers(side.d);
+        const points = n.filter((_, k) => k % 2 === 0).map((x, k) => ({ x, y: n[k * 2 + 1] }));
+        for (const c of faceCorners(flat[i])) expect(Math.min(...points.map((p) => Math.hypot(p.x - c.x, p.y - c.y)))).toBeLessThan(0.02);
+        for (const p of points) expect(Math.min(...faceCorners(flat[i]).map((c) => Math.hypot(p.x - c.x, p.y - c.y)))).toBeLessThan(0.02);
+      });
+    }
+  });
+
+  it('starts and ends where the outline of an ellipse turns out of sight', () => {
+    // On the top plane at 30 degrees a circle becomes an ellipse with its long axis level, and the sides hang from its two ends.
+    const r = 60;
+    const half = [r, r] as const;
+    const [left, right] = roundSides('top', r * 2, r * 2, [half, half, half, half], 40);
+    const middle = applyMatrix(planeMatrix('top'), { x: r, y: r });
+    const wide = r * Math.sqrt(1.5);
+    const xs = (side: { d: string }) => numbers(side.d).filter((_, k) => k % 2 === 0);
+    expect(Math.min(...xs(left))).toBeCloseTo(middle.x - wide, 1);
+    expect(Math.max(...xs(left))).toBeCloseTo(middle.x, 1);
+    expect(Math.min(...xs(right))).toBeCloseTo(middle.x, 1);
+    expect(Math.max(...xs(right))).toBeCloseTo(middle.x + wide, 1);
+  });
+
+  it('shrinks radii that do not fit, and has nothing to do for square corners', () => {
+    expect(roundingOf(100, 40, [0, 0, 0, 0])).toBeNull();
+    expect(roundingOf(100, 40, [12, 0, 0, 12])).toEqual([[12, 12], [0, 0], [0, 0], [12, 12]]);
+    expect(roundingOf(100, 40, [999, 999, 999, 999])!.map(([x]) => Math.round(x))).toEqual([20, 20, 20, 20]);
+  });
+});
+
+describe('spread', () => {
+  it('is the box around a turned layer, measured from its origin', () => {
+    expect(spread([[0, 1], [-1, 0]], 200, 80)).toEqual({ x: 0, y: -200, w: 80, h: 200 });
+    expect(spread([[-1, 0], [0, 1]], 200, 80)).toEqual({ x: -200, y: 0, w: 200, h: 80 });
+  });
+});
+
 describe('shade', () => {
   it('multiplies every channel and stays in range', () => {
     expect(shade({ r: 0.5, g: 1, b: 0.25 }, 0.8)).toEqual({ r: 0.4, g: 0.8, b: 0.2 });
     expect(shade({ r: 0.9, g: 0.9, b: 0.9 }, 2)).toEqual({ r: 1, g: 1, b: 1 });
+  });
+});
+
+describe('boxFrom and cover', () => {
+  it('takes the depth from the right layer once it is as tall as the left', () => {
+    expect(boxFrom({ w: 200, h: 120 }, { w: 100, h: 240 }, false)).toEqual({ w: 200, d: 50, h: 120 });
+    expect(boxFrom({ w: 200, h: 120 }, { w: 100, h: 240 }, true)).toEqual({ w: 200, d: 200, h: 200 });
+  });
+  it('covers a face from the middle and says how much is cut off', () => {
+    expect(cover({ w: 300, h: 100 }, { w: 100, h: 100 })).toEqual({ scale: 1, x: -100, y: 0, cropped: 1 - 1 / 3 });
+    expect(cover({ w: 50, h: 25 }, { w: 200, h: 100 })).toEqual({ scale: 4, x: 0, y: 0, cropped: 0 });
+  });
+  it('joins the faces of a box along whole edges', () => {
+    const [top, left, right] = boxFaces({ w: 80, d: 50, h: 30 }).map(faceCorners);
+    const near = (a: { x: number; y: number }, b: { x: number; y: number }) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-9);
+    near(left[0], top[3]);
+    near(left[1], top[2]);
+    near(right[0], top[2]);
+    near(right[1], top[1]);
+    near(left[2], right[3]);
+  });
+});
+
+describe('gridPath', () => {
+  const GRID = { width: 600, height: 400, spacing: 40, angle: 30, upright: true };
+  const segments = (d: string) =>
+    (d.match(/M[^M]+/g) || []).map((s) => {
+      const n = (s.match(/-?[\d.]+/g) || []).map(Number);
+      return n.length === 4 ? n : [n[0], n[1], n[0], n[2]];
+    });
+  it('runs every line from edge to edge, at the angle asked for', () => {
+    const lines = segments(gridPath(GRID).d);
+    expect(lines).toHaveLength(gridPath(GRID).lines);
+    for (const [x0, y0, x1, y1] of lines) {
+      for (const [x, y] of [[x0, y0], [x1, y1]]) {
+        expect(Math.min(Math.abs(x), Math.abs(x - 600), Math.abs(y), Math.abs(y - 400))).toBeLessThan(0.02);
+        expect(x).toBeGreaterThanOrEqual(-0.01);
+        expect(y).toBeLessThanOrEqual(400.01);
+      }
+      if (x1 - x0 > 20) expect(Math.abs((y1 - y0) / (x1 - x0))).toBeCloseTo(Math.tan(Math.PI / 6), 2);
+    }
+  });
+  it('makes cells with edges of the given length', () => {
+    // On an upright line the sloped ones cross every 40 px at 30 degrees, and uprights stand 40 * cos 30 apart.
+    const lines = segments(gridPath(GRID).d);
+    const upright = lines.filter((l) => l[0] === l[2]).map((l) => l[0]);
+    expect(upright[1] - upright[0]).toBeCloseTo(34.64, 1);
+    const falling = lines.filter((l) => l[2] > l[0] && l[3] > l[1]).map(([x0, y0]) => y0 - Math.tan(Math.PI / 6) * x0);
+    expect(falling[1] - falling[0]).toBeCloseTo(40, 0);
+  });
+  it('leaves out the uprights when asked and never draws more lines than allowed', () => {
+    expect(segments(gridPath({ ...GRID, upright: false }).d).filter((l) => l[0] === l[2])).toHaveLength(0);
+    expect(gridPath({ ...GRID, width: 8000, height: 8000, spacing: 1 }).lines).toBeLessThanOrEqual(MOST_LINES + 4);
   });
 });

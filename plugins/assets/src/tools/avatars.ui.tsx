@@ -1,17 +1,18 @@
 // Avatars, UI side: avatars drawn from names with DiceBear (offline), shown as a grid to pick from,
 // then set as fills on the selected layers or inserted as a vector grid.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Body, Button, Cell, Cells, ColorField, Empty, Footer, IconButton, Notice, Progress, SectionHeader, Segmented, TextArea, TilePicker, Toggle, useStored, useToast, type Option, type TileOption } from '@ofp/kit';
+import { Body, Button, Cell, Cells, ColorField, Empty, Footer, IconButton, Notice, Progress, SectionHeader, Segmented, Slider, Stage, TextArea, TilePicker, Toggle, useStored, useToast, type Option, type TileOption } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { errorText, useTargets } from '../components/hooks';
 import { svgToPng } from '../components/raster';
 import { makeAvatar, toAvatarItem } from '../lib/avatar-art';
-import { AVATAR_STYLES, DEFAULT_BACKGROUND, MAX_SEEDS, backgroundColors, parseSeeds, randomNames, rasterSize, seedsForLayers, styleCredit, styleInfo, type AvatarStyleId, type BackgroundMode } from '../lib/avatars';
+import { AVATAR_STYLES, DEFAULT_BACKGROUND, GROUP_LETTERS, MAX_SEEDS, backgroundColors, counterFont, parseSeeds, randomNames, rasterSize, seedsForLayers, stackLook, stackOf, styleCredit, styleInfo, type AvatarStyleId, type BackgroundMode } from '../lib/avatars';
 import { hexOr } from '../lib/hex';
 import { svgDataUri } from '../lib/svg';
 
 type Source = 'list' | 'layers';
+type Layout = 'grid' | 'group';
 
 interface Prefs {
   style: AvatarStyleId;
@@ -20,9 +21,16 @@ interface Prefs {
   background: BackgroundMode;
   color: string;
   round: boolean;
+  layout: Layout;
+  /** Avatars in a group before the counter. */
+  most: number;
 }
 
-const DEFAULTS: Prefs = { style: 'lorelei', source: 'list', size: 48, background: 'auto', color: DEFAULT_BACKGROUND, round: true };
+const DEFAULTS: Prefs = { style: 'lorelei', source: 'list', size: 48, background: 'auto', color: DEFAULT_BACKGROUND, round: true, layout: 'grid', most: 5 };
+const LAYOUTS: ReadonlyArray<Option<Layout>> = [
+  { value: 'grid', label: 'Grid' },
+  { value: 'group', label: 'Overlapping group' },
+];
 const STARTER_NAMES = ['Amara Okafor', 'Jonas Lindqvist', 'Priya Nakamura', 'Mateo Garcia', 'Leila Haddad', 'Viktor Petrov', 'Hana Sato', 'Omar Yilmaz', 'Chloe Martin', 'Kofi Mensah', 'Ines Rossi', 'Felix Fischer', 'Sana Usman', 'Tomas Novak', 'Yara Castillo'].join('\n');
 const SOURCES: ReadonlyArray<Option<Source>> = [
   { value: 'list', label: 'My list' },
@@ -40,7 +48,8 @@ const SHOWN_MAX = COLUMNS * 6;
 export function Avatars() {
   const toast = useToast();
   const targets = useTargets('avatars.targets');
-  const [prefs, setPrefs] = useStored<Prefs>('avatars.options', DEFAULTS);
+  const [saved, setPrefs] = useStored<Prefs>('avatars.options', DEFAULTS);
+  const prefs = { ...DEFAULTS, ...saved };
   const [names, setNames] = useStored<string>('avatars.names', STARTER_NAMES);
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
@@ -108,15 +117,18 @@ export function Avatars() {
     }
   };
 
+  const group = stackOf(order.length, prefs.most);
+  const drawn = prefs.layout === 'group' ? order.slice(0, group.shown) : order;
+
   const insertGrid = async () => {
     if (run || order.length === 0) return;
     setReport('');
-    setRun({ done: 0, total: order.length });
+    setRun({ done: 0, total: drawn.length });
     try {
-      const items = order.map((i) => toAvatarItem(makeAvatar(prefs.style, seeds[i], { background })));
-      const res = await client.call('avatars.insert', { items, size: prefs.size, round: prefs.round, title: styleInfo(prefs.style).title });
+      const items = drawn.map((i) => toAvatarItem(makeAvatar(prefs.style, seeds[i], { background })));
+      const res = await client.call('avatars.insert', { items, size: prefs.size, round: prefs.round, title: styleInfo(prefs.style).title, stack: prefs.layout === 'group' ? { more: group.more } : undefined });
       if (res.failed > 0) setReport(`${pluralize(res.failed, 'avatar')} could not be drawn by Figma.`);
-      toast(`Inserted ${pluralize(res.placed, 'avatar')}`);
+      toast(prefs.layout === 'group' ? `Inserted a group of ${order.length}` : `Inserted ${pluralize(res.placed, 'avatar')}`);
     } catch (err) {
       toast(errorText(err), true);
     } finally {
@@ -169,6 +181,18 @@ export function Avatars() {
           <Segmented label="Names" value={prefs.source} options={SOURCES} onChange={(source) => patch({ source })} />
           <Segmented label="Background" value={prefs.background} options={BACKGROUNDS} onChange={(bg) => patch({ background: bg })} />
           {prefs.background === 'solid' && <ColorField label="Colour" value={prefs.color} onInput={(color) => patch({ color })} />}
+          <Segmented label="Insert as" value={prefs.layout} options={LAYOUTS} onChange={(layout) => patch({ layout })} />
+          {prefs.layout === 'group' && (
+            <>
+              <Group
+                faces={drawn.slice(0, SHOWN_MAX).map((i) => (prefs.style === 'initials' ? svgDataUri(makeAvatar('initials', seeds[i], { background, letters: GROUP_LETTERS }).svg) : faces[i]))}
+                letters={prefs.style === 'initials'}
+                more={group.more}
+                round={prefs.round}
+              />
+              <Slider label="Show" value={prefs.most} min={2} max={12} onInput={(most) => patch({ most })} />
+            </>
+          )}
           <Segmented label="Insert size" value={String(prefs.size)} options={SIZES} onChange={(size) => patch({ size: Number(size) })} />
           <Toggle label="Round" checked={prefs.round} onChange={(round) => patch({ round })} />
         </div>
@@ -181,7 +205,7 @@ export function Avatars() {
       <Footer meta={canFill ? `${pluralize(layers.length, 'layer')} selected` : `${pluralize(count, 'avatar')} · ${styleInfo(prefs.style).label}`}>
         {canFill && (
           <Button disabled={!!run || count === 0} onClick={insertGrid}>
-            Insert {count}
+            {prefs.layout === 'group' ? 'Insert group' : `Insert ${count}`}
           </Button>
         )}
         {canFill ? (
@@ -190,10 +214,31 @@ export function Avatars() {
           </Button>
         ) : (
           <Button variant="primary" disabled={!!run || count === 0} onClick={insertGrid}>
-            Insert {count}
+            {prefs.layout === 'group' ? 'Insert group' : `Insert ${count}`}
           </Button>
         )}
       </Footer>
     </>
+  );
+}
+
+/** The group as it will be inserted: overlapping, each with a white edge, and the counter at the end. */
+function Group(props: { faces: ReadonlyArray<string | undefined>; letters: boolean; more: number; round: boolean }) {
+  const count = `+${props.more}`;
+  const step = 1 - stackLook(100, props.letters).overlap / 100;
+  const size = Math.min(48, Math.floor(300 / (1 + (props.faces.length + (props.more > 0 ? 1 : 0) - 1) * step)));
+  const look = stackLook(size, props.letters);
+  const style = { width: `${size}px`, height: `${size}px`, marginLeft: `${-look.overlap}px`, borderRadius: props.round ? '50%' : '0', boxShadow: `0 0 0 ${look.ring}px white` };
+  return (
+    <Stage height={80}>
+      <div class="assets-group" style={{ paddingLeft: `${look.overlap}px` }}>
+        {props.faces.map((src, i) => (src ? <img key={i} src={src} alt="" style={style} /> : null))}
+        {props.more > 0 && (
+          <span style={{ ...style, fontSize: `${counterFont(size, count)}px` }}>
+            {count}
+          </span>
+        )}
+      </div>
+    </Stage>
   );
 }

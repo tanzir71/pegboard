@@ -4,21 +4,11 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { iconTitle } from '../lib/iconify';
 import { isAborted } from '../net/http';
 import { searchIcons } from '../net/iconify';
-import { bodySvg } from './glyph';
 import { errorText, useDebounced } from './hooks';
 import { cachedPreview, loadPreviews } from './previews';
+import type { Hit } from './useInserter';
 
-export interface Hit {
-  /** "lucide:arrow-up-right" */
-  id: string;
-  /** For tooltips: "Arrow up right", or "France" for a flag. */
-  title: string;
-  /** Set for an icon bundled with the plugin: its SVG body on a square grid. It needs no request to draw or insert. */
-  body?: string;
-  grid?: number;
-}
-
-/** Results known without asking the service: country flags by name, and the bundled starter icons. Listed first. */
+/** Results known without asking the service, such as country flags by name. Listed first. */
 export type LocalSearch = (query: string, prefixes: ReadonlyArray<string>, limit: number) => Hit[];
 
 export interface SearchOptions {
@@ -58,18 +48,6 @@ interface Found {
   error: string;
 }
 
-const bundled = new Map<string, string>();
-
-function bundledPreview(hit: Hit): string | undefined {
-  if (hit.body === undefined) return undefined;
-  let svg = bundled.get(hit.id);
-  if (svg === undefined) {
-    svg = bodySvg(hit.body, hit.grid || 24);
-    bundled.set(hit.id, svg);
-  }
-  return svg;
-}
-
 export function useIconSearch(rawQuery: string, prefixes: ReadonlyArray<string>, ready: boolean, options: SearchOptions = {}): IconSearch {
   const query = useDebounced(rawQuery, DEBOUNCE_MS).trim();
   const prefixKey = prefixes.join(',');
@@ -107,7 +85,7 @@ export function useIconSearch(rawQuery: string, prefixes: ReadonlyArray<string>,
     return () => ctrl.abort();
   }, [ready, searchKey, limit, attempt]);
 
-  const remoteIds = useMemo(() => found.hits.filter((h) => h.body === undefined).map((h) => h.id), [found.hits]);
+  const remoteIds = useMemo(() => found.hits.map((h) => h.id), [found.hits]);
   const idKey = remoteIds.join('|');
   const [, redraw] = useState(0);
   const [failedPreviews, setFailedPreviews] = useState(0);
@@ -125,11 +103,11 @@ export function useIconSearch(rawQuery: string, prefixes: ReadonlyArray<string>,
   return {
     status: found.status,
     query,
-    hits: found.hits.filter((h) => h.body !== undefined || cachedPreview(h.id) !== null),
+    hits: found.hits.filter((h) => cachedPreview(h.id) !== null),
     more: found.more,
     error: found.error,
     failedPreviews,
-    preview: (hit) => bundledPreview(hit) || cachedPreview(hit.id) || undefined,
+    preview: (hit) => cachedPreview(hit.id) || undefined,
     showMore: () => setPage({ key: searchKey, limit: Math.min(MAX_RESULTS, limit + PAGE) }),
     retry: () => setAttempt((n) => n + 1),
   };

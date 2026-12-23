@@ -76,12 +76,11 @@ function classify(style: PaintStyle): StyleRow {
   return row;
 }
 
-/** The style's paints with every solid one bound to the variable. The variable carries the alpha, so opacity goes to 1. */
+/** The style's paints with every solid one bound to the variable. Their opacity stays: it is the variable's alpha. */
 function boundPaints(paints: ReadonlyArray<Paint>, variable: Variable): Paint[] {
   return paints.map((paint) => {
     if (paint.type !== 'SOLID') return paint;
-    const bound = figma.variables.setBoundVariableForPaint(paint, 'color', variable);
-    return Object.assign({}, bound, { opacity: 1 });
+    return figma.variables.setBoundVariableForPaint(paint, 'color', variable);
   });
 }
 

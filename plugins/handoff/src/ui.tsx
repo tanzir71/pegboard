@@ -7,6 +7,7 @@ import { Assets } from './tools/assets.ui';
 import { Code } from './tools/code.ui';
 import { Email } from './tools/email.ui';
 import { Inspect } from './tools/inspect.ui';
+import { Notes } from './tools/notes.ui';
 import { Specs } from './tools/specs.ui';
 import { Variants } from './tools/variants.ui';
 
@@ -34,11 +35,12 @@ mountSuite({
   name: 'Pegboard Handoff',
   tagline: 'Code and specs are generated on your machine.',
   tools: [
-    { id: 'code', title: 'Code', description: 'HTML, CSS, Tailwind and React from a layer', icon: 'code', group: 'Read', view: Code },
-    { id: 'inspect', title: 'Inspect', description: 'Measurements and values without Dev Mode', icon: 'ruler', group: 'Read', view: Inspect },
-    { id: 'specs', title: 'Specs', description: 'Redline a frame with sizes and spacing', icon: 'scan', group: 'Document', view: Specs },
+    { id: 'code', title: 'Code', description: 'HTML, Tailwind, React, Vue and Svelte from a layer', icon: 'code', group: 'Read', view: Code },
+    { id: 'inspect', title: 'Inspect', description: 'Measurements and code values without Dev Mode', icon: 'ruler', group: 'Read', view: Inspect },
+    { id: 'specs', title: 'Specs', description: 'Write up a component, or redline a frame', icon: 'scan', group: 'Document', view: Specs },
     { id: 'variants', title: 'Variants', description: 'Lay a component set out as a labelled table', icon: 'table', group: 'Document', view: Variants },
-    { id: 'email', title: 'Email', description: 'Table-based HTML email from a frame', icon: 'mail', group: 'Deliver', view: Email },
-    { id: 'assets', title: 'Asset list', description: 'Everything marked for export, in one list', icon: 'list', group: 'Deliver', view: Assets },
+    { id: 'notes', title: 'Notes', description: 'Numbered notes for developers, kept on the layers', icon: 'note', group: 'Document', view: Notes },
+    { id: 'email', title: 'Email', description: 'HTML email from a frame, and blocks to start one', icon: 'mail', group: 'Deliver', view: Email },
+    { id: 'assets', title: 'Asset list', description: 'Everything marked for export, in one ZIP', icon: 'list', group: 'Deliver', view: Assets },
   ],
 });

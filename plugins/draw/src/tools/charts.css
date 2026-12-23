@@ -1,0 +1,217 @@
+/* Charts: the chart and its tabs stay put while the pickers, the table or the settings scroll under them. */
+.chart-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.chart-top {
+  flex: none;
+  padding: 12px 12px 0;
+}
+.chart-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.chart-bar > .k-tabs {
+  flex: 1;
+  border-bottom: 0;
+}
+.chart-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chart-group .k-tiles {
+  gap: 6px;
+}
+.chart-group .k-tilebtn {
+  padding: 8px 4px 6px;
+}
+
+/* The table: hairlines between cells, no boxes. The cross that removes a row or a column shows when it is pointed at. */
+.chart-table {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1.5fr) repeat(var(--n, 1), minmax(0, 1fr)) 20px;
+  align-items: center;
+}
+.chart-row + .chart-row {
+  border-top: 1px solid var(--border);
+}
+.chart-row > span {
+  position: relative;
+  min-width: 0;
+}
+.chart-row > span + span {
+  border-left: 1px solid var(--border);
+}
+.chart-row > .k-iconbtn,
+.chart-head > .k-iconbtn {
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+}
+.chart-row:hover > .k-iconbtn,
+.chart-row > .k-iconbtn:focus-visible,
+.chart-head:hover > .k-iconbtn,
+.chart-head > .k-iconbtn:focus-visible {
+  opacity: 1;
+}
+.chart-table input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.chart-table input::placeholder {
+  color: var(--text-tertiary);
+}
+.chart-table input.is-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chart-table input:focus {
+  box-shadow: inset 0 0 0 2px var(--border-selected);
+}
+.chart-row.is-head {
+  background: var(--bg-secondary);
+}
+.chart-row.is-head input {
+  font-weight: 500;
+}
+/* The colour a column is drawn in, as a line along the top of its heading. */
+.chart-head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--c, transparent);
+  pointer-events: none;
+}
+.chart-head > .k-iconbtn {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  background: var(--bg-secondary);
+}
+.chart-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.chart-chips {
+  padding: 4px 0;
+}
+.chart-chips > .k-chip {
+  max-width: 100%;
+}
+.chart-maybe {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Palettes: the colours as one strip, so a set reads as a set. */
+.chart-strip {
+  display: flex;
+  flex: 1;
+  height: 16px;
+  min-width: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.chart-strip > i {
+  flex: 1;
+}
+.chart-sets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.chart-sets > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.chart-sets > button > .chart-strip {
+  flex: none;
+}
+.chart-sets > button:hover,
+.chart-folders > button:hover {
+  background: var(--bg-hover);
+}
+.chart-sets > button.is-selected {
+  border-color: var(--border-selected);
+  background: var(--bg-selected);
+  color: var(--text);
+}
+.chart-own {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-own > button:not(.k-iconbtn) {
+  flex: 1;
+  height: 24px;
+  max-width: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.chart-own > button.is-selected {
+  outline: 2px solid var(--border-selected);
+  outline-offset: 1px;
+}
+.chart-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chart-pick > .k-field {
+  flex: none;
+  width: 136px;
+  margin-right: 4px;
+}
+.chart-folders {
+  display: flex;
+  flex-direction: column;
+}
+.chart-folders > button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.chart-folders > button.is-selected {
+  background: var(--bg-selected);
+}

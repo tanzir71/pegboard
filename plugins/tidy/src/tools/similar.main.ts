@@ -1,9 +1,9 @@
 // Select similar, sandbox side: reads what can be compared on a layer and scans a scope for layers that agree.
-import { isVisible, nodePath, pageOf, pause } from '@ofp/sandbox';
+import { emit, isVisible, nodePath, pageOf, pause } from '@ofp/sandbox';
 import { availableTraits, byCost, describeTrait, effectKeys, paintSigs, sameTrait, swatchOf, type TraitKey, type TraitNames, type Traits } from '../lib/similar';
-import { topLevelOf } from '../sandbox';
+import { scopePages, selectAcross, topLevelOf } from '../sandbox';
 
-export type SimilarScope = 'page' | 'frame';
+export type SimilarScope = 'page' | 'frame' | 'file';
 
 export interface SimilarRow {
   key: TraitKey;
@@ -32,6 +32,8 @@ export interface SimilarQuery {
   scope: SimilarScope;
   /** Colour tolerance in percent, 0 to 100. */
   tolerance: number;
+  /** How many pixels sizes, stroke weights, radii and font sizes may differ. */
+  spread: number;
   /** Also match layers that are hidden or sit inside a hidden layer. */
   hidden: boolean;
 }
@@ -39,6 +41,7 @@ export interface SimilarQuery {
 export interface SimilarCount {
   count: number;
   scanned: number;
+  pages: number;
   /** True when a newer scan started before this one finished. Its numbers are not final. */
   stale: boolean;
 }
@@ -94,6 +97,12 @@ function readTrait(node: SceneNode, key: SyncKey, out: Traits): void {
         }
       }
       break;
+    case 'fontStyle':
+      if (node.type === 'TEXT' && node.fontName !== figma.mixed) out.fontStyle = node.fontName.style;
+      break;
+    case 'text':
+      if (node.type === 'TEXT' && node.characters.trim() !== '') out.text = node.characters;
+      break;
     case 'fontSize':
       if (node.type === 'TEXT' && node.fontSize !== figma.mixed) out.fontSize = node.fontSize;
       break;
@@ -106,7 +115,7 @@ function readTrait(node: SceneNode, key: SyncKey, out: Traits): void {
   }
 }
 
-const SYNC_KEYS: ReadonlyArray<SyncKey> = ['type', 'fill', 'stroke', 'strokeWeight', 'radius', 'opacity', 'effects', 'fontFamily', 'fontSize', 'textStyle', 'fillStyle', 'size', 'name'];
+const SYNC_KEYS: ReadonlyArray<SyncKey> = ['type', 'fill', 'stroke', 'strokeWeight', 'radius', 'opacity', 'effects', 'fontFamily', 'fontStyle', 'fontSize', 'textStyle', 'fillStyle', 'size', 'name', 'text'];
 
 async function readAll(node: SceneNode): Promise<{ traits: Traits; names: TraitNames }> {
   const traits: Traits = {};
@@ -135,6 +144,7 @@ function mixedTraits(node: SceneNode, traits: Traits): TraitKey[] {
   if ('fills' in node && traits.fill === undefined) out.push('fill');
   if (node.type === 'TEXT') {
     if (traits.fontFamily === undefined) out.push('fontFamily');
+    if (traits.fontStyle === undefined) out.push('fontStyle');
     if (traits.fontSize === undefined) out.push('fontSize');
     if (traits.textStyle === undefined) out.push('textStyle');
   }
@@ -159,7 +169,7 @@ async function describe(node: SceneNode): Promise<SimilarRef> {
 // Each scan takes a number. A scan stops as soon as a newer one has started, so typing does not queue up work.
 let latest = 0;
 
-async function scan(q: SimilarQuery, onMatch: (node: SceneNode) => void): Promise<{ scanned: number; stale: boolean }> {
+async function scan(q: SimilarQuery, onMatch: (node: SceneNode) => void): Promise<{ scanned: number; pages: number; stale: boolean }> {
   const mine = ++latest;
   const found = await figma.getNodeByIdAsync(q.refId);
   if (!found || found.removed || found.type === 'PAGE' || found.type === 'DOCUMENT') {
@@ -168,14 +178,20 @@ async function scan(q: SimilarQuery, onMatch: (node: SceneNode) => void): Promis
   const ref = found as SceneNode;
   const refTraits = (await readAll(ref)).traits;
   const keys = byCost(q.keys).filter((key) => refTraits[key] !== undefined);
-  if (keys.length === 0) return { scanned: 0, stale: false };
+  if (keys.length === 0) return { scanned: 0, pages: 1, stale: false };
   const syncKeys = keys.filter((key) => key !== 'component') as SyncKey[];
   const needComponent = keys.indexOf('component') !== -1;
 
-  let roots: ReadonlyArray<SceneNode>;
+  let roots: ReadonlyArray<SceneNode> = [];
+  let pages = 1;
   if (q.scope === 'frame') {
     if (pageOf(ref) !== figma.currentPage) throw new Error('The reference layer is on another page. Select a layer on this page.');
     roots = [topLevelOf(ref)];
+  } else if (q.scope === 'file') {
+    const all = await scopePages('file', 'similar.progress');
+    if (mine !== latest) return { scanned: 0, pages: all.length, stale: true };
+    pages = all.length;
+    for (const page of all) roots = roots.concat(page.roots);
   } else {
     roots = figma.currentPage.children;
   }
@@ -192,7 +208,7 @@ async function scan(q: SimilarQuery, onMatch: (node: SceneNode) => void): Promis
     let ok = true;
     for (const key of syncKeys) {
       readTrait(node, key, traits);
-      if (!sameTrait(key, refTraits, traits, q.tolerance)) {
+      if (!sameTrait(key, refTraits, traits, q.tolerance, q.spread)) {
         ok = false;
         break;
       }
@@ -208,10 +224,11 @@ async function scan(q: SimilarQuery, onMatch: (node: SceneNode) => void): Promis
     }
     if (scanned % 400 === 0) {
       await pause();
-      if (mine !== latest) return { scanned, stale: true };
+      if (mine !== latest) return { scanned, pages, stale: true };
+      if (scanned % 4000 === 0) emit('similar.progress', { scanned });
     }
   }
-  return { scanned, stale: mine !== latest };
+  return { scanned, pages, stale: mine !== latest };
 }
 
 export const similarHandlers = {
@@ -226,19 +243,16 @@ export const similarHandlers = {
     const result = await scan(q, () => {
       count++;
     });
-    return { count, scanned: result.scanned, stale: result.stale };
+    return { count, scanned: result.scanned, pages: result.pages, stale: result.stale };
   },
 
-  /** Select every match on the canvas. The reference is one of them. */
-  'similar.select': async (q: SimilarQuery): Promise<{ selected: number }> => {
+  /** Select every match on the canvas. The reference is one of them. Figma selects on one page at a time: the open one goes first. */
+  'similar.select': async (q: SimilarQuery): Promise<{ selected: number; elsewhere: number }> => {
     const nodes: SceneNode[] = [];
     const result = await scan(q, (node) => {
       nodes.push(node);
     });
     if (result.stale) throw new Error('The scan was interrupted. Try again.');
-    if (nodes.length === 0) return { selected: 0 };
-    figma.currentPage.selection = nodes;
-    figma.viewport.scrollAndZoomIntoView(nodes);
-    return { selected: nodes.length };
+    return selectAcross(nodes);
   },
 };

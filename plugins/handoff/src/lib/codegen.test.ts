@@ -5,7 +5,7 @@ import { blankLayout, blankNode, blankText, type SnapNode, type Snapshot } from 
 
 const opts = (o: Partial<CodeOptions> = {}): CodeOptions => ({ ...DEFAULT_CODE_OPTIONS, useVariables: false, ...o });
 const snap = (root: SnapNode, count = 1): Snapshot => ({ root, count, truncated: false });
-const VECTOR_NOTE = (name: string) => `Vector "${name}" is not converted: export it as SVG and place it in this box.`;
+const VECTOR_NOTE = (name: string) => `The artwork "${name}" could not be read. Export it as SVG and place it here.`;
 
 describe('HTML and CSS', () => {
   const out = generateCode(sampleToolRow(), 'html', opts());
@@ -19,7 +19,7 @@ describe('HTML and CSS', () => {
         '    <div class="icon"></div>',
         '  </div>',
         '  <div class="copy">',
-        '    <p class="title">Lint</p>',
+        '    <h2 class="title">Lint</h2>',
         '    <p class="description">Find detached styles</p>',
         '  </div>',
         '  <div class="tag">',
@@ -35,7 +35,7 @@ describe('HTML and CSS', () => {
   it('writes a reset and one rule per class', () => {
     const css = out.files[1].text;
     expect(out.files[1].name).toBe('tool-row.css');
-    expect(css.startsWith('.tool-row,\n.tool-row * {\n  box-sizing: border-box;\n  margin: 0;\n}\n\n.tool-row {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 12px 16px;\n  width: 336px;\n  background: #FFFFFF;\n  border-bottom: 1px solid #D8DDE3;\n}\n')).toBe(true);
+    expect(css.startsWith('.tool-row,\n.tool-row * {\n  box-sizing: border-box;\n  margin: 0;\n}\n\n.tool-row {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 12px 16px;\n  width: 336px;\n  background: #FFFFFF;\n  box-shadow: inset 0 -1px 0 #D8DDE3;\n}\n')).toBe(true);
     expect(css).toContain('.tile {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  flex-shrink: 0;\n  width: 32px;\n  height: 32px;\n  background: #E3E6EB;\n}');
     expect(css).toContain('.tag-label {\n  font-family: "Geist Mono", monospace;\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 14px;\n  letter-spacing: 0.06em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  color: #12181F;\n}');
     expect(css.match(/^\.[a-z-]+ \{$/gm)).toEqual(['.tool-row {', '.tile {', '.icon {', '.copy {', '.title {', '.description {', '.tag {', '.tag-label {', '.arrow {']);
@@ -50,20 +50,20 @@ describe('HTML and CSS', () => {
   });
   it('uses variables and rem when asked', () => {
     const css = generateCode(sampleToolRow(), 'html', opts({ useVariables: true, units: 'rem' })).files[1].text;
-    expect(css).toContain('  gap: 0.75rem;\n  padding: 0.75rem 1rem;\n  width: 21rem;\n  background: var(--surface-card);\n  border-bottom: 1px solid var(--surface-border);');
+    expect(css).toContain('  gap: var(--space-3);\n  padding: 0.75rem var(--space-4);\n  width: 21rem;\n  background: var(--surface-card);\n  box-shadow: inset 0 -1px 0 var(--surface-border);');
     expect(css).toContain('  color: var(--text-muted);');
   });
   it('shares a class between identical layers and numbers the ones that differ', () => {
     const item = (id: string, width: number) => blankNode({ id, name: 'Item', kind: 'rect', type: 'RECTANGLE', width, height: 8 });
     const list = blankNode({ name: 'List', layout: { ...blankLayout(), mode: 'column', gap: 4 }, sizing: { horizontal: 'hug', vertical: 'hug' }, children: [item('a', 40), item('b', 40), item('c', 60)] });
     const result = generateCode(snap(list, 4), 'html', opts());
-    expect(result.files[0].text).toBe('<div class="list">\n  <div class="item"></div>\n  <div class="item"></div>\n  <div class="item-2"></div>\n</div>\n');
+    expect(result.files[0].text).toBe('<ul class="list">\n  <li class="item"></li>\n  <li class="item"></li>\n  <li class="item-2"></li>\n</ul>\n');
     expect(result.files[1].text.match(/^\.item(-2)? \{$/gm)).toEqual(['.item {', '.item-2 {']);
   });
   it('names classes by type when asked', () => {
     const html = generateCode(sampleToolRow(), 'html', opts({ classNames: 'type' })).files[0].text;
     expect(html).toContain('<div class="frame">\n  <div class="frame-2">');
-    expect(html).toContain('<p class="text">Lint</p>\n    <p class="text-2">Find detached styles</p>');
+    expect(html).toContain('<h2 class="text">Lint</h2>\n    <p class="text-2">Find detached styles</p>');
   });
   it('escapes text and keeps line breaks', () => {
     const node = blankNode({ name: 'Note', kind: 'text', type: 'TEXT', sizing: { horizontal: 'hug', vertical: 'hug' }, text: blankText({ characters: 'a < b & "c"\nnext {line}' }) });
@@ -79,13 +79,13 @@ describe('Tailwind', () => {
     expect(out.files[0].name).toBe('tool-row.html');
     expect(out.files[0].text).toBe(
       [
-        '<div class="flex items-center gap-3 px-4 py-3 w-[336px] bg-white border-b border-[#D8DDE3]">',
+        '<div class="flex items-center gap-3 px-4 py-3 w-[336px] bg-white shadow-[inset_0_-1px_0_#D8DDE3]">',
         '  <div class="flex justify-center items-center shrink-0 size-8 bg-[#E3E6EB]">',
         `    <!-- ${VECTOR_NOTE('Icon')} -->`,
         '    <div class="shrink-0 size-4"></div>',
         '  </div>',
         '  <div class="flex flex-col items-start flex-1 min-w-0">',
-        `    <p class="self-stretch font-['Inter',sans-serif] text-[13px] font-medium leading-[18px] text-[#12181F]">Lint</p>`,
+        `    <h2 class="self-stretch font-['Inter',sans-serif] text-[13px] font-medium leading-[18px] text-[#12181F]">Lint</h2>`,
         `    <p class="self-stretch font-['Inter',sans-serif] text-xs font-normal leading-4 text-[#4A525E]">Find detached styles</p>`,
         '  </div>',
         '  <div class="flex items-center px-1.5 py-[3px] bg-[#EBCE87]">',
@@ -111,7 +111,7 @@ describe('React', () => {
     expect(out.files).toHaveLength(1);
     expect(out.files[0].name).toBe('ToolRow.tsx');
     const text = out.files[0].text;
-    expect(text.startsWith('export function ToolRow() {\n  return (\n    <div className="flex items-center gap-3 px-4 py-3 w-[336px] bg-white border-b border-[#D8DDE3]">\n')).toBe(true);
+    expect(text.startsWith('export function ToolRow() {\n  return (\n    <div className="flex items-center gap-3 px-4 py-3 w-[336px] bg-white shadow-[inset_0_-1px_0_#D8DDE3]">\n')).toBe(true);
     expect(text).toContain(`        {/* ${VECTOR_NOTE('Icon')} */}\n        <div className="shrink-0 size-4" />`);
     expect(text.endsWith('    </div>\n  );\n}\n')).toBe(true);
   });
@@ -146,8 +146,8 @@ describe('helpers', () => {
   });
   it('keeps a layer name from closing a comment early', () => {
     const icon = blankNode({ name: 'a --> b */ c', kind: 'vector', type: 'VECTOR', width: 8, height: 8 });
-    const wrap = blankNode({ name: 'Wrap', layout: { ...blankLayout(), mode: 'row' }, sizing: { horizontal: 'hug', vertical: 'hug' }, children: [icon] });
-    expect(generateCode(snap(wrap, 2), 'html', opts()).files[0].text).toContain('<!-- Vector "a -> b */ c" is not converted');
-    expect(generateCode(snap(wrap, 2), 'react', opts()).files[0].text).toContain('{/* Vector "a --> b * / c" is not converted');
+    const wrap = blankNode({ name: 'Wrap', layout: { ...blankLayout(), mode: 'row' }, sizing: { horizontal: 'hug', vertical: 'hug' }, children: [icon, blankNode({ id: 'b', kind: 'rect', type: 'RECTANGLE', width: 8, height: 8 })] });
+    expect(generateCode(snap(wrap, 2), 'html', opts()).files[0].text).toContain('<!-- The artwork "a -> b */ c" could not be read');
+    expect(generateCode(snap(wrap, 2), 'react', opts()).files[0].text).toContain('{/* The artwork "a --> b * / c" could not be read');
   });
 });

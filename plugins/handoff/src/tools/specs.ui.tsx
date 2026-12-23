@@ -1,10 +1,12 @@
-// Specs, UI side: the selected frame with the marks it will get, what to mark, then draw or remove them.
+// Specs, UI side. Sheet writes a component up beside it; Redlines draws sizes and spacing over a frame, shown first
+// on a small drawing of it.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Body, Button, ColorField, Empty, Footer, Notice, Progress, PropertyRow, Segmented, Toggle, useSelection, useStored, useToast, type Option } from '@ofp/kit';
+import { Body, Button, Empty, Footer, Notice, Progress, PropertyRow, Segmented, Tabs, Toggle, useSelection, useStored, useToast, type Option } from '@ofp/kit';
 import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { LayerCard, sizeText } from '../components/parts';
 import { SpecStage } from '../components/SpecStage';
+import { InkPicker, SheetPanel } from '../components/SheetPanel';
 import { blankNode, type SnapNode } from '../lib/snapshot';
 import { SPEC_COLOURS, collectColours, collectTextStyles, normalizeHex, planSpecs, type SpecStatus } from '../lib/specs';
 import type { SpecsDrawParams, SpecsDrawResult } from './specs.main';
@@ -22,7 +24,23 @@ interface Target {
   root: SnapNode;
 }
 
+type Tab = 'sheet' | 'redlines';
+const TABS: ReadonlyArray<Option<Tab>> = [
+  { value: 'sheet', label: 'Sheet' },
+  { value: 'redlines', label: 'Redlines' },
+];
+
 export function Specs() {
+  const [tab, setTab] = useStored<Tab>('specs.tab', 'sheet');
+  return (
+    <>
+      <Tabs value={tab} tabs={TABS} onChange={setTab} />
+      {tab === 'sheet' ? <SheetPanel /> : <Redlines />}
+    </>
+  );
+}
+
+function Redlines() {
   const toast = useToast();
   const selection = useSelection();
   const [options, setOptions] = useStored<SpecsDrawParams>('specs.options', DEFAULTS);
@@ -143,12 +161,7 @@ export function Specs() {
             <Segmented value={String(options.depth)} options={DEPTHS} onChange={(depth) => patch({ depth: Number(depth) })} />
           </PropertyRow>
           <PropertyRow label="Colour">
-            <span class="handoff-inks">
-              {SPEC_COLOURS.map((c) => (
-                <button key={c.hex} type="button" class={c.hex === colour ? 'is-selected' : ''} title={c.name} aria-label={c.name} aria-pressed={c.hex === colour} style={{ background: c.hex }} onClick={() => patch({ colour: c.hex })} />
-              ))}
-            </span>
-            <ColorField value={options.colour} onInput={(value) => patch({ colour: value })} />
+            <InkPicker value={options.colour} onChange={(value) => patch({ colour: value })} />
           </PropertyRow>
         </div>
         {!colour && <Notice kind="warn">Type a hex colour, such as {SPEC_COLOURS[0].hex}.</Notice>}

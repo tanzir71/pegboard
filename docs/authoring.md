@@ -142,13 +142,15 @@ export function Compress() {
 - **One blue button per panel.** Everything else is an outlined or quiet button.
 - **Two fonts.** Inter for the interface, Geist Mono for code only (`CodeBlock`, `mono` fields). Numbers in lists use `k-data` (tabular figures), not the mono font. Nothing italic.
 - **Sentence case** everywhere: "Export tokens", not "Export Tokens". No exclamation marks. No emoji.
-- **Icons from the kit only** (`Icon`, names in `packages/kit/src/icons.ts`, generated from Lucide by `scripts/icons.mjs`). Never text glyphs such as ✓ or → as icons.
+- **Icons from the kit only** (`Icon`, names in `packages/kit/src/icons.ts`, generated from [Montro](https://github.com/tanzir71/montro) by `scripts/icons.mjs`). Never text glyphs such as ✓ or → as icons.
 - Layout classes: `k-stack` (column with gap), `k-line` (row, centred), `k-between`, `k-grow`, `k-clip` (ellipsis), `k-grid2`, `k-grid3`, `k-divider`, `k-muted`, `k-data`, `k-strong`, `k-heading`.
 - If the kit lacks something, build it in your suite under `src/components/` from the same variables. A suite may add its own CSS: `import './styles.css'` in `ui.tsx`. Prefix its classes with the suite name.
 - The panel is 360 by 600 px. Nothing may scroll sideways, and the first screen should already show the content.
 - Write for people: say what happened and what to do next. "3 layers skipped: they sit inside an instance."
 
 In `ui.tsx`, give each tool a `group` so the home list reads as two or three short sections, and optionally a `home` component with a one-card readout of the file.
+
+Tables come in and go out through `@ofp/shared`, in the panel only: `openTable(name, bytes, textToRows)` reads a dropped Excel, CSV or JSON file as rows per sheet, `textToRows` reads pasted text (CSV, tabs, JSON, Markdown), and `writeXlsx` writes a workbook. Do not import them in the sandbox.
 
 Work that needs pixels happens in the UI: ask the sandbox for bytes (`node.exportAsync(...)` returns a `Uint8Array`), process them on a canvas, then either save a file or send bytes back for the sandbox to place with `figma.createImage(bytes)`.
 

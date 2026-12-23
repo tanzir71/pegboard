@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Rect } from './geometry';
-import { endDirections, facingSide, pairs, rectChanged, route, routePath, sideMidpoint } from './routing';
+import { endDirections, facingSide, labelPoint, layoutLinks, pairs, rectChanged, route, routePath, sideMidpoint, touchShapes } from './routing';
 
 const A: Rect = { x: 0, y: 0, w: 100, h: 50 };
 
@@ -187,5 +187,52 @@ describe('helpers', () => {
     expect(rectChanged([0, 0.004, 100, 50], A)).toBe(false);
     expect(rectChanged([0, 12, 100, 50], A)).toBe(true);
     expect(rectChanged([0, 0, 100, 80], A)).toBe(true);
+  });
+});
+
+describe('labelPoint', () => {
+  const a = { x: 0, y: 0, w: 80, h: 56 };
+  const b = { x: 200, y: 110, w: 80, h: 56 };
+  const size = { w: 60, h: 18 };
+  const covers = (p: { x: number; y: number }, x: number, y: number) => Math.abs(p.x - x) < size.w / 2 && Math.abs(p.y - y) < size.h / 2;
+
+  it('slides a label off the layer and the arrowhead it would cover, and no further', () => {
+    for (const style of ['straight', 'curved', 'elbow'] as const) {
+      const r = route(a, b, style);
+      const start = labelPoint(r, 'start', size, [a, b], [4, 12]);
+      const end = labelPoint(r, 'end', size, [a, b], [4, 12]);
+      expect(start.x - size.w / 2 >= 80 || start.y - size.h / 2 >= 56, `${style} start`).toBe(true);
+      expect(end.x + size.w / 2 <= 200 || end.y + size.h / 2 <= 110, `${style} end`).toBe(true);
+      expect(covers(end, 200, 138), `${style} head`).toBe(false);
+      // Still on its own half of the way.
+      expect(start.x, style).toBeLessThanOrEqual(r.mid.x + 0.01);
+      expect(end.x, style).toBeGreaterThanOrEqual(r.mid.x - 0.01);
+    }
+  });
+
+  it('leaves a label alone where it has room, and takes the middle where it has none', () => {
+    const far = { ...b, x: 900 };
+    const r = route(a, far, 'straight');
+    expect(labelPoint(r, 'start', size, [a, far], [4, 12]).x).toBeCloseTo(80 + 820 * 0.18, 6);
+    expect(labelPoint(r, 'middle', size, [a, far], [4, 12])).toEqual(r.mid);
+    const close = route(a, { ...a, x: 100 }, 'straight');
+    expect(labelPoint(close, 'end', size, [a, { ...a, x: 100 }], [4, 12])).toEqual(close.mid);
+  });
+});
+
+describe('touchShapes', () => {
+  it('carries a line on to the edge of a turned layer', () => {
+    // A square of 100 on its tip fills a box of 141.4.
+    const half = 50 * Math.SQRT2;
+    const box = { x: 300, y: 0, w: half * 2, h: half * 2 };
+    const diamond = [{ x: 300 + half, y: 0 }, { x: 300 + half * 2, y: half }, { x: 300 + half, y: half * 2 }, { x: 300, y: half }];
+    const links = [0, 1].map((i) => ({ from: `s${i}`, to: 'd', a: { x: 0, y: i * 120 - 20, w: 100, h: 40 }, b: box, style: 'elbow' as const, toSide: 'left' as const }));
+    layoutLinks(links).forEach((r) => {
+      const last = touchShapes(r, null, diamond).points.slice(-1)[0];
+      expect(r.points.slice(-1)[0].x).toBe(300);
+      expect(last.x).toBeGreaterThan(300);
+      // On the edge of the diamond: its two distances from the middle add up to half its width.
+      expect(Math.abs(last.x - 300 - half) + Math.abs(last.y - half)).toBeCloseTo(half, 6);
+    });
   });
 });

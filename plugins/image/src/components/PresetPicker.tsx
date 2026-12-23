@@ -1,7 +1,7 @@
 // Ready-made settings as pictures: one strip that scrolls sideways, filtered by group, or all of them as a grid.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { IconButton } from '@ofp/kit';
+import { Icon, IconButton } from '@ofp/kit';
 import { groupsOf, type Preset } from '../presets/preset';
 import { enqueue } from './queue';
 
@@ -15,6 +15,9 @@ export function PresetPicker<T extends Preset>(props: {
   onPick: (preset: T) => void;
   /** Tiles that stand before the presets, such as a random one. Shown while no group is picked. */
   children?: ComponentChildren;
+  /** Takes a preset out for good. Only those that `removable` names have the button. */
+  onRemove?: (preset: T) => void;
+  removable?: (preset: T) => boolean;
 }) {
   const [group, setGroup] = useState('');
   const [open, setOpen] = useState(false);
@@ -29,11 +32,24 @@ export function PresetPicker<T extends Preset>(props: {
     if (box && tile && !open) box.scrollLeft = tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2;
   }, [props.value, group, open]);
 
-  const tile = (preset: T) => (
-    <PresetTile key={preset.id} label={preset.label} title={preset.note} selected={preset.id === props.value} onClick={() => props.onPick(preset)}>
-      {props.picture(preset)}
-    </PresetTile>
-  );
+  const { onRemove, removable } = props;
+  const tile = (preset: T) => {
+    const own = onRemove && removable && removable(preset);
+    const body = (
+      <PresetTile key={preset.id} label={preset.label} title={preset.note} selected={preset.id === props.value} onClick={() => props.onPick(preset)}>
+        {props.picture(preset)}
+      </PresetTile>
+    );
+    if (!own) return body;
+    return (
+      <span key={preset.id} class="image-preset-own">
+        {body}
+        <button type="button" class="image-preset-remove" aria-label={`Delete ${preset.label}`} title={`Delete ${preset.label}`} onClick={() => onRemove(preset)}>
+          <Icon name="x" size={12} />
+        </button>
+      </span>
+    );
+  };
 
   return (
     <div class="image-presets">
@@ -76,14 +92,63 @@ export function PresetTile(props: { label: string; title?: string; selected?: bo
   );
 }
 
-/** A canvas filled in turn with the other thumbnails. `watch` says when to draw it again. */
-export function Thumb(props: { watch: string; draw: (canvas: HTMLCanvasElement) => void | Promise<void> }) {
+/** Finished thumbnails by what they show, oldest first. Enough for every look and effect of one picture. */
+const drawn = new Map<string, HTMLCanvasElement>();
+const MOST_DRAWN = 480;
+
+function keep(key: string, canvas: HTMLCanvasElement): void {
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const ctx = copy.getContext('2d');
+  if (!ctx) return;
+  ctx.drawImage(canvas, 0, 0);
+  drawn.set(key, copy);
+  for (const old of drawn.keys()) {
+    if (drawn.size <= MOST_DRAWN) break;
+    drawn.delete(old);
+  }
+}
+
+function recall(key: string, canvas: HTMLCanvasElement): boolean {
+  const copy = drawn.get(key);
+  if (!copy) return false;
+  canvas.width = copy.width;
+  canvas.height = copy.height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) ctx.drawImage(copy, 0, 0);
+  return true;
+}
+
+/**
+ * A canvas filled in turn with the other thumbnails, once it scrolls into view. `watch` says when to draw it again.
+ * With `cache`, `watch` names the picture for good: the finished one is kept and shown again at once.
+ */
+export function Thumb(props: { watch: string; cache?: boolean; draw: (canvas: HTMLCanvasElement) => void | Promise<void> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || (props.cache && recall(props.watch, canvas))) return;
     let alive = true;
-    enqueue(() => (alive && ref.current ? props.draw(ref.current) : undefined));
+    const start = () => {
+      enqueue(async () => {
+        if (!alive) return;
+        await props.draw(canvas);
+        if (props.cache) keep(props.watch, canvas);
+      });
+    };
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watcher.disconnect();
+        start();
+      },
+      { rootMargin: '120px' },
+    );
+    watcher.observe(canvas);
     return () => {
       alive = false;
+      watcher.disconnect();
     };
   }, [props.watch]);
   return <canvas ref={ref} />;

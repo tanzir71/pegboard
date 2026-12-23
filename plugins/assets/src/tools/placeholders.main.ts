@@ -1,7 +1,8 @@
 // Placeholders, sandbox side: photo fills from bytes the panel fetched, and wireframe boxes drawn as real layers.
 import { insideInstance, pause, solidPaint } from '@ofp/sandbox';
-import { crossPath, wirePalette, wireframeSpec, type WirePalette, type WireSpec } from '../lib/placeholders';
-import { fillNodes, fillTargets, fillWithImage, isFillNode, type FillNode, type Targets } from '../sandbox/targets';
+import { besideRight, centreOn } from '../lib/layout';
+import { crossOf, wirePalette, wireframeSpec, type WirePalette, type WireShape, type WireSpec, type WireWords } from '../lib/placeholders';
+import { fillNodes, fillTargets, fillWithImage, isFillNode, type FillNode, type Target, type Targets } from '../sandbox/targets';
 
 const FONT: FontName = { family: 'Inter', style: 'Medium' };
 /** Plugin data on what this tool draws, so drawing again replaces the old cross and label instead of stacking them. */
@@ -14,6 +15,10 @@ export interface WireOptions {
   tint: string;
   cross: boolean;
   label: boolean;
+  /** What the label says. The size when left out. */
+  words?: WireWords;
+  /** The label itself, when words is "text". */
+  text?: string;
 }
 
 export interface WireResult {
@@ -35,8 +40,13 @@ function removeMarked(parent: BaseNode & ChildrenMixin): void {
   }
 }
 
+function shapeOf(node: FillNode): WireShape {
+  if (node.type === 'ELLIPSE') return 'oval';
+  return 'topLeftRadius' in node ? [node.topLeftRadius, node.topRightRadius, node.bottomRightRadius, node.bottomLeftRadius] : [];
+}
+
 /** Adds the cross and the label to `parent`, laid out for a width x height box whose top-left corner is the parent's origin. */
-function drawParts(parent: FrameNode | ComponentNode, width: number, height: number, spec: WireSpec, palette: WirePalette, options: WireOptions): void {
+function drawParts(parent: FrameNode | ComponentNode, width: number, height: number, shape: WireShape, spec: WireSpec, palette: WirePalette, options: WireOptions): void {
   const floating = isAutoLayout(parent);
   const add = (node: SceneNode & LayoutMixin) => {
     parent.appendChild(node);
@@ -47,12 +57,13 @@ function drawParts(parent: FrameNode | ComponentNode, width: number, height: num
     const cross = figma.createVector();
     add(cross);
     cross.name = 'Cross';
-    cross.vectorPaths = [{ windingRule: 'NONE', data: crossPath(width, height) }];
+    const lines = crossOf(width, height, shape);
+    cross.vectorPaths = [{ windingRule: 'NONE', data: lines.path }];
     cross.fills = [];
     cross.strokes = [solidPaint(palette.line)];
     cross.strokeWeight = spec.stroke;
-    cross.x = 0;
-    cross.y = 0;
+    cross.x = lines.x;
+    cross.y = lines.y;
     cross.constraints = SCALE;
   }
   if (options.label && spec.showLabel) {
@@ -86,10 +97,27 @@ function shapeOfGroup(group: GroupNode): FillNode | null {
   return null;
 }
 
-function wireShape(node: FillNode, spec: WireSpec, palette: WirePalette, options: WireOptions): void {
+/** Where layers stand in their parents, by id. Reading the list of a page with thousands of layers is slow, so it is read once.
+ * It stays true while shapes are drawn: a group takes the place of its shape. */
+type Order = Map<string, Map<string, number>>;
+
+function indexIn(order: Order, parent: BaseNode & ChildrenMixin, node: SceneNode): number {
+  let places = order.get(parent.id);
+  if (!places) {
+    places = new Map<string, number>();
+    const kids = parent.children;
+    for (let i = 0; i < kids.length; i++) places.set(kids[i].id, i);
+    order.set(parent.id, places);
+  }
+  const at = places.get(node.id);
+  return at === undefined ? parent.children.indexOf(node) : at;
+}
+
+function wireShape(node: FillNode, spec: WireSpec, palette: WirePalette, options: WireOptions, order: Order): void {
   const parent = node.parent;
   if (!parent) return;
   const grouped = parent.type === 'GROUP' && parent.getPluginData(MARK) === 'group';
+  const index = grouped ? 0 : indexIn(order, parent, node);
   if (grouped) removeMarked(parent);
   if (!options.cross && !(options.label && spec.showLabel)) return;
 
@@ -99,27 +127,56 @@ function wireShape(node: FillNode, spec: WireSpec, palette: WirePalette, options
   overlay.fills = [];
   overlay.clipsContent = false;
   overlay.resize(node.width, node.height);
-  parent.insertChild(parent.children.indexOf(node) + 1, overlay);
+  parent.appendChild(overlay);
   if (isAutoLayout(parent)) overlay.layoutPositioning = 'ABSOLUTE';
   overlay.relativeTransform = node.relativeTransform;
   overlay.setPluginData(MARK, 'part');
-  drawParts(overlay, node.width, node.height, spec, palette, options);
+  drawParts(overlay, node.width, node.height, shapeOf(node), spec, palette, options);
 
   if (grouped) {
     parent.name = `Placeholder ${spec.label}`;
     return;
   }
-  // Grouping keeps the shape and its overlay together as one layer in the shape's old place.
-  const index = parent.children.indexOf(node);
+  // Grouping keeps the shape and its overlay together as one layer in the shape's old place. In an auto layout the group also
+  // takes over how the shape was sized: a picture that fills its column has to go on filling it.
+  const flow = isAutoLayout(parent) && 'layoutSizingHorizontal' in node ? { across: node.layoutSizingHorizontal, down: node.layoutSizingVertical, floats: node.layoutPositioning === 'ABSOLUTE', at: node.relativeTransform } : null;
   const group = figma.group([node, overlay], parent, index);
   group.appendChild(overlay);
   group.name = `Placeholder ${spec.label}`;
   group.setPluginData(MARK, 'group');
+  if (!flow) return;
+  if (flow.floats) {
+    group.layoutPositioning = 'ABSOLUTE';
+    group.x += flow.at[0][2] - node.relativeTransform[0][2];
+    group.y += flow.at[1][2] - node.relativeTransform[1][2];
+    return;
+  }
+  if (flow.across === 'FILL') group.layoutSizingHorizontal = 'FILL';
+  if (flow.down === 'FILL') group.layoutSizingVertical = 'FILL';
 }
 
 export const placeholdersHandlers = {
   /** The selected layers a photo or a wireframe box can fill, in reading order. */
   'placeholders.targets': (): Targets => fillTargets(),
+
+  /** New empty boxes in a row in the middle of the view, selected, for when there is nothing to fill yet. The fill or the
+   * wireframe that follows ends the undo step. */
+  'placeholders.add': (p: { boxes: Array<{ width: number; height: number }> }): Target[] => {
+    const made: RectangleNode[] = [];
+    for (const box of p.boxes.slice(0, 50)) {
+      const node = figma.createRectangle();
+      node.name = 'Placeholder';
+      node.resize(box.width, box.height);
+      const last = made[made.length - 1];
+      const spot = last ? { x: besideRight(last, node, 24).x, y: last.y } : centreOn(figma.viewport.center, node);
+      node.x = spot.x;
+      node.y = spot.y;
+      made.push(node);
+    }
+    figma.currentPage.selection = made;
+    figma.viewport.scrollAndZoomIntoView(made);
+    return made.map((n) => ({ id: n.id, name: n.name, width: n.width, height: n.height }));
+  },
 
   /** Sets one fetched photo as a layer's fill. Called once per layer so progress shows and messages stay small. */
   'placeholders.fill': async (p: { id: string; bytes: Uint8Array }): Promise<{ ok: boolean; reason: string }> => {
@@ -153,19 +210,21 @@ export const placeholdersHandlers = {
     const palette = wirePalette(p.tint);
     if (p.label) await figma.loadFontAsync(FONT);
     const result: WireResult = { drawn: 0, tintOnly: 0, skipped: Math.max(0, found.skipped - groups) };
+    const order: Order = new Map();
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
-      const spec = wireframeSpec(node.width, node.height);
+      const spec = wireframeSpec(node.width, node.height, p.words, p.text);
       try {
         node.fills = [solidPaint(palette.tint)];
         if (insideInstance(node)) {
           result.tintOnly++;
         } else if (node.type === 'FRAME' || node.type === 'COMPONENT') {
           removeMarked(node);
-          drawParts(node, node.width, node.height, spec, palette, p);
+          order.delete(node.id);
+          drawParts(node, node.width, node.height, shapeOf(node), spec, palette, p);
           result.drawn++;
         } else {
-          wireShape(node, spec, palette, p);
+          wireShape(node, spec, palette, p, order);
           result.drawn++;
         }
       } catch (_err) {

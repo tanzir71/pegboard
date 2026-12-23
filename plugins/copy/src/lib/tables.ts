@@ -1,14 +1,20 @@
 // Tables: read pasted rows, decide alignment and column widths, and write a table back out as CSV.
-import { parseCsv, toCsv } from '@ofp/shared';
+import { parseCsv, textToRows, toCsv } from '@ofp/shared';
 
 /** The most cells one table may have. Each cell is three layers, and very large tables make Figma crawl. */
 export const MAX_CELLS = 3000;
 
 export type Align = 'left' | 'right';
 
-/** Read pasted CSV or TSV into a rectangle of trimmed cells: short rows are padded with empty cells. */
+/** Read pasted CSV, TSV, JSON or a Markdown table into a rectangle of trimmed cells: short rows are padded with empty cells. */
 export function parseTable(input: string): string[][] {
-  const rows = parseCsv(input.replace(/^\s*\n/, ''));
+  let rows: string[][];
+  try {
+    rows = textToRows(input.replace(/^\s*\n/, ''));
+  } catch (_err) {
+    // JSON that is still being typed is shown as the text it is.
+    rows = parseCsv(input);
+  }
   let columns = 0;
   for (const r of rows) columns = Math.max(columns, r.length);
   return rows.map((r) => {

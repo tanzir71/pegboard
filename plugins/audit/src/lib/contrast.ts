@@ -1,6 +1,7 @@
 // Contrast maths that need no Figma: flattening the layers behind a text, WCAG and APCA readings, and the suggested fix.
 // The colour formulas themselves live in @ofp/shared; this file only arranges them.
 import { apca, contrastRatio, hexToRgb, hslToRgb, isLargeText, luminance, num, rgbToHex, rgbToHsl, suggestPassing, wcag, composite, type RGB } from '@ofp/shared';
+import { readMeasured, type Measured } from './measured';
 import type { ScopeInfo } from './scope';
 
 // ---------- What sits behind a text ----------
@@ -284,6 +285,8 @@ export interface ContrastRow {
   fix: { hex: string; ratio: number; opacityRaised: boolean } | null;
   /** For rows that fail AAA: the colour that reaches AAA, or null when none can. */
   fixAaa: { hex: string; ratio: number; opacityRaised: boolean } | null;
+  /** Read off the rendered pixels, because no single colour is behind the text. */
+  measured?: Measured;
 }
 
 export interface UnmeasuredRow {
@@ -291,6 +294,9 @@ export interface UnmeasuredRow {
   name: string;
   path: string;
   reason: string;
+  /** The smallest text in the layer, for judging it once it is measured off pixels. */
+  fontSize: number;
+  fontWeight: number;
 }
 
 export interface ContrastResult {
@@ -299,6 +305,31 @@ export interface ContrastResult {
   unmeasured: UnmeasuredRow[];
   /** Hidden or empty text layers that were left out. */
   hidden: number;
+}
+
+/** A row for a layer that was measured off pixels. It is judged by its weakest part, and has no one-colour fix. */
+export function measuredRow(row: UnmeasuredRow, m: Measured): ContrastRow {
+  const r = readMeasured(m);
+  const large = isLargeText(row.fontSize, row.fontWeight);
+  return {
+    id: row.id,
+    name: row.name,
+    path: row.path,
+    fontSize: row.fontSize,
+    fontWeight: row.fontWeight,
+    fg: r.fg,
+    bg: r.bg,
+    ratio: r.low,
+    lc: r.lc,
+    large,
+    aa: r.low >= requiredAt('aa', large),
+    aaa: r.low >= requiredAt('aaa', large),
+    required: requiredAt('aa', large),
+    runs: 1,
+    fix: null,
+    fixAaa: null,
+    measured: m,
+  };
 }
 
 export type SortMode = 'wcag' | 'apca';

@@ -4,6 +4,7 @@ import { hasText, locateSpan } from './edits';
 import { chunk, type JsonRequest, type ObjectSchema } from './llm';
 import { splitFixed } from './placeholders';
 import { errorText, mayRetry, runPool } from './run';
+import { guideLines, type StyleGuide } from './style-guide';
 
 export type IssueKind = 'spelling' | 'grammar' | 'punctuation' | 'style';
 
@@ -21,6 +22,8 @@ export interface ProofGather {
   scope: 'selection' | 'page';
   /** Hidden text layers that were left out. */
   hidden: number;
+  /** Text layers that show a variable, so they were left out. */
+  bound: number;
   /** True when there was too much text and only the first part was read. */
   truncated: boolean;
 }
@@ -120,11 +123,13 @@ export const PROOFREAD_SCHEMA: ObjectSchema = {
   additionalProperties: false,
 };
 
-/** The material for one request: the language, the style switch, and the strings with their ids. */
-export function proofreadUser(language: string, style: boolean, units: ReadonlyArray<ProofUnit>): string {
+/** The material for one request: the language, the style switch, the style guide when there is one, and the strings with their ids. */
+export function proofreadUser(language: string, style: boolean, units: ReadonlyArray<ProofUnit>, guide?: StyleGuide | null): string {
+  const rules = guideLines(guide);
   return [
     `Language of the copy: ${language.trim() || 'English'}`,
-    `Style suggestions: ${style ? 'wanted' : 'not wanted'}`,
+    `Style suggestions: ${style ? 'wanted' : rules.length > 0 ? 'only where a string breaks the style guide' : 'not wanted'}`,
+    ...(rules.length > 0 ? ['', ...rules, 'Report words to avoid, and wording that breaks the guide, as style issues.'] : []),
     '',
     'Strings to check, as JSON:',
     JSON.stringify(units.map((u) => ({ id: u.key, text: u.text }))),
@@ -235,6 +240,8 @@ export interface ProofRun {
   language: string;
   /** Also report style issues. */
   style: boolean;
+  /** The shared style guide. Text that breaks it is reported as a style issue, also when style issues are off otherwise. */
+  guide?: StyleGuide | null;
   /** One model request. Rejects with an Error whose message can be shown as it is. */
   ask: (request: JsonRequest) => Promise<ProofReply>;
   onProgress?: (progress: { done: number; total: number }) => void;
@@ -274,7 +281,7 @@ export async function runProofread(run: ProofRun): Promise<ProofOutcome> {
     if (out.stopped !== null || out.cancelled) return;
     out.requests++;
     try {
-      replies[index] = await run.ask({ system: PROOFREAD_SYSTEM, user: proofreadUser(run.language, run.style, group), schema: PROOFREAD_SCHEMA });
+      replies[index] = await run.ask({ system: PROOFREAD_SYSTEM, user: proofreadUser(run.language, run.style, group, run.guide), schema: PROOFREAD_SCHEMA });
       succeeded++;
     } catch (err) {
       const message = errorText(err);
@@ -289,11 +296,12 @@ export async function runProofread(run: ProofRun): Promise<ProofOutcome> {
   await runPool(chunks.slice(0, 1), 1, (group) => work(group, 0));
   await runPool(chunks.slice(1), run.parallel === undefined ? 3 : run.parallel, (group, index) => work(group, index + 1));
 
+  const style = run.style || guideLines(run.guide).length > 0;
   // Issues are numbered here, in sheet order, so keys do not depend on which request came back first.
   for (let i = 0; i < chunks.length; i++) {
     const reply = replies[i];
     if (!reply) continue;
-    const read = readIssues(chunks[i], reply, run.style, out.issues.length);
+    const read = readIssues(chunks[i], reply, style, out.issues.length);
     out.checked += chunks[i].length;
     out.unusable += read.unusable;
     for (const issue of read.issues) out.issues.push(issue);

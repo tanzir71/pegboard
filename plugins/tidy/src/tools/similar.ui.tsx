@@ -10,6 +10,7 @@ import type { SimilarCount, SimilarQuery, SimilarRef, SimilarScope } from './sim
 const SCOPES: ReadonlyArray<Option<SimilarScope>> = [
   { value: 'page', label: 'Page' },
   { value: 'frame', label: 'Frame' },
+  { value: 'file', label: 'File' },
 ];
 // Short names for the chips. The full name is the chip's tooltip.
 const SHORT: Record<TraitKey, string> = {
@@ -21,13 +22,17 @@ const SHORT: Record<TraitKey, string> = {
   opacity: 'Opacity',
   effects: 'Effects',
   fontFamily: 'Font',
+  fontStyle: 'Font style',
   fontSize: 'Font size',
   textStyle: 'Text style',
   fillStyle: 'Fill style',
   component: 'Component',
   size: 'Size',
   name: 'Name',
+  text: 'Text',
 };
+/** What the pixel tolerance applies to. */
+const MEASURED: ReadonlyArray<TraitKey> = ['size', 'strokeWeight', 'radius', 'fontSize'];
 const DEFAULT_KEYS: TraitKey[] = ['type', 'fill'];
 
 export function SelectSimilar() {
@@ -38,6 +43,7 @@ export function SelectSimilar() {
   const [keys, setKeys] = useStored<TraitKey[]>('similar.keys', DEFAULT_KEYS);
   const [scope, setScope] = useStored<SimilarScope>('similar.scope', 'page');
   const [tolerance, setTolerance] = useStored<number>('similar.tolerance', 0);
+  const [spread, setSpread] = useStored<number>('similar.spread', 0);
   const [hidden, setHidden] = useStored<boolean>('similar.hidden', false);
   const [count, setCount] = useState<SimilarCount | null>(null);
   const [counting, setCounting] = useState(false);
@@ -64,8 +70,8 @@ export function SelectSimilar() {
   const available = ref ? ref.rows.map((row) => row.key) : [];
   const active = keys.filter((key) => available.indexOf(key) !== -1);
   // A top-level reference has no frame around it to search in.
-  const usedScope: SimilarScope = ref && ref.frame === null ? 'page' : scope;
-  const query: SimilarQuery | null = ref ? { refId: ref.id, keys: active, scope: usedScope, tolerance, hidden } : null;
+  const usedScope: SimilarScope = ref && ref.frame === null && scope === 'frame' ? 'page' : scope;
+  const query: SimilarQuery | null = ref ? { refId: ref.id, keys: active, scope: usedScope, tolerance, spread, hidden } : null;
   const queryKey = JSON.stringify(query);
 
   // Count live, a moment after the last change. Older answers are dropped.
@@ -109,7 +115,7 @@ export function SelectSimilar() {
     setBusy(true);
     try {
       const result = await client.call('similar.select', query);
-      toast(result.selected > 0 ? `Selected ${countOf(result.selected, 'layer')}` : 'Nothing matches');
+      toast(result.selected > 0 ? dots([`Selected ${countOf(result.selected, 'layer')}`, result.elsewhere > 0 && `${formatCount(result.elsewhere)} more on other pages`]) : 'Nothing matches');
     } catch (err) {
       toast((err as Error).message, true);
     } finally {
@@ -118,8 +124,9 @@ export function SelectSimilar() {
   };
 
   const matches = count && active.length > 0 ? count.count : 0;
-  const where = usedScope === 'page' ? 'on this page' : `in ${ref.frame}`;
+  const where = usedScope === 'page' ? 'on this page' : usedScope === 'file' ? 'in this file' : `in ${ref.frame}`;
   const colours = active.indexOf('fill') !== -1 || active.indexOf('stroke') !== -1;
+  const measured = MEASURED.some((key) => active.indexOf(key) !== -1);
   let caption = `${matches === 1 ? 'layer matches' : 'layers match'} ${where}`;
   if (active.length === 0) caption = 'Tap a property above to match on it';
   else if (counting && !count) caption = `Counting ${where}`;
@@ -141,11 +148,12 @@ export function SelectSimilar() {
         </Card>
 
         <Readout value={formatCount(matches)} caption={caption}>
-          {ref.frame !== null && <Segmented value={usedScope} options={SCOPES} onChange={setScope} />}
+          <Segmented value={usedScope} options={ref.frame !== null ? SCOPES : SCOPES.filter((s) => s.value !== 'frame')} onChange={setScope} />
         </Readout>
 
         <div>
           {colours && <Slider label="Colour tolerance" value={tolerance} min={0} max={100} suffix="%" onInput={(value) => setTolerance(Math.round(value))} />}
+          {measured && <Slider label="Size tolerance" value={spread} min={0} max={40} suffix=" px" onInput={(value) => setSpread(Math.round(value))} />}
           <Toggle label="Include hidden layers" checked={hidden} onChange={setHidden} />
         </div>
 
@@ -155,7 +163,7 @@ export function SelectSimilar() {
           </Notice>
         )}
       </Body>
-      <Footer meta={count && active.length > 0 ? `${countOf(count.scanned, 'layer')} checked` : `Reference: ${ref.name}`}>
+      <Footer meta={count && active.length > 0 ? dots([`${countOf(count.scanned, 'layer')} checked`, count.pages > 1 && countOf(count.pages, 'page')]) : `Reference: ${ref.name}`}>
         <Button variant="primary" disabled={busy || counting || active.length === 0 || matches === 0} onClick={select}>
           Select {matches > 0 ? formatCount(matches) : ''}
         </Button>

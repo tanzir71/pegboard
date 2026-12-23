@@ -120,6 +120,25 @@
   background: var(--bg-warning-tertiary);
 }
 
+/* Contrast: an icon or a control in its own colours, and the place a text was measured. */
+.audit-shape.is-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.audit-shape.is-edge {
+  width: 18px;
+  height: 11px;
+  border: 1.5px solid;
+  border-radius: 3px;
+}
+.audit-crop {
+  display: block;
+  max-width: 100%;
+  max-height: 96px;
+  border-radius: 6px;
+}
+
 /* Focus order: the stop number. */
 .audit-num {
   display: grid;
@@ -132,6 +151,208 @@
   color: var(--text-brand);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Lint: the number that is off, and the fix that opens under a row. */
+.audit-value {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.audit-swap,
+.audit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.audit-actions {
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+/* Annotations: the frame with its notes outlined. */
+.audit-sheet {
+  flex: none;
+  overflow: hidden auto;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+.audit-box {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  outline: 1.5px solid var(--bg-brand);
+  outline-offset: -1px;
+  background: transparent;
+}
+.audit-box.is-guess {
+  outline-style: dashed;
+}
+.audit-box.is-open {
+  z-index: 1;
+  outline-width: 3px;
+}
+.audit-box > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 4px;
+  border-radius: 2px 0 4px 0;
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+  font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+/* A label would hide a short layer, so it sits on top of it. */
+.audit-box.is-above > span {
+  top: -13px;
+  border-radius: 4px 4px 0 0;
+}
+.audit-box.is-guess > span {
+  background: var(--bg-brand-tertiary);
+  color: var(--text-brand);
+}
+.audit-mini {
+  flex: none;
+  width: auto;
+  max-width: 116px;
+}
+.audit-detail.is-check {
+  padding-left: 36px;
+}
+
+/* Report: one finding under an open check. */
+.audit-finding {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.audit-finding:hover > span:first-child {
+  text-decoration: underline;
+}
+
+/* Palette contrast: the open pair, and the grid of every pair. */
+.audit-sample-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  letter-spacing: 0;
+}
+.audit-sample-stage > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.audit-sample-stage b {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.audit-sample-stage i {
+  font-size: 13px;
+  line-height: 18px;
+  font-style: normal;
+}
+.audit-pairline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.audit-pairline > .k-figure {
+  flex: none;
+}
+.audit-swapside {
+  flex: none;
+  width: 108px;
+}
+.audit-swapside.is-wide {
+  width: 172px;
+}
+.audit-grid {
+  display: grid;
+  gap: 4px;
+  padding: 0 12px 4px;
+}
+.audit-grid-head,
+.audit-grid-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-secondary);
+  letter-spacing: 0;
+}
+.audit-grid-head > span:last-child,
+.audit-grid-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audit-grid-head .k-swatch {
+  width: 100% !important;
+  height: 10px !important;
+}
+.audit-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  letter-spacing: 0;
+}
+.audit-cell > span:first-child {
+  padding: 3px 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.audit-cell > span:last-child {
+  color: var(--text-secondary);
+  line-height: 14px;
+  white-space: nowrap;
+  text-align: center;
+}
+.audit-cell.is-fail > span:last-child {
+  color: var(--text-danger);
+}
+.audit-cell:hover > span:first-child {
+  border-color: var(--border-strong);
+}
+.audit-cell.is-open > span:first-child {
+  border-color: var(--border-selected);
+  outline: 1px solid var(--border-selected);
+}
+.audit-cell.is-off {
+  visibility: hidden;
 }
 
 /* Type audit: a name set in its own type. The row grows with it. */
@@ -148,12 +369,124 @@
   padding-left: 12px;
 }
 
-/* Vision: how each kind of colour vision sees the frame's main colours. */
-/* Fits the frame into the stage whole. Laid out by the grid alone, a tall phone screen would be cropped. */
-.audit-picture {
+/* Vision: the picture against its simulation, the grid of all of them, and small previews. */
+.audit-stage {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+.audit-wipe {
+  position: relative;
+}
+.audit-wipe > canvas {
   position: absolute;
   inset: 0;
-  margin: auto;
+  width: 100%;
+  height: 100%;
+}
+.audit-wipe-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.audit-wipe-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--bg-brand);
+}
+.audit-wipe-bar::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 2px solid var(--bg-brand);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.audit-wipe-names {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px 6px;
+  color: var(--text-secondary);
+}
+.is-pickable {
+  cursor: crosshair;
+}
+.audit-pair {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0 0;
+}
+.audit-pair > figure {
+  margin: 0;
+}
+.audit-pair canvas {
+  display: block;
+  border-radius: 4px;
+}
+.audit-pair figcaption {
+  padding-top: 4px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.audit-tilepic {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  object-fit: cover;
+  object-position: top;
+}
+.audit-sims {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.audit-sim {
+  min-width: 0;
+}
+.audit-sim-picture {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+}
+.audit-sim-picture:hover {
+  border-color: var(--border-selected);
+}
+.audit-sim-picture > canvas {
+  display: block;
+  width: 100%;
+  max-height: 132px;
+  object-fit: cover;
+  object-position: top;
+}
+.audit-merge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
 }
 .audit-strip {
   display: flex;
@@ -165,8 +498,4 @@
 }
 .audit-strip > span {
   flex: 1;
-}
-.audit-slot {
-  height: 4px;
-  margin: -4px 0;
 }

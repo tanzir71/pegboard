@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAN_KINDS, countClean, idsOf, isFraction, keptLines, planClean, reportLines, roundBox, tally, type CleanAction, type CleanNode } from './clean';
+import { CLEAN_KINDS, NO_COUNTS, countClean, dropTwins, idsOf, isFraction, keptLines, planClean, reportLines, roundBox, skipKey, tally, type CleanAction, type CleanNode } from './clean';
 
 /** A visible, unlocked, drawn layer on whole pixels. Tests override what they need. */
 const node = (id: string, patch: Partial<CleanNode> = {}, children: CleanNode[] = []): CleanNode => ({
@@ -192,19 +192,19 @@ describe('countClean', () => {
 
   it('counts each rule on its own', () => {
     const { counts } = countClean(tree);
-    expect(counts).toEqual({ hidden: 1, empty: 1, single: 1, paints: 1, fraction: 1, locked: 1, zero: 1 });
+    expect(counts).toEqual({ ...NO_COUNTS, hidden: 1, empty: 1, single: 1, paints: 1, fraction: 1, locked: 1, zero: 1 });
   });
 
   it('counts fewer when rules overlap in one run', () => {
     // The locked layer is hidden and gets deleted, so there is nothing left to unlock.
     const plan = planClean(tree, CLEAN_KINDS);
-    expect(tally(plan.actions)).toEqual({ hidden: 1, empty: 1, single: 1, paints: 1, fraction: 1, locked: 0, zero: 1 });
+    expect(tally(plan.actions)).toEqual({ ...NO_COUNTS, hidden: 1, empty: 1, single: 1, paints: 1, fraction: 1, locked: 0, zero: 1 });
   });
 });
 
 describe('report', () => {
   it('writes one line per rule that did something', () => {
-    expect(reportLines({ hidden: 12, empty: 1, single: 4, paints: 7, fraction: 31, locked: 0, zero: 1 }, 9)).toEqual([
+    expect(reportLines({ ...NO_COUNTS, hidden: 12, empty: 1, single: 4, paints: 7, fraction: 31, locked: 0, zero: 1 }, 9)).toEqual([
       'Deleted 12 hidden layers',
       'Deleted 1 zero-opacity layer',
       'Deleted 1 empty group or frame',
@@ -212,7 +212,7 @@ describe('report', () => {
       'Removed 9 invisible paints from 7 layers',
       'Rounded 31 layers to whole pixels',
     ]);
-    expect(reportLines({ hidden: 0, empty: 0, single: 0, paints: 0, fraction: 0, locked: 0, zero: 0 }, 0)).toEqual([]);
+    expect(reportLines({ ...NO_COUNTS, hidden: 0, empty: 0, single: 0, paints: 0, fraction: 0, locked: 0, zero: 0 }, 0)).toEqual([]);
   });
 
   it('explains what was kept for the ticked rules only', () => {
@@ -227,5 +227,49 @@ describe('report', () => {
       '1 invisible paint kept: it belongs to a style.',
     ]);
     expect(keptLines(kept, [])).toEqual([]);
+  });
+});
+
+describe('the newer rules', () => {
+  const plan = (roots: CleanNode[], kinds: Parameters<typeof planClean>[1], skip?: Set<string>) => planClean(roots, kinds, skip);
+
+  it('deletes stray layers, but not masks, gaps in auto layout or parts of components', () => {
+    const roots = [node('a', { stray: true }), node('b', { stray: true, mask: true }), node('c', { stray: true, inAutoLayout: true }), node('d', { stray: true, definition: true })];
+    const result = plan(roots, ['stray']);
+    expect(ops(result.actions)).toEqual(['remove:a']);
+    expect(result.kept.placed).toBe(1);
+  });
+
+  it('keeps hidden layers a variable can show, and transparent masks', () => {
+    const result = plan([node('a', { visible: false, switched: true }), node('b', { visible: false }), node('c', { opacity: 0, mask: true })], ['hidden', 'zero']);
+    expect(ops(result.actions)).toEqual(['remove:b']);
+    expect(keptLines(result.kept, ['hidden'])).toEqual(['1 hidden layer kept: a variable can show it again.']);
+  });
+
+  it('counts guides one by one and images by layer', () => {
+    const result = plan([node('p', { type: 'PAGE', guides: 4 }), node('i', { brokenImages: 2 })], ['guides', 'images']);
+    expect(tally(result.actions)).toEqual({ ...NO_COUNTS, guides: 4, images: 1 });
+  });
+
+  it('leaves out what was unticked, and then still looks inside it', () => {
+    const roots = [frame('a', { visible: false }, [node('b', { deadPaints: 1 })]), node('c', { visible: false })];
+    expect(ops(plan(roots, ['hidden', 'paints']).actions)).toEqual(['remove:a', 'remove:c']);
+    expect(ops(plan(roots, ['hidden', 'paints'], new Set([skipKey('hidden', 'a')])).actions)).toEqual(['paints:b', 'remove:c']);
+  });
+});
+
+describe('dropTwins', () => {
+  const red = { type: 'SOLID', color: { r: 1, g: 0, b: 0 } };
+  const blue = { type: 'SOLID', color: { r: 0, g: 0, b: 1 } };
+  it('drops opaque copies and keeps the one on top', () => {
+    expect(dropTwins([red, blue, { ...red, visible: true, opacity: 1 }])).toEqual({ keep: [blue, { ...red, visible: true, opacity: 1 }], removed: 1, stacked: 0 });
+  });
+  it('keeps see-through copies, because they add up', () => {
+    const glass = { ...red, opacity: 0.5 };
+    expect(dropTwins([glass, glass])).toEqual({ keep: [glass, glass], removed: 0, stacked: 1 });
+  });
+  it('does not touch hidden or different paints', () => {
+    const off = { ...red, visible: false };
+    expect(dropTwins([off, off, red, blue]).removed).toBe(0);
   });
 });

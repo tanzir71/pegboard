@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MESH, MAX_POINTS, MIN_POINTS, cleanMesh, cleanPoints, outputSize, planMesh, randomMesh, renderMesh, renderMeshRows, softnessToPower, suggestPoint, type MeshPoint } from './mesh';
+import { DEFAULT_MESH, MAX_POINTS, MIN_POINTS, cleanMesh, cleanPoints, cleanSavedMeshes, colourAt, grainRows, outputSize, planMesh, randomMesh, renderMesh, renderMeshRows, saveMesh, softnessToPower, suggestPoint, type MeshPoint } from './mesh';
 import { MESH_PRESETS, meshPresetOf } from '../presets/mesh';
 
 const pixel = (data: Uint8ClampedArray, width: number, x: number, y: number) => Array.from(data.slice((y * width + x) * 4, (y * width + x) * 4 + 4));
@@ -198,12 +198,57 @@ describe('panel settings', () => {
   });
   it('holds stored values inside their ranges', () => {
     const cleaned = cleanMesh({ points: [{ x: 0.5, y: 0.5, color: '#000000' }], softness: 140, seed: -4, sizeMode: 'custom', width: 9000, height: 2, target: 'rect' });
-    expect(cleaned).toEqual({ points: DEFAULT_MESH.points, softness: 100, seed: 0, sizeMode: 'custom', width: 4096, height: 16, target: 'rect' });
+    expect(cleaned).toEqual({ points: DEFAULT_MESH.points, softness: 100, grain: 0, seed: 0, sizeMode: 'custom', width: 4096, height: 16, target: 'rect' });
   });
   it('recognises a preset until a point changes', () => {
     expect(meshPresetOf(MESH_PRESETS[2].points)).toBe(MESH_PRESETS[2].id);
     const moved = MESH_PRESETS[2].points.map((p, i) => (i === 0 ? { ...p, x: p.x + 0.01 } : p));
     expect(meshPresetOf(moved)).toBe('');
     expect(meshPresetOf(MESH_PRESETS[2].points.slice(0, 4))).toBe('');
+  });
+});
+
+describe('grain', () => {
+  const flat = (value: number) => new Uint8ClampedArray(64 * 64 * 4).map((_v, i) => (i % 4 === 3 ? 255 : value));
+  const reds = (data: Uint8ClampedArray) => Array.from(data).filter((_v, i) => i % 4 === 0);
+  const grained = (amount: number, seed = 1, cell = 1) => {
+    const data = flat(128);
+    grainRows(data, 64, 0, 64, amount, seed, cell);
+    return data;
+  };
+  it('is off at 0 and grows with the amount, around the same tone', () => {
+    expect(grained(0)).toEqual(flat(128));
+    const spread = (data: Uint8ClampedArray) => reds(data).reduce((sum, v) => sum + Math.abs(v - 128), 0) / 4096;
+    expect(spread(grained(20))).toBeGreaterThan(2);
+    expect(spread(grained(80))).toBeGreaterThan(spread(grained(20)) * 3);
+    expect(reds(grained(60)).reduce((a, b) => a + b, 0) / 4096).toBeCloseTo(128, -1);
+  });
+  it('is grey, opaque, the same for a seed and different for another', () => {
+    const data = grained(50);
+    for (let i = 0; i < data.length; i += 4) expect([data[i + 1], data[i + 2], data[i + 3]]).toEqual([data[i], data[i], 255]);
+    expect(grained(50)).toEqual(data);
+    expect(grained(50, 2)).not.toEqual(data);
+  });
+  it('gives the same rows in slices, and holds larger grains together', () => {
+    const sliced = flat(128);
+    for (let y = 0; y < 64; y += 9) grainRows(sliced, 64, y, Math.min(64, y + 9), 50, 1, 2);
+    expect(sliced).toEqual(grained(50, 1, 2));
+    const r = reds(sliced);
+    expect([r[0], r[1], r[64], r[65]]).toEqual([r[0], r[0], r[0], r[0]]);
+  });
+});
+
+describe('points of your own', () => {
+  it('drop in the colour that is already there', () => {
+    const at = colourAt(CORNERS, 0.02, 0.02, 3, 1);
+    expect(parseInt(at.slice(1, 3), 16)).toBeGreaterThan(240);
+    expect(colourAt(CORNERS, 1, 1, 3, 2.5)).toMatch(/^#[0-9A-F]{6}$/);
+    expect(colourAt(CORNERS, 0.5, 0.5, 3, 0.4)).toMatch(/^#[0-9A-F]{6}$/);
+  });
+  it('can be saved with their softness and grain, and read back', () => {
+    const saved = saveMesh([], 'Dusk', { ...DEFAULT_MESH, softness: 40, grain: 12 });
+    expect(saved).toEqual([{ id: 'own-1', name: 'Dusk', points: DEFAULT_MESH.points, softness: 40, grain: 12 }]);
+    expect(cleanSavedMeshes(saved)).toEqual(saved);
+    expect(cleanSavedMeshes([{ id: 'own-2', name: 'Broken', points: [] }, null])).toEqual([]);
   });
 });

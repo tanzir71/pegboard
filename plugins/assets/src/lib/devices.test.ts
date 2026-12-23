@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { luminance } from '@ofp/shared';
-import { DEVICES, SHELL_DARK, SHELL_LIGHT, deviceGeometry, fitCover, mockupName, screenSize, shellHex, shellPalette, snapshotScale, type DeviceGeometry } from './devices';
+import { DEVICES, DEVICE_GROUPS, FINISHES, SHELL_DARK, SHELL_LIGHT, deviceDef, deviceGeometry, fitCover, mockupName, screenSize, shellHex, shellIsMetal, shellPalette, snapshotScale, solidShape, type DeviceGeometry } from './devices';
 
 const part = (g: DeviceGeometry, name: string) => {
   const found = g.parts.find((p) => p.name === name);
@@ -79,6 +79,12 @@ describe('deviceGeometry', () => {
     expect(part(g, 'Button 2')).toMatchObject({ shape: 'ellipse', x: 37, y: 17, width: 12, height: 12 });
     expect(part(g, 'Address field')).toMatchObject({ x: 91, y: 10, width: 1331, height: 26, role: 'field', radii: [8, 8, 8, 8] });
   });
+  it('draws a line around windows and sheets, above the picture that would hide it', () => {
+    for (const kind of ['browser', 'browser-tabs', 'browser-minimal', 'poster', 'card'] as const) {
+      const g = deviceGeometry(kind, 800, 500);
+      expect((g.over || []).filter((p) => p.role === 'edge')).toMatchObject([{ x: 0, y: 0, width: g.width, height: g.height, outline: 1 }]);
+    }
+  });
   it('leaves out what does not fit a very narrow browser', () => {
     const g = deviceGeometry('browser', 60, 200);
     expect(g.parts.map((p) => p.name)).toEqual(['Window', 'Button 1', 'Button 2', 'Button 3']);
@@ -91,7 +97,7 @@ describe('deviceGeometry', () => {
         const g = deviceGeometry(device.kind, w, h);
         expect(g.screen.width).toBe(Math.round(w));
         expect(g.screen.height).toBe(Math.round(h));
-        for (const box of [...g.parts, g.screen]) {
+        for (const box of [...g.parts, ...(g.over || []), g.screen]) {
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.y).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(g.width);
@@ -104,6 +110,74 @@ describe('deviceGeometry', () => {
         expect(g.screen.y).toBe(g.bezel.top);
       }
     }
+  });
+});
+
+describe('the catalogue', () => {
+  it('has every device once, in a group that exists', () => {
+    const groups = DEVICE_GROUPS.map((g) => g.id);
+    expect(new Set(DEVICES.map((d) => d.kind)).size).toBe(DEVICES.length);
+    expect(new Set(DEVICES.map((d) => d.label)).size).toBe(DEVICES.length);
+    for (const d of DEVICES) expect(groups).toContain(d.group);
+    for (const g of groups) expect(DEVICES.some((d) => d.group === g)).toBe(true);
+  });
+  it('gives every device its own geometry', () => {
+    const seen = new Set<string>();
+    for (const d of DEVICES) {
+      const g = deviceGeometry(d.kind, 900, 900);
+      expect(g.kind).toBe(d.kind);
+      seen.add(JSON.stringify([g.parts, g.over, g.screen]));
+    }
+    expect(seen.size).toBe(DEVICES.length);
+  });
+  it('puts cut-outs at the top, and at the side once turned', () => {
+    const up = deviceGeometry('phone-notch', 390, 844);
+    const notch = (up.over || [])[0];
+    expect(notch).toMatchObject({ name: 'Notch', role: 'glass', y: up.screen.y, width: 179, height: 29 });
+    expect(Math.abs(notch.x + notch.width / 2 - up.width / 2)).toBeLessThanOrEqual(0.5);
+    const side = deviceGeometry('phone-notch', 844, 390);
+    expect((side.over || [])[0]).toMatchObject({ x: side.screen.x, width: 29, height: 179 });
+  });
+  it('draws a round watch as a circle', () => {
+    const g = deviceGeometry('watch-round', 192, 192);
+    expect(g.screen.radii).toEqual([96, 96, 96, 96]);
+    const c = g.parts.find((p) => p.name === 'Case');
+    expect(c && c.radii[0] * 2).toBe(c && c.width);
+  });
+});
+
+describe('solidShape', () => {
+  it('follows the frame as far as the device can', () => {
+    expect(solidShape('phone', 390, 844, 'frame')).toEqual({ aspect: 390 / 844, turned: false });
+    expect(solidShape('phone', 390, 3000, 'frame')).toEqual({ aspect: 0.42, turned: false });
+    expect(solidShape('laptop', 390, 844, 'frame')).toEqual({ aspect: 1.3, turned: false });
+  });
+  it('turns a phone for a wide frame and keeps its upright shape', () => {
+    expect(solidShape('phone', 844, 390, 'frame')).toEqual({ aspect: 390 / 844, turned: true });
+  });
+  it('keeps a round watch round and every sample in its own range', () => {
+    expect(solidShape('watch-round', 390, 844, 'frame').aspect).toBe(1);
+    for (const d of DEVICES) {
+      const own = d.sample.width / d.sample.height;
+      expect(own).toBeGreaterThanOrEqual(d.range[0]);
+      expect(own).toBeLessThanOrEqual(d.range[1]);
+      expect(solidShape(d.kind, 500, 400, 'device').aspect).toBe(own);
+    }
+  });
+});
+
+describe('finishes', () => {
+  it('are named, valid and different', () => {
+    expect(new Set(FINISHES.map((f) => f.hex)).size).toBe(FINISHES.length);
+    for (const f of FINISHES) expect(shellHex(f.id, '#000000')).toBe(f.hex);
+  });
+  it('are metal on devices and paint on paper and windows', () => {
+    expect(shellIsMetal('light', 'phone')).toBe(true);
+    expect(shellIsMetal('white', 'phone')).toBe(false);
+    expect(shellIsMetal('custom', 'laptop')).toBe(true);
+    expect(shellIsMetal('light', 'browser')).toBe(false);
+    expect(shellIsMetal('gold', 'book')).toBe(false);
+    expect(deviceDef('nothing' as never).kind).toBe('phone');
   });
 });
 

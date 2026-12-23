@@ -23,6 +23,12 @@ export function finishSvg(svg: string, options: FinishOptions): string {
   return out.replace(/-?\d+\.\d{3,}/g, (match) => String(Math.round(parseFloat(match) * 100) / 100)).replace(/ Z "/g, ' Z"');
 }
 
+/** Lines with round ends, each as wide as it says, in one colour. */
+export function lineSvg(lines: ReadonlyArray<{ d: string; width: number }>, options: { width: number; height: number; colour: string }): string {
+  const paths = lines.map((l) => `<path fill="none" stroke="${options.colour}" stroke-width="${Math.max(0.1, Math.round(l.width * 100) / 100)}" stroke-linecap="round" stroke-linejoin="round" d="${l.d}" />`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${options.width}" height="${options.height}" viewBox="0 0 ${options.width} ${options.height}">${paths.join('')}</svg>`;
+}
+
 export function countPaths(svg: string): number {
   const found = svg.match(/<path /g);
   return found ? found.length : 0;
@@ -30,7 +36,7 @@ export function countPaths(svg: string): number {
 
 /** Anchor points: every line or curve segment ends on one. */
 export function countPoints(svg: string): number {
-  const found = svg.match(/ [LQ] /g);
+  const found = svg.match(/ [LQC] /g);
   return found ? found.length : 0;
 }
 

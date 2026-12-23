@@ -4,8 +4,8 @@ import { fitText, textWidth } from './textMetrics';
 describe('textWidth', () => {
   it('scales with the font size and the letters', () => {
     expect(textWidth('', 11)).toBe(0);
-    expect(textWidth('100', 10)).toBeCloseTo(18.6, 6);
-    expect(textWidth('100', 20)).toBeCloseTo(37.2, 6);
+    expect(textWidth('100', 10)).toBeCloseTo(16.7, 6);
+    expect(textWidth('100', 20)).toBeCloseTo(33.4, 6);
     expect(textWidth('ill', 10)).toBeLessThan(textWidth('mmm', 10));
     expect(textWidth('Revenue', 11)).toBeGreaterThan(30);
     expect(textWidth('Revenue', 11)).toBeLessThan(55);

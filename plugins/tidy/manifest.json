@@ -12,8 +12,10 @@
     { "separator": true },
     { "name": "Rename", "command": "rename" },
     { "name": "Select similar", "command": "similar" },
+    { "name": "Make components", "command": "components" },
     { "name": "Instances", "command": "instances" },
     { "name": "Fonts", "command": "fonts" },
+    { "name": "Colours", "command": "colors" },
     { "name": "Clean", "command": "clean" },
     { "name": "Arrange", "command": "arrange" }
   ]

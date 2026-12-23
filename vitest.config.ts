@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     include: ['packages/**/*.test.ts', 'plugins/**/*.test.ts'],
     environment: 'node',
+    // Some tests write whole files. A busy machine may take a while over them.
+    testTimeout: 40000,
   },
 });

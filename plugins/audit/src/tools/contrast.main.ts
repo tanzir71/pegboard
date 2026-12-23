@@ -1,7 +1,7 @@
 // Contrast, sandbox side: reads each text layer's colour and what is painted behind it, and applies suggested colours.
 import { firstSolid, loadFonts, nodePath, solidPaint } from '@ofp/sandbox';
 import { rgbToHex, type RGB } from '@ofp/shared';
-import { BLOCKER_TEXT, flattenPaints, measure, requiredAt, resolveColors, suggestFix, worstRun, type Backdrop, type ContrastResult, type ContrastRow, type LayerPaint, type Level, type Measure, type PaintFix, type UnmeasuredRow } from '../lib/contrast';
+import { BLOCKER_TEXT, flattenPaints, measure, requiredAt, resolveColors, suggestFix, worstRun, type Backdrop, type ContrastResult, type ContrastRow, type FixInput, type LayerPaint, type Level, type Measure, type PaintFix, type UnmeasuredRow } from '../lib/contrast';
 import type { ScopeArg } from '../lib/scope';
 import { breathe, isGenerated, newPace, resolveScope, walkScope } from './common.main';
 
@@ -18,7 +18,7 @@ function layerPaint(p: Paint, layerOpacity: number): LayerPaint | null {
 }
 
 /** A node's visible fills, topmost first. `layerOpacity` folds a sibling's own opacity into its paints. */
-function paintsOf(paints: ReadonlyArray<Paint> | PluginAPI['mixed'] | undefined, layerOpacity = 1): LayerPaint[] {
+export function paintsOf(paints: ReadonlyArray<Paint> | PluginAPI['mixed'] | undefined, layerOpacity = 1): LayerPaint[] {
   const out: LayerPaint[] = [];
   if (!paints || paints === figma.mixed) return out;
   for (let i = paints.length - 1; i >= 0; i--) {
@@ -41,17 +41,33 @@ interface ParentIndex {
   order: Map<string, number>;
   /** Filled, visible, non-text children that could sit behind a text. */
   candidates: Candidate[];
+  /** The parent's own fills and opacity. Every layer inside asks for them. */
+  own: LayerPaint[];
+  opacity: number;
 }
 
 /** Everything one scan remembers, so a parent with thousands of children is read once and not once per text. */
-interface Reader {
+export interface Reader {
   parents: Map<string, ParentIndex>;
   page: RGB;
+  /** Looking for a passing colour is slow in Figma's sandbox, and a page asks for the same few again and again. */
+  fixes: Map<string, PaintFix | null>;
 }
 
-function newReader(): Reader {
+export function newReader(): Reader {
   const solid = firstSolid(figma.currentPage.backgrounds);
-  return { parents: new Map(), page: solid ? { r: solid.r, g: solid.g, b: solid.b } : CANVAS };
+  return { parents: new Map(), fixes: new Map(), page: solid ? { r: solid.r, g: solid.g, b: solid.b } : CANVAS };
+}
+
+/** The nearest passing colour, worked out once for the same colours in the same place. */
+export function fixOnce(input: FixInput, reader: Reader): PaintFix | null {
+  const key = JSON.stringify(input);
+  let fix = reader.fixes.get(key);
+  if (fix === undefined) {
+    fix = suggestFix(input);
+    reader.fixes.set(key, fix);
+  }
+  return fix;
 }
 
 function indexParent(parent: BaseNode & ChildrenMixin, reader: Reader): ParentIndex {
@@ -69,7 +85,7 @@ function indexParent(parent: BaseNode & ChildrenMixin, reader: Reader): ParentIn
     if (paints.length === 0 || !box) continue;
     candidates.push({ index: i, x: box.x, y: box.y, right: box.x + box.width, bottom: box.y + box.height, paints });
   }
-  const index = { order, candidates };
+  const index = { order, candidates, own: 'fills' in parent ? paintsOf((parent as FrameNode).fills) : [], opacity: 'opacity' in parent ? (parent as FrameNode).opacity : 1 };
   reader.parents.set(parent.id, index);
   return index;
 }
@@ -92,8 +108,8 @@ function behind(parent: BaseNode & ChildrenMixin, child: SceneNode, box: Rect | 
   return out;
 }
 
-/** The levels around a text, from its parent out to the page: each ancestor's fills plus covering layers stacked behind. */
-function chainFor(text: TextNode, reader: Reader): Backdrop[] {
+/** The levels around a layer, from its parent out to the page: each ancestor's fills plus covering layers stacked behind. */
+export function chainFor(text: SceneNode, reader: Reader): Backdrop[] {
   const chain: Backdrop[] = [];
   const box = text.absoluteBoundingBox;
   let child: SceneNode = text;
@@ -105,9 +121,9 @@ function chainFor(text: TextNode, reader: Reader): Backdrop[] {
       chain.push({ paints, opacity: 1 });
       break;
     }
-    const own = 'fills' in parent ? paintsOf(parent.fills) : [];
+    const { own, opacity } = indexParent(parent, reader);
     for (const p of own) paints.push(p);
-    chain.push({ paints, opacity: 'opacity' in parent ? parent.opacity : 1 });
+    chain.push({ paints, opacity });
     child = parent as SceneNode;
     parent = parent.parent;
   }
@@ -171,7 +187,7 @@ function readText(node: TextNode, reader: Reader): Reading {
 }
 
 function fixFor(node: TextNode, run: Run, chain: Backdrop[], reader: Reader, target: number): PaintFix | null {
-  return suggestFix({ color: run.color, paintOpacity: run.paintOpacity, layerOpacity: node.opacity, chain, page: reader.page, target });
+  return fixOnce({ color: run.color, paintOpacity: run.paintOpacity, layerOpacity: node.opacity, chain, page: reader.page, target }, reader);
 }
 
 /** Whether the whole layer shares one colour, so one paint on the node fixes it. */
@@ -181,6 +197,16 @@ const oneColour = (node: TextNode) => node.fills !== figma.mixed;
 const strictest = (runs: Run[], level: Level) => runs.reduce((max, run) => Math.max(max, requiredAt(level, run.result.large)), 0);
 
 const passesAt = (run: Run, level: Level) => (level === 'aaa' ? run.result.aaa : run.result.aa);
+
+/** The size that sets the bar for a layer: its smallest text, and the lightest weight when sizes are equal. */
+function smallest(node: TextNode): { fontSize: number; fontWeight: number } {
+  let out = { fontSize: Infinity, fontWeight: 400 };
+  for (const seg of node.getStyledTextSegments(['fontSize', 'fontWeight'])) {
+    if (seg.characters.trim() === '') continue;
+    if (seg.fontSize < out.fontSize || (seg.fontSize === out.fontSize && seg.fontWeight < out.fontWeight)) out = { fontSize: seg.fontSize, fontWeight: seg.fontWeight };
+  }
+  return out.fontSize === Infinity ? { fontSize: 16, fontWeight: 400 } : out;
+}
 
 const brief = (fix: PaintFix | null) => (fix ? { hex: fix.hex, ratio: fix.ratio, opacityRaised: fix.opacityRaised } : null);
 
@@ -213,7 +239,7 @@ export const contrastHandlers = {
       const reading = readText(node, reader);
       const base = { id: node.id, name: node.name, path: nodePath(node) };
       if (!reading.ok) {
-        unmeasured.push({ ...base, reason: reading.reason });
+        unmeasured.push({ ...base, reason: reading.reason, ...smallest(node) });
         continue;
       }
       const worst = worstRun(reading.runs);

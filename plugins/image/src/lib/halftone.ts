@@ -10,7 +10,7 @@ export interface HalftoneOptions {
   cell: number;
   /** Grid angle in degrees. */
   angle: number;
-  shape: 'dot' | 'line';
+  shape: 'dot' | 'line' | 'square' | 'diamond';
   /** One ink of your choice, or the four inks of a printing press. */
   inks: 'one' | 'cmyk';
   ink: Rgb;
@@ -81,10 +81,13 @@ function readPlates(data: Uint8ClampedArray, width: number, height: number, cell
   return { block, cols, rows, wanted };
 }
 
+/** The last step to solid ink, so neighbouring shapes close up without a seam. */
+const ease = (v: number) => Math.max(0, v - 0.9) * 10;
+
 /** How much ink a screen puts on a pixel, 0 to 1. */
 type Screen = (px: number, py: number) => number;
 
-function dotScreen(plate: Plate, dark: Float32Array, width: number, height: number, cell: number, degrees: number): Screen {
+function dotScreen(plate: Plate, dark: Float32Array, width: number, height: number, cell: number, degrees: number, shape: HalftoneOptions['shape']): Screen {
   // The dot grid lives in a turned frame (u, v). Find which grid cells the image can touch and size each dot once.
   const angle = (degrees * Math.PI) / 180;
   const cos = Math.cos(angle);
@@ -96,13 +99,15 @@ function dotScreen(plate: Plate, dark: Float32Array, width: number, height: numb
   const countU = Math.floor(Math.max(...us) / cell) + 2 - firstU;
   const countV = Math.floor(Math.max(...vs) / cell) + 2 - firstV;
   const radii = new Float32Array(countU * countV);
+  // A square fills its cell at half the cell's width, a diamond when its tips reach the next one's middle.
+  const radius = shape === 'dot' ? dotRadius : (v: number, size: number) => (v < 0.01 ? 0 : shape === 'square' ? (size * Math.sqrt(v)) / 2 + 0.5 * ease(v) : (v <= 0.5 ? size * Math.sqrt(v / 2) : size * (1 - Math.sqrt((1 - v) / 2))) + 0.5 * ease(v));
   for (let j = 0; j < countV; j++) {
     for (let i = 0; i < countU; i++) {
       const u = (firstU + i + 0.5) * cell;
       const v = (firstV + j + 0.5) * cell;
       const x = Math.min(width - 1, Math.max(0, u * cos - v * sin));
       const y = Math.min(height - 1, Math.max(0, u * sin + v * cos));
-      radii[j * countU + i] = dotRadius(dark[Math.floor(y / plate.block) * plate.cols + Math.floor(x / plate.block)], cell);
+      radii[j * countU + i] = radius(dark[Math.floor(y / plate.block) * plate.cols + Math.floor(x / plate.block)], cell);
     }
   }
   return (px, py) => {
@@ -122,7 +127,8 @@ function dotScreen(plate: Plate, dark: Float32Array, width: number, height: numb
         const du = u - (firstU + i + 0.5) * cell;
         const dv = v - (firstV + j + 0.5) * cell;
         // Half a pixel of soft edge; very small dots stay faint rather than vanish or pop.
-        const c = Math.min(r - Math.sqrt(du * du + dv * dv) + 0.5, r * 2);
+        const far = shape === 'dot' ? Math.sqrt(du * du + dv * dv) : shape === 'square' ? Math.max(Math.abs(du), Math.abs(dv)) : Math.abs(du) + Math.abs(dv);
+        const c = Math.min(r - far + 0.5, r * 2);
         if (c > cover) cover = c;
       }
     }
@@ -160,7 +166,7 @@ export function createHalftonePass(data: Uint8ClampedArray, width: number, heigh
   const cell = Math.max(2, options.cell);
   const cmyk = options.inks === 'cmyk';
   const plate = readPlates(data, width, height, cell, cmyk);
-  const screen = (dark: Float32Array, angle: number) => (options.shape === 'line' ? lineScreen(plate, dark, cell, angle) : dotScreen(plate, dark, width, height, cell, angle));
+  const screen = (dark: Float32Array, angle: number) => (options.shape === 'line' ? lineScreen(plate, dark, cell, angle) : dotScreen(plate, dark, width, height, cell, angle, options.shape));
   // The press angles are set around black at 45 degrees; turning the setting turns all four together.
   const layers = cmyk ? PRESS.map((p, k) => ({ ink: p.ink, cover: screen(plate.wanted[k], p.angle + options.angle - 45) })) : [{ ink: options.ink, cover: screen(plate.wanted[0], options.angle) }];
   const { paper } = options;

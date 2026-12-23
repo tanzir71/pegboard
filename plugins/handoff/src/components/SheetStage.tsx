@@ -1,76 +1,108 @@
-// The sheet Variants will build, in miniature: labelled rows and columns, one block per variant at its relative size.
-import { Stage } from '@ofp/kit';
-import type { SheetPlan, VariantItem } from '../lib/variants';
+// The sheet Variants will build, in miniature: the same tables and labels, with the variants themselves drawn in.
+import { withValues } from '../lib/drawing';
+import type { SnapNode, SnapVariable } from '../lib/snapshot';
+import { inMode } from '../lib/specSheet';
+import { SHEET_COLOURS, cellTheme, cellValues, type SheetPlan, type SheetTheme, type VariantItem, type VariantSet } from '../lib/variants';
+import { LayerSketch } from './LayerSketch';
 
 const HEIGHT = 244;
-const PAD = 12;
-const LINE = 16;
-const GAP = 3;
+/** Inside width of the panel less the padding of the sheet. */
+const WIDTH = 310;
+const LABELS = 56;
 const MAX_COLUMNS = 8;
-const MIN_CELL = 12;
-const MAX_CELL = 34;
+/** Cells drawn. The canvas gets them all. */
+const MAX_CELLS = 160;
 
-/** How many tables and rows fit in a height, and how tall a cell can be. */
-function fit(plan: SheetPlan, room: number): { groups: number; rows: number; cell: number } {
-  const headings = plan.groups.some((g) => g.heading !== '');
-  const head = (headings ? LINE : 0) + (plan.columnProp ? LINE : 0);
-  let groups = Math.max(1, Math.min(plan.groups.length, 3));
-  const cellFor = (n: number, rows: number) => (room - (n - 1) * 8 - n * head) / (n * rows) - GAP;
-  while (groups > 1 && cellFor(groups, plan.rows.length) < MIN_CELL) groups--;
-  let rows = plan.rows.length;
-  while (rows > 1 && cellFor(groups, rows) < MIN_CELL) rows--;
-  return { groups, rows, cell: Math.min(MAX_CELL, Math.max(MIN_CELL, cellFor(groups, rows))) };
+export interface Drawings {
+  nodes: Map<string, SnapNode>;
+  variables: ReadonlyArray<SnapVariable>;
 }
 
-export function SheetStage(props: { plan: SheetPlan; items: ReadonlyArray<VariantItem> }) {
-  const { plan } = props;
-  const room = HEIGHT - PAD * 2;
-  const whole = fit(plan, room);
-  const cut = whole.groups < plan.groups.length || whole.rows < plan.rows.length || plan.columns.length > MAX_COLUMNS;
-  // When something is left out, a line at the bottom says what.
-  const { groups, rows, cell } = cut ? fit(plan, room - LINE - 5) : whole;
-  const byId = new Map(props.items.map((item): [string, VariantItem] => [item.id, item]));
-  const widest = props.items.reduce((max, item) => Math.max(max, item.width), 1);
-  const tallest = props.items.reduce((max, item) => Math.max(max, item.height), 1);
+/** The drawing of a variant with a cell's values set on it, as far as a drawing can show them. */
+function dressed(set: VariantSet, drawing: SnapNode, values: Record<string, string>, variables: ReadonlyArray<SnapVariable>): SnapNode {
+  const shown: Record<string, string | boolean> = {};
+  const modes: string[] = [];
+  for (const p of set.props) {
+    const value = values[p.name];
+    if (value === undefined) continue;
+    if (p.kind === 'mode') modes.push((p.modes || [])[p.values.indexOf(value)]);
+    else if (p.kind === 'boolean') shown[p.name] = value === p.values[0];
+    else if (p.kind === 'text') shown[p.name] = value;
+  }
+  const plain = withValues(drawing, shown);
+  return modes.length > 0 ? inMode(plain, variables, modes) : plain;
+}
+
+export function SheetStage(props: { set: VariantSet; plan: SheetPlan; drawings: Drawings; theme: SheetTheme; labels: 'value' | 'name'; gap: number; padding: number }) {
+  const { set, plan } = props;
+  const byId = new Map(set.items.map((item): [string, VariantItem] => [item.id, item]));
+  const widest = set.items.reduce((max, item) => Math.max(max, item.width), 1);
+  const tallest = set.items.reduce((max, item) => Math.max(max, item.height), 1);
   const columns = plan.columns.slice(0, MAX_COLUMNS);
-  const template = `${plan.rowProp ? 'minmax(0, 52px) ' : ''}repeat(${columns.length}, minmax(0, 1fr))`;
+  const room = (WIDTH - (plan.rowProp ? LABELS : 0)) / columns.length;
+  // Spacing is drawn at the scale of the variants, but never so large that they vanish.
+  const scale = Math.min(1, (room - 4) / (widest + props.padding * 2 + props.gap), 120 / (tallest + props.padding * 2));
+  const real = Math.max(scale, Math.min(1, (room * 0.6) / widest, 70 / tallest));
+  const gap = Math.max(2, Math.min(room * 0.15, props.gap * scale));
+  const pad = Math.max(2, Math.min(room * 0.2, props.padding * scale));
+  const ground = SHEET_COLOURS[props.theme];
+  const named = (prop: string | null, value: string) => (props.labels === 'name' ? `${prop}: ${value}` : value);
+  let left = MAX_CELLS;
+  const rowsShown = Math.max(1, Math.floor(MAX_CELLS / columns.length));
   const hidden: string[] = [];
-  if (plan.groups.length > groups) hidden.push(`${plan.groups.length - groups} more ${plan.groups.length - groups === 1 ? 'table' : 'tables'}`);
-  if (plan.rows.length > rows) hidden.push(`${plan.rows.length - rows} more ${plan.rows.length - rows === 1 ? 'row' : 'rows'}`);
-  if (plan.columns.length > columns.length) hidden.push(`${plan.columns.length - columns.length} more ${plan.columns.length - columns.length === 1 ? 'column' : 'columns'}`);
+  const more = (n: number, one: string, many: string) => {
+    if (n > 0) hidden.push(`${n} more ${n === 1 ? one : many}`);
+  };
+  more(plan.columns.length - columns.length, 'column', 'columns');
+  const groups = plan.groups.filter(() => {
+    const show = left > 0;
+    left -= Math.min(rowsShown, plan.rows.length) * columns.length;
+    return show;
+  });
+  more(plan.rows.length - rowsShown, 'row', 'rows');
+  more(plan.groups.length - groups.length, 'table', 'tables');
 
   return (
-    <Stage height={HEIGHT}>
-      <div class="handoff-sheet">
-        {plan.groups.slice(0, groups).map((group) => (
-          <div key={group.heading} class="handoff-table" style={{ gridTemplateColumns: template }}>
-            {group.heading !== '' && <span class="handoff-table-title">{group.heading}</span>}
-            {plan.columnProp && plan.rowProp && <span />}
-            {plan.columnProp &&
-              columns.map((c) => (
-                <span key={c} class="handoff-axis" title={`${plan.columnProp}: ${c}`}>
-                  {c}
-                </span>
-              ))}
-            {group.cells.slice(0, rows).map((row, r) => [
-              plan.rowProp && (
-                <span key={`r${r}`} class="handoff-axis is-row" title={`${plan.rowProp}: ${plan.rows[r]}`}>
-                  {plan.rows[r]}
-                </span>
-              ),
-              ...row.slice(0, columns.length).map((id, c) => {
-                const item = id === null ? undefined : byId.get(id);
-                return (
-                  <span key={`${r}-${c}`} class={item ? 'handoff-cell' : 'handoff-cell is-empty'} title={item ? item.name : 'No such variant'} style={{ height: `${cell}px` }}>
-                    {item && <i style={{ width: `${Math.max(8, (item.width / widest) * 78)}%`, height: `${Math.max(16, (item.height / tallest) * 66)}%` }} />}
+    <div class="handoff-paper">
+      <div style={{ maxHeight: `${HEIGHT}px`, background: ground.background }}>
+        <div class="handoff-sheet" style={{ '--sheet-text': ground.text, '--sheet-muted': ground.muted, '--sheet-line': ground.line }}>
+          {groups.map((group, g) => (
+            <div key={`${g}${group.heading}`} class="handoff-table" style={{ gap: `${gap}px`, gridTemplateColumns: `${plan.rowProp ? `${LABELS - gap}px ` : ''}repeat(${columns.length}, minmax(0, 1fr))` }}>
+              {group.heading !== '' && <span class="handoff-table-title">{group.heading}</span>}
+              {plan.columnProp && plan.rowProp && <span />}
+              {plan.columnProp &&
+                columns.map((c) => (
+                  <span key={c} class="handoff-axis" title={`${plan.columnProp}: ${c}`}>
+                    {named(plan.columnProp, c)}
                   </span>
-                );
-              }),
-            ])}
-          </div>
-        ))}
-        {hidden.length > 0 && <span class="handoff-axis">And {hidden.join(', ')}</span>}
+                ))}
+              {group.cells.slice(0, rowsShown).map((row, r) => [
+                plan.rowProp && (
+                  <span key={`r${r}`} class="handoff-axis is-row" title={`${plan.rowProp}: ${plan.rows[r]}`}>
+                    {named(plan.rowProp, plan.rows[r])}
+                  </span>
+                ),
+                ...row.slice(0, columns.length).map((id, c) => {
+                  const item = id === null ? undefined : byId.get(id);
+                  const height = `${Math.round(tallest * real + pad * 2)}px`;
+                  if (!item) return <span key={`${r}-${c}`} class="handoff-cell is-empty" title="No such variant" style={{ height }} />;
+                  const values = cellValues(set, plan, group, r, c);
+                  const plain = props.drawings.nodes.get(item.id);
+                  const drawing = plain && dressed(set, plain, values, props.drawings.variables);
+                  return (
+                    <span key={`${r}-${c}`} class="handoff-cell" title={item.name} style={{ height, background: SHEET_COLOURS[cellTheme(set, values, props.theme)].cell }}>
+                      <span class={drawing ? 'handoff-copy' : 'handoff-copy is-block'} style={{ width: `${(drawing || item).width * real}px`, height: `${(drawing || item).height * real}px` }}>
+                        {drawing && <LayerSketch root={drawing} scale={real} limit={80} />}
+                      </span>
+                    </span>
+                  );
+                }),
+              ])}
+            </div>
+          ))}
+          {hidden.length > 0 && <span class="handoff-axis">And {hidden.join(', ')}</span>}
+        </div>
       </div>
-    </Stage>
+    </div>
   );
 }

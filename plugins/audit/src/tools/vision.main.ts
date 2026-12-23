@@ -1,8 +1,10 @@
-// Vision, sandbox side: exports the selected frame as PNG for the UI to simulate, and places the results back on the canvas.
+// Vision, sandbox side: exports the selected frame as PNG for the UI to simulate, lists its colours by layer,
+// and places the simulated copies back on the canvas.
 import { firstSolid, pageOf, solidPaint } from '@ofp/sandbox';
-import { luminance } from '@ofp/shared';
-import { captionSize, fitExport, freeSpotRight, type Rect as Box } from '../lib/vision';
-import { GENERATED_KEY, pageBox } from './common.main';
+import { luminance, rgbToHex } from '@ofp/shared';
+import type { FrameColour, FrameColours } from '../lib/confuse';
+import { captionSize, fitExport, freeSpotRight, placeGrid, type Rect as Box } from '../lib/vision';
+import { GENERATED_KEY, breathe, isGenerated, newPace, pageBox, walkScope } from './common.main';
 
 export interface VisionSource {
   id: string;
@@ -41,6 +43,27 @@ function topLevel(node: SceneNode): SceneNode {
   return n;
 }
 
+/** More colours than this in one frame are left out, the least used first. Pairs grow with the square of it. */
+const COLOUR_CAP = 80;
+/** Layers remembered per colour, for selecting them. */
+const ID_CAP = 300;
+
+const strong = (p: Paint) => p.visible !== false && (p.opacity === undefined || p.opacity >= 0.5);
+
+/** The solid colours a layer shows: fills, strokes with a width, and every run of a text. Faint paints are left out. */
+function coloursOf(node: SceneNode): string[] {
+  const out: string[] = [];
+  const add = (paints: ReadonlyArray<Paint>) => {
+    for (const p of paints) if (p.type === 'SOLID' && strong(p)) out.push(rgbToHex(p.color));
+  };
+  if ('fills' in node) {
+    if (node.fills !== figma.mixed) add(node.fills);
+    else if (node.type === 'TEXT') for (const run of node.getStyledTextSegments(['fills'])) add(run.fills);
+  }
+  if ('strokes' in node && !('strokeWeight' in node && node.strokeWeight === 0)) add(node.strokes);
+  return Array.from(new Set(out));
+}
+
 export const visionHandlers = {
   /** Export one layer as PNG, scaled so neither side passes 2048 px. */
   'vision.read': async (p: { id: string | null }): Promise<VisionSource> => {
@@ -54,7 +77,33 @@ export const visionHandlers = {
     return { id: node.id, name: node.name, width: box.width, height: box.height, pixelWidth: fit.width, pixelHeight: fit.height, reduced: fit.scale < 1, bytes };
   },
 
-  /** Place simulated images beside the original, each with a caption, grouped so they move and delete as one. */
+  /** Every solid colour in one layer and everything inside it, with the layers that use it. The most used come first. */
+  'vision.colours': async (p: { id: string }): Promise<FrameColours> => {
+    const node = await pickNode(p.id);
+    const found = new Map<string, FrameColour>();
+    const pace = newPace();
+    for (const layer of walkScope([node], pace)) {
+      await breathe(pace);
+      if (isGenerated(layer) || !layer.visible || ('opacity' in layer && layer.opacity < 0.1)) {
+        pace.skip = true;
+        continue;
+      }
+      for (const hex of coloursOf(layer)) {
+        let colour = found.get(hex);
+        if (!colour) {
+          colour = { hex, layers: 0, ids: [], names: [] };
+          found.set(hex, colour);
+        }
+        colour.layers++;
+        if (colour.ids.length < ID_CAP) colour.ids.push(layer.id);
+        if (colour.names.length < 3 && colour.names.indexOf(layer.name) === -1) colour.names.push(layer.name);
+      }
+    }
+    const colours = Array.from(found.values()).sort((a, b) => b.layers - a.layers);
+    return { colours: colours.slice(0, COLOUR_CAP), more: Math.max(0, colours.length - COLOUR_CAP) };
+  },
+
+  /** Place simulated images beside the original in rows of four, each with a caption, grouped so they move and delete as one. */
   'vision.place': async (p: { id: string; items: VisionPlacement[] }): Promise<{ placed: number }> => {
     const node = await figma.getNodeByIdAsync(p.id);
     if (!node || node.removed || node.type === 'PAGE' || node.type === 'DOCUMENT') throw new Error('The original layer is gone. Read a frame again.');
@@ -67,7 +116,8 @@ export const visionHandlers = {
     const fontSize = captionSize(box.width);
     const captionGap = Math.round(fontSize * 0.75);
     const captionHeight = Math.round(fontSize * 1.5) + captionGap;
-    const strip = { width: p.items.length * box.width + (p.items.length - 1) * gap, height: box.height + captionHeight };
+    const grid = placeGrid(p.items.length, box, gap, captionHeight);
+    const strip = { width: grid.width, height: grid.height };
     const obstacles: Box[] = figma.currentPage.children.map((child) => pageBox(child));
     const origin = pageBox(topLevel(source));
     // Captions sit above the images, so the strip that has to be free starts a caption higher than the original.
@@ -80,13 +130,14 @@ export const visionHandlers = {
     const made: SceneNode[] = [];
     for (let i = 0; i < p.items.length; i++) {
       const item = p.items[i];
-      const x = spot.x + i * (box.width + gap);
+      const x = spot.x + grid.spots[i].x;
+      const y = box.y + grid.spots[i].y;
       const image = figma.createImage(item.bytes);
       const rect = figma.createRectangle();
       rect.name = `${source.name} · ${item.label}`;
       rect.resize(box.width, box.height);
       rect.x = x;
-      rect.y = box.y;
+      rect.y = y;
       rect.fills = [{ type: 'IMAGE', imageHash: image.hash, scaleMode: 'FILL' }];
       const caption = figma.createText();
       caption.fontName = { family: 'Inter', style: 'Medium' };
@@ -95,7 +146,7 @@ export const visionHandlers = {
       caption.fills = [solidPaint(ink)];
       caption.name = item.label;
       caption.x = x;
-      caption.y = box.y - captionGap - caption.height;
+      caption.y = y - captionGap - caption.height;
       made.push(rect, caption);
     }
     const group = figma.group(made, figma.currentPage);

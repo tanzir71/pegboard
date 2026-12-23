@@ -303,7 +303,7 @@ button {
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -915,8 +915,17 @@ button.k-row:hover,
   color: var(--icon-secondary);
   overflow: hidden;
 }
+/* A see-through layer is usually dark ink, so its picture keeps a light ground in the dark theme too. */
+.figma-dark .k-thumb.is-picture {
+  background-color: #e6e6e6;
+}
 .k-thumb.is-contain {
   background-size: contain;
+}
+/* Shown whole, it sits inside its tile, so rounded artwork does not leave slivers in the corners. */
+.k-thumb.is-picture.is-contain {
+  padding: 3px;
+  background-origin: content-box;
 }
 .k-thumb.is-round {
   border-radius: 50%;

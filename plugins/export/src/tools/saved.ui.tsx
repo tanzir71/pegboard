@@ -74,7 +74,7 @@ function SavedCard(props: CardProps) {
     <div class={cx('export-saved', props.picked && 'is-picked')}>
       <div class="export-saved-head">
         <label class="k-check" title="Tick several to run them together">
-          <input type="checkbox" checked={props.picked} disabled={props.locked} onChange={props.onPick} />
+          <input type="checkbox" aria-label={`Select ${entry.name}`} checked={props.picked} disabled={props.locked} onChange={props.onPick} />
           <span class="k-box">
             <Icon name="check" size={12} />
           </span>

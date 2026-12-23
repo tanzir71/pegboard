@@ -14,8 +14,8 @@ mountSuite({
   gallery: Gallery,
   tools: [
     { id: 'trace', title: 'Trace', description: 'Turn an image into editable vectors', icon: 'spline', group: 'Work on an image', view: Trace },
-    { id: 'filters', title: 'Filters', description: 'Adjust, dither and duotone without leaving the file', icon: 'sliders', group: 'Work on an image', view: Filters },
-    { id: 'noise', title: 'Noise', description: 'Grain and texture as a seamless tile', icon: 'sparkle', group: 'Make from scratch', view: Noise },
+    { id: 'filters', title: 'Filters', description: 'Over 100 effects to stack, from curves to risograph', icon: 'sliders', group: 'Work on an image', view: Filters },
+    { id: 'noise', title: 'Noise', description: 'Grain and texture as a seamless tile', icon: 'grid-dots', group: 'Make from scratch', view: Noise },
     { id: 'mesh', title: 'Mesh gradients', description: 'Soft multi-point gradients as an image', icon: 'blend', group: 'Make from scratch', view: Mesh },
     { id: 'shadows', title: 'Shadows', description: 'Layered shadows that look natural', icon: 'layers', group: 'Make from scratch', view: Shadows },
   ],

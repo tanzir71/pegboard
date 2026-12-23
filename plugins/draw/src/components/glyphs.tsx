@@ -14,52 +14,6 @@ function Glyph(props: { width?: number; height?: number; children?: ComponentChi
   );
 }
 
-export type ChartKind = 'column' | 'bar' | 'line' | 'area' | 'scatter' | 'donut';
-
-export function ChartGlyph(props: { kind: ChartKind }) {
-  const k = props.kind;
-  return (
-    <Glyph>
-      {k === 'column' && (
-        <g fill="currentColor">
-          <rect x="3" y="10" width="6" height="8" rx="1" />
-          <rect x="11" y="3" width="6" height="15" rx="1" />
-          <rect x="19" y="7" width="6" height="11" rx="1" />
-        </g>
-      )}
-      {k === 'bar' && (
-        <g fill="currentColor">
-          <rect x="3" y="2" width="14" height="4" rx="1" />
-          <rect x="3" y="8" width="22" height="4" rx="1" />
-          <rect x="3" y="14" width="9" height="4" rx="1" />
-        </g>
-      )}
-      {k === 'line' && <path d="M3 15 L10 8 L16 12 L25 4" stroke="currentColor" stroke-width="2" />}
-      {k === 'area' && (
-        <>
-          <path d="M3 18 L3 13 L10 7 L16 11 L25 4 L25 18 Z" fill="currentColor" fill-opacity="0.3" />
-          <path d="M3 13 L10 7 L16 11 L25 4" stroke="currentColor" stroke-width="2" />
-        </>
-      )}
-      {k === 'scatter' && (
-        <g fill="currentColor">
-          <circle cx="6" cy="14" r="2" />
-          <circle cx="11" cy="8" r="2" />
-          <circle cx="16" cy="12" r="2" />
-          <circle cx="20" cy="5" r="2" />
-          <circle cx="23" cy="15" r="2" />
-        </g>
-      )}
-      {k === 'donut' && (
-        <>
-          <circle cx="14" cy="10" r="6.5" stroke="currentColor" stroke-opacity="0.3" stroke-width="4" />
-          <path d="M14 3.5 A6.5 6.5 0 0 1 19.6 13.3" stroke="currentColor" stroke-width="4" stroke-linecap="butt" />
-        </>
-      )}
-    </Glyph>
-  );
-}
-
 /** Two layers and the line between them, in one of the three route styles. */
 export function RouteGlyph(props: { style: RouteStyle }) {
   const d = props.style === 'straight' ? 'M10 6 L18 14' : props.style === 'elbow' ? 'M10 6 H14 V14 H18' : 'M10 6 C16 6 12 14 18 14';
@@ -89,16 +43,5 @@ export function CubeGlyph(props: { plane: Plane }) {
         />
       ))}
     </Glyph>
-  );
-}
-
-/** The first three colours of a palette as overlapping dots. */
-export function PaletteDots(props: { colors: ReadonlyArray<string> }) {
-  return (
-    <span class="draw-dots">
-      {props.colors.slice(0, 3).map((c, i) => (
-        <i key={i} style={{ background: c }} />
-      ))}
-    </span>
   );
 }

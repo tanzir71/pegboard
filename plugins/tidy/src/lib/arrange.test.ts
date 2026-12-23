@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ARRANGE, arrange, autoColumns, boundsOf, gridLayout, movedCount, sectionBox, sortItems, type ArrangeItem } from './arrange';
+import { arrangeGroups, flowOrder, DEFAULT_ARRANGE, arrange, autoColumns, boundsOf, gridLayout, movedCount, sectionBox, sortItems, type ArrangeItem } from './arrange';
 
 const item = (id: string, x: number, y: number, w = 100, h = 100, name = id): ArrangeItem => ({ id, name, x, y, w, h });
 const at = (result: { placements: Array<{ id: string; x: number; y: number }> }) => result.placements.map((p) => `${p.id}@${p.x},${p.y}`);
@@ -127,5 +127,40 @@ describe('sectionBox', () => {
     const result = gridLayout([item('a', 0, 0, 100, 80)], 1, 0, 0, 40, 60);
     expect(sectionBox(result, 80)).toEqual({ x: -40, y: -20, w: 260, h: 240 });
     expect(sectionBox(result, 0)).toEqual({ x: 40, y: 60, w: 100, h: 80 });
+  });
+});
+
+describe('flowOrder', () => {
+  const screens = ['Home', 'Search', 'Detail', 'Pay', 'About'].map((name, i) => item(name, (4 - i) * 500, 0, 390, 844, name));
+  const order = (links: Array<[string, string]>, starts: string[]) => flowOrder(screens, { links, starts }).map((s) => s.id);
+
+  it('follows links from the start, then adds what no link reaches in reading order', () => {
+    expect(order([['Detail', 'Pay'], ['Home', 'Search'], ['Search', 'Detail']], ['Home'])).toEqual(['Home', 'Search', 'Detail', 'Pay', 'About']);
+  });
+  it('starts at a screen nothing links to when no start is marked, and copes with circles', () => {
+    expect(order([['Search', 'Detail'], ['Detail', 'Search'], ['Pay', 'About']], [])).toEqual(['Pay', 'About', 'Detail', 'Search', 'Home']);
+  });
+  it('falls back to reading order without links', () => {
+    expect(order([], [])).toEqual(['About', 'Pay', 'Detail', 'Search', 'Home']);
+  });
+});
+
+describe('arrangeGroups', () => {
+  const items = [item('a', 0, 0, 390, 844, 'Pay / Card'), item('b', 500, 0, 1440, 900, 'Home'), item('c', 2000, 0, 390, 844, 'Pay / Done'), item('d', 2500, 0, 1440, 900, 'Home 2')];
+  const options = { ...DEFAULT_ARRANGE, auto: false, columns: 2, gapX: 100, gapY: 100 };
+
+  it('gives every name its own grid, one below the other', () => {
+    const { all, groups } = arrangeGroups(items, 'prefix', options, 200);
+    expect(groups.map((g) => [g.name, at(g.result)])).toEqual([
+      ['Pay', ['a@0,0', 'c@490,0']],
+      ['Home', ['b@0,1044', 'd@1540,1044']],
+    ]);
+    expect([all.width, all.height, all.placements.length]).toEqual([2980, 1944, 4]);
+  });
+  it('groups by size with the largest first', () => {
+    expect(arrangeGroups(items, 'size', options, 200).groups.map((g) => g.name)).toEqual(['1440 × 900', '390 × 844']);
+  });
+  it('is the plain grid without grouping', () => {
+    expect(arrangeGroups(items, 'none', options, 200).all).toEqual(arrange(items, options));
   });
 });

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_EMAIL_OPTIONS, buildEmail, bytesToBase64, emailFontStack, exportScale, inlineImages, isButtonName, isEmailLink, pngDataUrl, type EmailOptions } from './email';
+import { hexToRgb } from '@ofp/shared';
+import { checkMarkup } from '../testing/checkMarkup';
+import { GMAIL_LIMIT, DEFAULT_EMAIL_OPTIONS, buildEmail, byteLength, bytesToBase64, emailFontStack, emailPreview, exportScale, inlineImages, isButtonName, isEmailLink, linkInName, pngDataUrl, type EmailOptions } from './email';
 import { sampleEmail } from './sample';
-import { blankLayout, blankNode, blankText, type SnapNode, type SnapPaint } from './snapshot';
+import { blankLayout, blankNode, blankText, type SnapNode, type SnapPaint, type SnapRun } from './snapshot';
 
 const opts = (o: Partial<EmailOptions> = {}): EmailOptions => ({ ...DEFAULT_EMAIL_OPTIONS, ...o });
 const TABLE = '<table role="presentation" cellpadding="0" cellspacing="0" border="0"';
@@ -18,18 +20,23 @@ describe('the sample email', () => {
   const email = buildEmail(sampleEmail().root, opts({ title: 'Weekly digest' }));
   it('centres a container at the frame width inside a full-width table', () => {
     expect(email.width).toBe(600);
-    expect(email.html.startsWith('<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">')).toBe(true);
+    expect(email.html.startsWith('<!doctype html>\n<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">\n<head>\n  <meta charset="utf-8">')).toBe(true);
     expect(email.html).toContain('<title>Weekly digest</title>');
     expect(email.html).toContain('<body style="margin:0; padding:0; background-color:#F1F3F5;">');
     expect(email.html).toContain(`  ${TABLE} width="100%" bgcolor="#F1F3F5" style="background-color:#F1F3F5;">\n    <tr>\n      <td align="center">\n        ${TABLE} align="center" width="600" style="width:100%; max-width:600px;">`);
   });
   it('puts the frame padding and fill on the container cell', () => {
-    expect(email.html).toContain('<td valign="top" bgcolor="#FFFFFF" style="padding:40px; background-color:#FFFFFF;">');
+    expect(email.html).toContain('<td valign="top" bgcolor="#FFFFFF" class="edge" style="padding:40px; background-color:#FFFFFF;">');
   });
-  it('uses inline styles only', () => {
-    expect(email.html).not.toContain('<style');
-    expect(email.html).not.toContain('class=');
-    expect(email.html).not.toContain('<div');
+  it('puts every look inline and leaves only the phone rules to the style block', () => {
+    const own = email.html.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '');
+    const block = (/<style>([\s\S]*?)<\/style>/.exec(own) as RegExpExecArray)[1];
+    expect(block.trim().split('\n').map((l) => l.trim())).toEqual(['body { margin: 0; padding: 0; }', '@media (max-width: 480px) {', '.edge { padding-left: 20px !important; padding-right: 20px !important; }', '}']);
+    expect(own).not.toContain('<div');
+  });
+  it('is well formed, also in the part only Outlook reads', () => {
+    expect(checkMarkup(email.html).problems).toEqual([]);
+    expect(checkMarkup(email.html.replace(/<!--<!\[endif\]-->|<!--\[if !mso\]><!-->|<!--\[if mso\]>|<!\[endif\]-->/g, '')).problems).toEqual([]);
   });
   it('keeps text live, with the design font first in a web-safe stack', () => {
     expect(email.liveText).toBe(3);
@@ -37,14 +44,14 @@ describe('the sample email', () => {
     expect(email.html).toContain('Three need a second look before Friday.<br>Open the digest to see what moved.</p>');
     expect(email.html).toContain(`font-size:12px; line-height:16px; font-weight:400; color:#79818D; text-align:center;">You get this because you follow the Pegboard file.</p>`);
   });
-  it('writes the button as a padded cell with a link', () => {
+  it('writes the button as a coloured cell with the padding on its link', () => {
     expect(email.buttons).toEqual([{ id: '2:5', label: 'Read the digest' }]);
     expect(email.html).toContain(
       [
         `${TABLE}>`,
         '  <tr>',
-        '    <td align="center" bgcolor="#6A4366" style="padding:12px 24px; background-color:#6A4366; border-radius:4px;">',
-        `      <a href="#" target="_blank" style="display:inline-block; ${INTER}; font-size:14px; line-height:20px; font-weight:600; color:#FFFFFF; text-decoration:none;">Read the digest</a>`,
+        '    <td align="center" bgcolor="#6A4366" style="background-color:#6A4366; border-radius:4px;">',
+        `      <a href="#" target="_blank" style="display:inline-block; padding:12px 24px; ${INTER}; font-size:14px; line-height:20px; font-weight:600; color:#FFFFFF; text-decoration:none;">Read the digest</a>`,
         '    </td>',
         '  </tr>',
         '</table>',
@@ -52,6 +59,12 @@ describe('the sample email', () => {
         .map((l) => `                    ${l}`)
         .join('\n'),
     );
+  });
+  it('draws the same button for Outlook, which ignores padding and round corners', () => {
+    const vml = '<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="#" style="height:44px; v-text-anchor:middle; width:158px;" arcsize="9%" stroke="f" fillcolor="#6A4366">';
+    expect(email.html).toContain(vml);
+    expect(email.html).toContain('<center style="color:#FFFFFF; font-family:Arial, Helvetica, sans-serif; font-size:14px; font-weight:bold;">Read the digest</center>');
+    expect(email.html.indexOf('<!--[if !mso]><!-->')).toBeGreaterThan(email.html.indexOf(vml));
   });
   it('lists the vector for export and references it with the layer name as alt text', () => {
     expect(email.images).toEqual([{ id: '2:2', file: 'images/logo.png', alt: 'Logo', width: 120, height: 28 }]);
@@ -61,9 +74,16 @@ describe('the sample email', () => {
     expect(email.html).toContain(`${TABLE} width="100%">`);
     expect(email.html).toContain('<td height="1" bgcolor="#D8DDE3" style="height:1px; font-size:0; line-height:0; background-color:#D8DDE3;">&nbsp;</td>');
   });
+  it('writes a line drawn with the line tool the same way', () => {
+    const line = blankNode({ id: 'l', name: 'Rule', kind: 'line', type: 'LINE', width: 500, height: 0, sizing: { horizontal: 'fill', vertical: 'fixed' }, line: { upright: false, before: true }, stroke: { paints: [solid(1, 0, 0)], weights: { top: 1, right: 1, bottom: 1, left: 1 }, align: 'center', dashed: false } });
+    const out = buildEmail(column([line, label('t', 'After')]), opts());
+    expect(out.images).toEqual([]);
+    expect(out.html).toContain('<td height="1" bgcolor="#FF0000"');
+  });
   it('says nothing was simplified when nothing was', () => {
     expect(email.wholeImage).toBe(false);
     expect(email.notes).toEqual([]);
+    expect(email.fonts).toEqual([{ family: 'Inter', fallback: 'Arial' }]);
   });
 });
 
@@ -141,8 +161,8 @@ describe('what becomes an image', () => {
     const email = buildEmail(plain, opts());
     expect(email.wholeImage).toBe(true);
     expect(email.liveText).toBe(0);
-    expect(email.images).toEqual([{ id: 'p', file: 'images/poster.png', alt: 'Poster', width: 500, height: 300 }]);
-    expect(email.html).toContain('<td><img src="images/poster.png" width="500" alt="Poster" style="display:block; border:0; outline:none; text-decoration:none; width:100%; max-width:500px; height:auto;"></td>');
+    expect(email.images).toEqual([{ id: 'p', file: 'images/poster.png', alt: 'Hi', width: 500, height: 300, reason: 'It has no auto-layout' }]);
+    expect(email.html).toContain('<td><img src="images/poster.png" width="500" alt="Hi" class="fluid" style="display:block; border:0; outline:none; text-decoration:none; width:100%; max-width:500px; height:auto;"></td>');
   });
   it('caps the container at 640 px and explains it', () => {
     const wide = column([label('a', 'Hi')], { width: 800 });
@@ -194,8 +214,8 @@ describe('buttons', () => {
     const button = blankNode({ id: 'b', name: 'btn', width: 80, height: 40, fills: [solid(0, 0, 0)], children: [text] });
     const email = buildEmail(column([button]), opts({ links: { b: 'https://example.com' } }));
     expect(email.html).toContain(`${TABLE} width="80" style="width:100%; max-width:80px;">`);
-    expect(email.html).toContain('<td align="center" bgcolor="#000000" style="padding:10px 20px; background-color:#000000;">');
-    expect(email.html).toContain('<a href="https://example.com" target="_blank" style="display:inline-block;');
+    expect(email.html).toContain('<td align="center" bgcolor="#000000" style="background-color:#000000;">');
+    expect(email.html).toContain('<a href="https://example.com" target="_blank" style="display:block; padding:10px 20px;');
   });
   it('turns a text layer named button into a link', () => {
     const link = label('t', 'Unsubscribe', { name: 'Button link', text: blankText({ characters: 'Unsubscribe', fontSize: 12, decoration: 'underline' }) });
@@ -226,6 +246,123 @@ describe('buttons', () => {
     const email = buildEmail(column([button]), opts());
     expect(email.notes).toEqual(['Only the label of a button is written. Icons and other layers inside it are left out.']);
     expect(email.images).toEqual([]);
+  });
+});
+
+describe('columns', () => {
+  const side = (id: string, x: number, width: number, over: Partial<SnapNode> = {}) => blankNode({ id, name: id, x, width, height: 60, sizing: { horizontal: 'fill', vertical: 'hug' }, layout: { ...blankLayout(), mode: 'column' }, children: [label(`${id}t`, id)], ...over });
+  const row = (children: SnapNode[], over: Partial<SnapNode> = {}) => blankNode({ id: 'row', name: 'Two up', width: 600, height: 60, sizing: { horizontal: 'fill', vertical: 'hug' }, layout: { ...blankLayout(), mode: 'row', gap: 24 }, children, ...over });
+  it('stacks wide columns: inline blocks for everyone, a table for Outlook, a media query for phones', () => {
+    const email = buildEmail(column([row([side('Left', 0, 288), side('Right', 312, 288)])]), opts());
+    expect(email.rows).toEqual([{ id: 'row', name: 'Two up', columns: 2, stacks: true }]);
+    expect(email.html).toContain('<div class="stack" style="display:inline-block; width:100%; max-width:312px; vertical-align:top;">');
+    expect(email.html).toContain('<div class="stack" style="display:inline-block; width:100%; max-width:288px; vertical-align:top;">');
+    expect(email.html).toContain('<td class="stack-gap" style="padding-right:24px;">');
+    expect(email.html).toContain('<td width="312" valign="top">');
+    expect(email.html).toContain('.stack { display: block !important; width: 100% !important; max-width: 100% !important; }');
+    expect(checkMarkup(email.html).problems).toEqual([]);
+    expect(checkMarkup(email.html.replace(/<!--\[if mso\]>|<!\[endif\]-->/g, '')).problems).toEqual([]);
+  });
+  it('keeps the columns within the container, or the last one would drop on a wide screen', () => {
+    const email = buildEmail(column([row([side('A', 0, 253.33), side('B', 273.33, 253.33), side('C', 546.66, 253.34)], { width: 800 })], { width: 800 }), opts());
+    const widths = (email.html.match(/display:inline-block; width:100%; max-width:([\d.]+)px/g) || []).map((m) => Number(/([\d.]+)px/.exec(m.split('max-width:')[1])?.[1]));
+    expect(widths).toHaveLength(3);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(640);
+  });
+  it('leaves an icon beside its text, and does what the person asked for a row', () => {
+    const icon = blankNode({ id: 'i', name: 'Icon', kind: 'rect', type: 'RECTANGLE', width: 40, height: 40, fills: [solid(0, 0, 1)] });
+    expect(buildEmail(column([row([icon, side('Text', 64, 536)])]), opts()).rows).toEqual([]);
+    const kept = buildEmail(column([row([side('Left', 0, 288), side('Right', 312, 288)])]), opts({ stack: { row: false } }));
+    expect(kept.rows[0].stacks).toBe(false);
+    expect(kept.html).not.toContain('class="stack"');
+  });
+  it('writes a wrapping row line by line', () => {
+    const wrap = row([side('A', 0, 288), side('B', 312, 288), side('C', 0, 288, { y: 84 })], { height: 144, layout: { ...blankLayout(), mode: 'row', wrap: true, gap: 24, crossGap: 24 } });
+    const email = buildEmail(column([wrap]), opts());
+    expect(email.images).toEqual([]);
+    expect(email.rows).toEqual([{ id: 'row/1', name: 'Two up, line 1', columns: 2, stacks: true }]);
+    expect(email.html).toContain('<td style="padding-top:24px;">');
+  });
+});
+
+describe('mixed text and links', () => {
+  const run = (characters: string, over: Partial<SnapRun> = {}): SnapRun => ({ ...blankText({ fontSize: 14, lineHeight: { unit: 'px', value: 20 } }), characters, ...over });
+  it('writes each stretch of a mixed layer with only what differs', () => {
+    const runs = [run('Hello '), run('bold & big', { fontWeight: 700, fontSize: 18 }), run(' and '), run('a link', { link: 'https://example.com/a?b=1&c=2', decoration: 'underline', fill: solid(0, 0, 1) })];
+    const text = label('m', 'Hello bold & big and a link', { mixed: ['fontSize'], text: { ...blankText({ characters: 'Hello bold & big and a link', fontSize: 14, lineHeight: { unit: 'px', value: 20 } }), runs } });
+    const email = buildEmail(column([text]), opts());
+    expect(email.html).toContain('>Hello <span style="font-size:18px; font-weight:700;">bold &amp; big</span> and <a href="https://example.com/a?b=1&amp;c=2" target="_blank" style="color:#0000FF; text-decoration:underline;">a link</a></p>');
+    expect(email.notes).toEqual([]);
+  });
+  it('underlines only the first words when only they are underlined', () => {
+    // An underline on the paragraph would run on under every word after it.
+    const runs = [run('Terms', { decoration: 'underline' }), run(' and more')];
+    const text = label('m', 'Terms and more', { text: { ...blankText({ characters: 'Terms and more', fontSize: 14, lineHeight: { unit: 'px', value: 20 }, decoration: 'underline' }), runs } });
+    const html = buildEmail(column([text]), opts()).html;
+    expect(html).toContain('><span style="text-decoration:underline;">Terms</span> and more</p>');
+    expect(html.split('text-decoration:underline').length).toBe(2);
+  });
+  it('turns list lines into a list', () => {
+    const list = label('l', 'One\nTwo', { text: blankText({ characters: 'One\nTwo', list: 'ordered' }) });
+    expect(flat(buildEmail(column([list]), opts()).html)).toMatch(/<ol style="margin:0 0 0 24px; padding:0; [^"]*">\n<li>One<\/li>\n<li>Two<\/li>\n<\/ol>/);
+  });
+  it('takes links from the layer name, the prototype and the frame around it, and what is typed wins', () => {
+    const logo = blankNode({ id: 'logo', name: 'Logo https://example.com/home', kind: 'vector', type: 'VECTOR', width: 100, height: 20 });
+    const card = blankNode({ id: 'card', name: 'Card', width: 300, height: 40, link: 'https://example.com/card', layout: { ...blankLayout(), mode: 'column' }, children: [label('t', 'Read')] });
+    const email = buildEmail(column([logo, card]), opts());
+    expect(email.images[0]).toEqual({ id: 'logo', file: 'images/logo.png', alt: 'Logo', width: 100, height: 20, link: 'https://example.com/home' });
+    expect(email.html).toContain('<a href="https://example.com/home" target="_blank" style="text-decoration:none;"><img');
+    expect(email.buttons).toEqual([{ id: 't', label: 'Read', link: 'https://example.com/card' }]);
+    expect(buildEmail(column([logo]), opts({ links: { logo: 'https://example.com/other' } })).html).toContain('href="https://example.com/other"');
+    expect(linkInName('Button mailto:hello@example.com')).toBe('mailto:hello@example.com');
+    expect(linkInName('Button')).toBe('');
+  });
+  it('describes a picture of words with those words', () => {
+    const gradient: SnapPaint = { kind: 'gradient', type: 'linear', angle: 90, opacity: 1, stops: [{ position: 0, color: { r: 1, g: 0, b: 0, a: 1 } }] };
+    const button = blankNode({ id: 'b', name: 'Button / gradient', width: 150, height: 40, layout: { ...blankLayout(), mode: 'row' }, fills: [gradient], children: [label('t', 'See the\nnew roast')] });
+    const out = buildEmail(column([button]), opts());
+    expect(out.images[0].alt).toBe('See the new roast');
+    expect(out.buttons[0].label).toBe('See the new roast');
+    expect(buildEmail(column([{ ...button, alt: 'Shop' }]), opts()).images[0].alt).toBe('Shop');
+  });
+  it('gives rows of the same name a number', () => {
+    const pair = (id: string) => blankNode({ id, name: 'Columns', width: 500, height: 80, sizing: { horizontal: 'fill', vertical: 'hug' }, layout: { ...blankLayout(), mode: 'row', gap: 20 }, children: ['a', 'b'].map((c, i) => blankNode({ id: id + c, name: c, x: i * 260, width: 240, height: 80, sizing: { horizontal: 'fill', vertical: 'hug' }, layout: { ...blankLayout(), mode: 'column' }, children: [label(id + c + 't', 'Words')] })) });
+    expect(buildEmail(column([pair('x'), pair('y')]), opts()).rows.map((r) => r.name)).toEqual(['Columns', 'Columns 2']);
+  });
+  it('writes the description that was typed, and none for a name that says nothing', () => {
+    const photo = (name: string) => blankNode({ id: 'p', name, kind: 'rect', type: 'RECTANGLE', width: 200, height: 100, fills: [{ kind: 'image', scaleMode: 'fill', opacity: 1 }] });
+    expect(buildEmail(column([photo('image 12')]), opts()).images[0].alt).toBe('');
+    expect(buildEmail(column([photo('image 12')]), opts({ alts: { p: 'Two people & a "map"' } })).html).toContain('alt="Two people &amp; a &quot;map&quot;"');
+  });
+});
+
+describe('dark mode and size', () => {
+  it('gives light surfaces and dark text a night colour, and leaves a strong button alone', () => {
+    const email = buildEmail(sampleEmail().root, opts({ dark: true }));
+    expect(email.html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(email.html).toContain('@media (prefers-color-scheme: dark) {');
+    expect(email.html).toMatch(/\.bg-2 \{ background-color: #1C1C1C !important; \}/);
+    expect(email.html).toMatch(/\[data-ogsc\] \.tx-1 \{ color: #[0-9A-F]{6} !important; \}/);
+    expect(email.html).toContain('<td align="center" bgcolor="#6A4366" style=');
+    expect(email.darkColours).toBeGreaterThan(3);
+  });
+  it('uses the dark mode of a variable before working one out', () => {
+    const night = { ...(hexToRgb('#123456') as { r: number; g: number; b: number }), a: 1 };
+    const root = column([label('a', 'Hi')], { fills: [{ kind: 'solid', color: { r: 1, g: 1, b: 1, a: 1 }, variable: 'surface' }] });
+    const variables = [{ name: 'surface', type: 'color' as const, collection: 'Theme', collectionId: 'c', modes: [{ id: '1', name: 'Light', value: { r: 1, g: 1, b: 1, a: 1 } }, { id: '2', name: 'Dark', value: night }] }];
+    expect(buildEmail(root, opts({ dark: true, variables })).html).toContain('background-color: #123456 !important;');
+  });
+  it('holds the preview in one scheme', () => {
+    const html = buildEmail(sampleEmail().root, opts({ dark: true })).html;
+    expect(emailPreview(html, {}, true)).toContain('@media all {');
+    expect(emailPreview(html, {}, false)).toContain('@media not all {');
+  });
+  it('counts bytes and warns before Gmail cuts the end off', () => {
+    expect(byteLength('aé€😀')).toBe(10);
+    const many = Array.from({ length: 400 }, (_v, i) => label(`t${i}`, 'A line of text that takes up some room in the email, again and again.', { y: i * 20, height: 20 }));
+    const email = buildEmail(column(many), opts());
+    expect(email.bytes).toBeGreaterThan(GMAIL_LIMIT);
+    expect(email.notes.filter((n) => /Gmail cuts/.test(n))).toHaveLength(1);
   });
 });
 

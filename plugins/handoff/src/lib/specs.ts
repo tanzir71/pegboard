@@ -71,6 +71,33 @@ export const SPEC_COLOURS: ReadonlyArray<{ name: string; hex: string }> = [
 
 const label = (value: number) => String(round2(value));
 
+/** About the size of a drawn label: 10 px digits with 4 px at the sides. */
+const LABEL_HEIGHT = 16;
+const labelWidth = (text: string) => text.length * 6.5 + 8;
+
+/**
+ * Where the number of a band goes. In the middle when it fits. A thin padding band pushes its number outwards and a
+ * thin gap in a row hangs it below, so the numbers do not cover the words they stand next to.
+ */
+export function bandLabel(band: SpecBand, side: 'top' | 'right' | 'bottom' | 'left' | 'row' | 'column'): SpecLabel {
+  const text = label(band.value);
+  const middle: SpecLabel = { text, x: band.x + band.width / 2, y: band.y + band.height / 2, anchorX: 'center', anchorY: 'middle' };
+  if (side === 'column') return middle;
+  if (side === 'top') return band.height >= LABEL_HEIGHT ? middle : { ...middle, y: band.y + band.height, anchorY: 'bottom' };
+  if (side === 'bottom') return band.height >= LABEL_HEIGHT ? middle : { ...middle, y: band.y, anchorY: 'top' };
+  if (band.width >= labelWidth(text)) return middle;
+  if (side === 'left') return { ...middle, x: band.x + band.width, anchorX: 'right' };
+  if (side === 'right') return { ...middle, x: band.x, anchorX: 'left' };
+  return { ...middle, y: band.y + band.height, anchorY: 'top' };
+}
+
+/** Which side of its frame a band is on, or the direction of the frame for a gap. */
+function bandSide(node: SnapNode, band: SpecBand, ox: number, oy: number): 'top' | 'right' | 'bottom' | 'left' | 'row' | 'column' {
+  if (band.kind === 'gap') return node.layout.mode === 'row' ? 'row' : 'column';
+  if (band.width === node.width) return band.y === oy ? 'top' : 'bottom';
+  return band.x === ox ? 'left' : 'right';
+}
+
 function dimensionMarks(width: number, height: number): { lines: SpecLine[]; labels: SpecLabel[] } {
   const o = DIMENSION_OFFSET;
   const half = TICK / 2;
@@ -162,7 +189,7 @@ export function planSpecs(root: SnapNode, options: SpecOptions): SpecPlan {
           return;
         }
         plan.bands.push(band);
-        plan.labels.push({ text: label(band.value), x: band.x + band.width / 2, y: band.y + band.height / 2, anchorX: 'center', anchorY: 'middle' });
+        plan.labels.push(bandLabel(band, bandSide(node, band, ox, oy)));
       }
     }
     for (const child of node.children) {

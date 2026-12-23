@@ -7,7 +7,9 @@ import { pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { ModelStrip, hasKey, useLlmSettings } from '../components/KeySettings';
 import { Marked, oneLine } from '../components/Marked';
+import { StyleGuideRow, useStyleGuide } from '../components/StyleGuide';
 import { useShow } from '../components/show';
+import { leftOut } from '../components/variables';
 import { askJson } from '../lib/llm';
 import { ISSUE_KINDS, buildProofUnits, countKinds, fixesFor, groupIssues, proofChunks, runProofread, statusesFrom, type Issue, type IssueKind, type IssueStatus, type ProofGather, type ProofOutcome, type ProofReply } from '../lib/proofread';
 
@@ -47,6 +49,7 @@ export function Proofread() {
   const show = useShow();
   const selection = useSelection();
   const [llm, setLlm, llmReady] = useLlmSettings();
+  const [guide, setGuide] = useStyleGuide();
   const [stored, setStored] = useStored<Settings>('proofread.settings', DEFAULTS);
   const settings: Settings = { ...DEFAULTS, ...stored };
   const patch = (next: Partial<Settings>) => setStored({ ...settings, ...next });
@@ -87,6 +90,7 @@ export function Proofread() {
         layers: gathered.layers,
         language: settings.language,
         style: settings.style,
+        guide,
         ask: (request) => askJson<ProofReply>(llm, request),
         onProgress: setProgress,
         cancelled: () => stop.current,
@@ -100,6 +104,7 @@ export function Proofread() {
 
   if (outcome) return <Issues outcome={outcome} onBack={() => setOutcome(null)} />;
 
+  const variables = gathered && gathered.bound > 0 ? `${leftOut(gathered.bound)} Changing the variable changes ${gathered.bound === 1 ? 'it' : 'them'}.` : '';
   const inSelection = gathered !== null && gathered.scope === 'selection';
   const where = inSelection ? pluralize(selection.count, 'selected layer') : selection.pageName || 'This page';
   return (
@@ -122,8 +127,8 @@ export function Proofread() {
         {gathered && gathered.truncated && <Notice kind="warn">There is a lot of text, so only the first part was read. Check it in smaller selections.</Notice>}
       </div>
       <Body flush>
-        {gathered && gathered.layers.length === 0 && <Empty icon="text" title="No text to check" hint="Select frames or text layers, or clear the selection to check the whole page." />}
-        {gathered && gathered.layers.length > 0 && units.length === 0 && <Empty icon="text" title="Nothing to proofread" hint="There are only numbers, symbols or placeholders here." />}
+        {gathered && gathered.layers.length === 0 && <Empty icon="text" title="No text to check" hint={variables || 'Select frames or text layers, or clear the selection to check the whole page.'} />}
+        {gathered && gathered.layers.length > 0 && units.length === 0 && <Empty icon="text" title="Nothing to proofread" hint={`There are only numbers, symbols or placeholders here. ${variables}`.trim()} />}
         {units.length > 0 && (
           <>
             <SectionHeader inset title={`${pluralize(units.length, 'string')} to check`} meta={where} />
@@ -146,9 +151,13 @@ export function Proofread() {
             ))}
             {units.length > LIST_ROWS && <div class="copy-note">And {units.length - LIST_ROWS} more.</div>}
             {gathered && gathered.hidden > 0 && <div class="copy-note">{pluralize(gathered.hidden, 'hidden layer')} left out.</div>}
+            {variables !== '' && <div class="copy-note">{variables}</div>}
           </>
         )}
       </Body>
+      <div class="copy-model copy-guide">
+        <StyleGuideRow guide={guide} onChange={setGuide} disabled={running} />
+      </div>
       <ModelStrip settings={llm} onChange={setLlm} ready={llmReady} disabled={running} note={units.length > 0 ? `Sent to api.anthropic.com in ${pluralize(requests, 'request')}` : 'Text goes to api.anthropic.com and nowhere else'} />
       <Footer meta={gathered ? (inSelection ? 'Checks the selection' : 'Checks the whole page') : ''}>
         {running ? (

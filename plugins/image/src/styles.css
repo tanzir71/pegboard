@@ -28,6 +28,11 @@
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
 }
+/* Traces are often black, so in the dark theme they keep a light grid, like the paper under their thumbnails. */
+.figma-dark .image-split-layer.is-after.is-checker {
+  --bg: #f5f5f5;
+  --bg-secondary: #e6e6e6;
+}
 .image-split-handle {
   position: absolute;
   top: 0;
@@ -88,45 +93,244 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The result stays in sight while the settings under it scroll. */
+.image-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: -12px -12px -4px;
+  padding: 12px 12px 4px;
+  background: var(--bg);
+}
+.image-stage-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.image-add {
+  padding-top: 4px;
+}
+
 /* Rows of settings that belong together sit without the usual gap between them. */
 .image-group {
   display: flex;
   flex-direction: column;
 }
 
-/* Filters: one row per filter. */
+/* Filters: one line per effect, with all its settings under it when open. */
+.image-filter {
+  border-radius: 5px;
+  scroll-margin: 210px 0 8px;
+}
 .image-filter-head {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 32px;
 }
-.image-filter-head > .k-prop {
+.image-filter-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--icon-tertiary);
+  cursor: grab;
+  touch-action: none;
+}
+.image-filter-grip:hover {
+  color: var(--icon);
+}
+.image-filter-name {
   flex: 1;
   min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.image-filter-head > .k-prop > .k-label {
-  width: 70px;
-  color: var(--text);
-}
-.image-filter.is-off .k-prop {
-  opacity: 0.4;
-  pointer-events: none;
-}
-.image-filter-tools {
-  display: flex;
+.image-filter-lead {
   flex: none;
+  width: 142px;
+}
+.image-filter-lead .k-prop-value {
+  min-width: 42px;
+}
+.image-filter.is-open .image-filter-name {
+  font-weight: 600;
+}
+.image-filter.is-off .image-filter-name,
+.image-filter.is-off .image-filter-lead,
+.image-filter.is-off .image-filter-more {
+  opacity: 0.4;
+}
+.image-group.is-moving {
+  cursor: grabbing;
+}
+.image-group.is-moving .image-filter-grip {
+  cursor: grabbing;
+}
+.image-filter.is-lifted {
+  background: var(--bg-selected);
 }
 .image-filter-more {
   display: flex;
   flex-direction: column;
-  padding: 0 64px 4px 24px;
+  padding: 0 24px 8px 34px;
 }
 .image-filter-more > .k-field {
   min-height: 32px;
 }
-.image-filter-more .k-label {
-  width: 70px;
+.image-naming {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+}
+.image-naming > .k-field {
+  flex: 1;
+}
+
+/* A curve to drag, over the tones of the picture. */
+.image-curve {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+.image-curve-plot {
+  display: block;
+  width: 100%;
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--icon);
+  overflow: visible;
+  touch-action: none;
+  cursor: crosshair;
+}
+.image-curve-plot.is-red {
+  color: var(--data-6);
+}
+.image-curve-plot.is-green {
+  color: var(--data-3);
+}
+.image-curve-plot.is-blue {
+  color: var(--data-1);
+}
+.image-curve-hill {
+  fill: var(--bg-tertiary);
+}
+.image-curve-grid {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.image-curve-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.image-curve-point {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  cursor: grab;
+}
+.image-curve-point.is-selected {
+  fill: var(--bg-brand);
+  stroke: var(--bg-brand);
+}
+.image-curve-foot {
+  display: flex;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+.image-curve-foot > span {
+  flex: 1;
+}
+
+/* A handful of colours on one line. */
+.image-colours-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.image-colours-list > .k-colorinput {
+  width: 20px;
+  height: 20px;
+}
+.image-colours-list > .k-colorinput.is-selected {
+  outline: 2px solid var(--border-selected);
+}
+
+/* Every effect as a picture, under a search that stays put. */
+.image-effects-bar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+.image-effects-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -8px;
+}
+.image-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.image-effects-search > .k-field {
+  flex: 1;
+}
+.image-presets-groups.is-wrapped {
+  flex-wrap: wrap;
+}
+
+/* A dot on the picture that can be dragged, such as the centre of a swirl. */
+.image-split-point {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--bg-brand);
+  box-shadow: var(--shadow-float);
+  cursor: grab;
+  touch-action: none;
+}
+.image-split-handle.is-low {
+  place-items: end center;
+  padding-bottom: 10px;
+}
+/* Which of several selected images is shown. */
+.image-pager {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 2px;
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Noise: the raw tile on one side, the tile laid over a sample on the other. */
@@ -172,6 +376,43 @@
   margin: -10px 0 0 -10px;
   outline: 2px solid var(--border-selected);
 }
+/* Trace: the colours found, each one a button. */
+.image-inks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.image-inks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.image-ink {
+  position: relative;
+  flex: 1 1 18px;
+  height: 20px;
+  min-width: 18px;
+  max-width: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  overflow: hidden;
+  cursor: pointer;
+}
+.image-ink.is-selected {
+  outline: 2px solid var(--border-selected);
+  outline-offset: 1px;
+}
+.image-ink.is-out {
+  opacity: 0.6;
+}
+.image-ink.is-out::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+}
 /* Shadows: the sample card, and a small one per preset. */
 .image-shadow-card {
   width: 124px;
@@ -198,8 +439,41 @@
   width: 100%;
   height: 100%;
 }
+/* The light: a sun that is dragged round the edge of the stage. */
+.image-light {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.image-light-sun {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+  cursor: grab;
+}
+.image-light-sun:active {
+  cursor: grabbing;
+}
+.image-long {
+  display: block;
+}
+.image-long-shape {
+  fill: #ffffff;
+}
+.image-shadow-ground .image-long {
+  background: #e6e6e6;
+}
 /* A shadow cannot be judged on a dark ground, so in the dark theme the samples sit on a light one. */
 .figma-dark .k-preview:has(.image-shadow-card),
+.figma-dark .k-preview:has(.image-long),
 .figma-dark .image-tool.is-shadows .image-tool-picture,
 .figma-dark .image-shadow-ground {
   background: #e6e6e6;
@@ -304,6 +578,37 @@
   height: 100%;
   min-height: 0;
   object-fit: cover;
+}
+/* A look the person saved can be deleted from its corner. */
+.image-preset-own {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.image-presets-strip > .image-preset-own {
+  width: 76px;
+}
+.image-preset-own > .image-preset {
+  width: 100%;
+}
+.image-preset-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--icon);
+  opacity: 0;
+}
+.image-preset-own:hover .image-preset-remove,
+.image-preset-remove:focus-visible {
+  opacity: 1;
 }
 .image-preset-label {
   overflow: hidden;
