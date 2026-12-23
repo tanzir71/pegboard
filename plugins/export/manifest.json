@@ -10,11 +10,22 @@
   "menu": [
     { "name": "All tools", "command": "home" },
     { "separator": true },
-    { "name": "Compress", "command": "compress" },
+    { "name": "PDF from frames", "command": "combine:pdf" },
+    { "name": "PowerPoint from frames", "command": "combine:pptx" },
+    { "name": "GIF from frames", "command": "combine:gif" },
+    { "name": "One picture from frames", "command": "combine:image" },
+    { "name": "Portfolio shots", "command": "shots" },
+    { "name": "Saved exports", "command": "saved" },
+    { "name": "PowerPoint to frames", "command": "deck" },
+    { "separator": true },
     { "name": "Batch export", "command": "batch" },
-    { "name": "PDF", "command": "pdf" },
-    { "name": "Slides", "command": "slides" },
+    { "name": "Resize for social, ads and stores", "command": "resize" },
+    { "name": "Compress", "command": "compress" },
     { "name": "Favicons", "command": "favicons" },
+    { "separator": true },
     { "name": "Compare", "command": "compare" }
+  ],
+  "relaunchButtons": [
+    { "name": "Run saved exports", "command": "saved" }
   ]
 }

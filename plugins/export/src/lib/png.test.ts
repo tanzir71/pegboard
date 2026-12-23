@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pngSize, sniff } from './image';
-import { crc32, decodePng, encodePng, isCompletePng, plainPng, pngColourType, recompressPng } from './png';
+import { crc32, decodePng, encodePng, hasAlphaChannel, isCompletePng, plainPng, pngColourType, recompressPng } from './png';
 
 /** Deterministic noise, so tests do not depend on Math.random. */
 function noise(seed: number): () => number {
@@ -90,6 +90,16 @@ describe('encodePng', () => {
 
   it('rejects data of the wrong length', () => {
     expect(() => encodePng(new Uint8Array(10), 48, 32, 0)).toThrow('Pixel data does not match the image size.');
+  });
+});
+
+describe('pictures without an alpha channel', () => {
+  it('keeps the colours and drops the channel', () => {
+    const rgba = new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 9, 8, 7, 255]);
+    const png = plainPng(rgba, 2, 2, true);
+    expect(hasAlphaChannel(png)).toBe(false);
+    expect(hasAlphaChannel(plainPng(rgba, 2, 2))).toBe(true);
+    expect(Array.from(decodePng(png).rgba)).toEqual(Array.from(rgba));
   });
 });
 

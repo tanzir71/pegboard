@@ -65,17 +65,29 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
-/** A straightforward 8-bit RGBA PNG: no palette, no row filters. The fallback when UPNG cannot write a file. */
-export function plainPng(rgba: Uint8Array | Uint8ClampedArray, width: number, height: number): Uint8Array {
+/** A straightforward 8-bit PNG: no palette, no row filters. The fallback when UPNG cannot write a file. `opaque` leaves out the alpha channel. */
+export function plainPng(rgba: Uint8Array | Uint8ClampedArray, width: number, height: number, opaque = false): Uint8Array {
   const header = new Uint8Array(13);
   const view = new DataView(header.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
   header[8] = 8; // bit depth
-  header[9] = 6; // RGBA
-  const stride = width * 4;
+  header[9] = opaque ? 2 : 6; // RGB or RGBA
+  const stride = width * (opaque ? 3 : 4);
   const raw = new Uint8Array((stride + 1) * height);
-  for (let y = 0; y < height; y++) raw.set(rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  for (let y = 0; y < height; y++) {
+    let at = y * (stride + 1) + 1;
+    if (!opaque) {
+      raw.set(rgba.subarray(y * stride, (y + 1) * stride), at);
+      continue;
+    }
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      raw[at++] = rgba[from];
+      raw[at++] = rgba[from + 1];
+      raw[at++] = rgba[from + 2];
+    }
+  }
   const parts = [new Uint8Array(SIGNATURE), chunk('IHDR', header), chunk('IDAT', zlibSync(raw, { level: 9 })), chunk('IEND', new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
   let at = 0;
@@ -112,6 +124,11 @@ export function encodePng(rgba: Uint8Array | Uint8ClampedArray, width: number, h
   return plainPng(new Uint8Array(reduced), width, height);
 }
 
+/** The same picture in at most `colours` colours, as RGBA. */
+export function reduceColours(rgba: Uint8Array | Uint8ClampedArray, colours: number): Uint8Array {
+  return new Uint8Array(upng.quantize([ownBuffer(new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength))], colours).bufs[0]);
+}
+
 /** Decode a PNG and write it again, smaller. Returns the pixel size too so callers need no second decode. */
 export function recompressPng(bytes: Uint8Array, colours: number): { bytes: Uint8Array; width: number; height: number } {
   const image = decodePng(bytes);
@@ -122,3 +139,6 @@ export function recompressPng(bytes: Uint8Array, colours: number): { bytes: Uint
 export function pngColourType(bytes: Uint8Array): number {
   return bytes[25];
 }
+
+/** True when a PNG has an alpha channel, whatever is in it. */
+export const hasAlphaChannel = (png: Uint8Array): boolean => pngColourType(png) === 4 || pngColourType(png) === 6;

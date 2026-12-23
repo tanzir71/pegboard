@@ -28,7 +28,7 @@ const SHOTS = [
   { plugin: 'copy', tool: 'find', name: 'copy-find' },
   { plugin: 'tidy', tool: 'rename', name: 'tidy-rename' },
   { plugin: 'handoff', tool: 'code', name: 'handoff-code' },
-  { plugin: 'export', tool: 'compress', name: 'export-compress' },
+  { plugin: 'export', tool: 'combine', name: 'export-combine' },
   { plugin: 'assets', tool: 'icons', name: 'assets-icons' },
   { plugin: 'assets', tool: 'mockups', name: 'assets-mockups' },
   { plugin: 'draw', tool: 'charts', name: 'draw-charts' },
@@ -68,7 +68,8 @@ if (suites.length > 0) {
   shots = [];
   for (const plugin of suites) {
     const manifest = JSON.parse(readFileSync(join(root, 'plugins', plugin, 'manifest.json'), 'utf8'));
-    const ids = manifest.menu.filter((m) => m.command && m.command !== 'home').map((m) => m.command);
+    // "combine:pdf" opens the tool "combine" at one of its settings.
+    const ids = new Set(manifest.menu.filter((m) => m.command && m.command !== 'home').map((m) => m.command.split(':')[0]));
     shots.push({ plugin, tool: '', name: `${plugin}-home` });
     for (const tool of ids) shots.push({ plugin, tool, name: `${plugin}-${tool}` });
   }

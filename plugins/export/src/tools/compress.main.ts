@@ -11,7 +11,7 @@ export interface ManyExport {
 
 export const compressHandlers = {
   'compress.list': (): LayerList => selectedLayers('render'),
-  /** One layer as PNG at the scale asked for, capped at 4096 px a side. */
+  /** One layer as PNG at the scale asked for. */
   'compress.export': (p: { id: string; scale: number }): Promise<ExportedFile> => exportLayer({ id: p.id, format: 'PNG', scale: p.scale, bounds: 'render' }),
 
   /**

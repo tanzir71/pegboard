@@ -1,7 +1,6 @@
 // Writes a PowerPoint file (.pptx) from scratch: an OOXML package of XML parts and PNG media, zipped with fflate.
 // Every builder here is a pure function. Lengths are in EMU (914400 to the inch), the unit the format uses.
 import { strToU8, zipSync, type Zippable } from 'fflate';
-import { fileBase } from './paths';
 import { containRect } from './scale';
 import type { TextBox, TextRun } from './types';
 
@@ -46,13 +45,6 @@ export interface FramePlacement {
 export function placeFrame(size: SlideSize, widthPx: number, heightPx: number): FramePlacement {
   const r = containRect(widthPx, heightPx, size.cx, size.cy);
   return { x: Math.round(r.x), y: Math.round(r.y), cx: Math.round(r.width), cy: Math.round(r.height), emuPerPx: widthPx > 0 ? r.width / widthPx : EMU_PER_PX };
-}
-
-/** How many frames after the first have another shape, and so will sit on their slide with bars beside them. */
-export function otherShapes(frames: ReadonlyArray<{ width: number; height: number }>): number {
-  if (frames.length === 0) return 0;
-  const ratio = frames[0].width / frames[0].height;
-  return frames.filter((f) => Math.abs(f.width / f.height - ratio) > ratio * 0.005).length;
 }
 
 export const pxToEmu = (px: number, emuPerPx = EMU_PER_PX): number => Math.round(px * emuPerPx);
@@ -405,8 +397,4 @@ export function buildPptx(deck: Deck): Uint8Array {
     tree[part.path] = typeof part.data === 'string' ? [strToU8(part.data), { level: 6 }] : [part.data, { level: 0 }];
   }
   return zipSync(tree);
-}
-
-export function pptxFileName(title: string, firstFrame: string): string {
-  return `${fileBase(title, firstFrame, 'slides')}.pptx`;
 }

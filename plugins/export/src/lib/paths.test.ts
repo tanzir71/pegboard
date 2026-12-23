@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CUSTOM, PRESETS, applyCase, cleanSegment, defaultSuffix, fillPattern, planFiles, treeRows, treeText, unknownTokens, type NameOptions, type SourceLayer, type Variant } from './paths';
+import { PLACE_LIMIT } from './scale';
 
 const layer = (id: string, name: string, width = 24, height = 24, page = 'Icons'): SourceLayer => ({ id, name, width, height, page });
 const opts = (o: Partial<NameOptions> = {}): NameOptions => ({ pattern: '{name}', nameCase: 'keep', folders: false, ...o });
@@ -143,6 +144,15 @@ describe('collisions', () => {
     expect(out.renamedLayers).toBe(0);
   });
 
+  it('stays quick with thousands of layers of one name', () => {
+    const many = Array.from({ length: 8000 }, (_, i) => layer(String(i), i % 2 === 0 ? 'Vector' : 'vector'));
+    const start = performance.now();
+    const out = planFiles(many, PRESETS.ios.variants, opts());
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(new Set(out.files.map((f) => f.path.toLowerCase())).size).toBe(24000);
+    expect(out.files[out.files.length - 1].path).toBe('vector-8000@3x.png');
+  });
+
   it('has no clash when the pattern already separates layers', () => {
     const out = planFiles([layer('1', 'icon', 24, 24, 'A'), layer('2', 'icon', 24, 24, 'B')], [PRESETS.ios.variants[0]], opts({ pattern: '{page}/{name}' }));
     expect(out.files.map((f) => f.path)).toEqual(['A/icon.png', 'B/icon.png']);
@@ -150,14 +160,33 @@ describe('collisions', () => {
   });
 });
 
-describe('the 4096 px cap', () => {
+describe('section, file and date in a name', () => {
+  const inSection = { ...layer('1', 'Cover', 100, 100), section: 'Phase 1' };
+  const names = (pattern: string) => planFiles([inSection, layer('2', 'Loose', 100, 100)], [PRESETS.ios.variants[0]], opts({ pattern, file: 'Acme site', date: '2026-12-23' })).files.map((f) => f.path);
+  it('makes a folder for each section and leaves loose layers beside them', () => {
+    expect(names('{section}/{name}')).toEqual(['Phase 1/Cover.png', 'Loose.png']);
+    expect(names('{section}-{name}')).toEqual(['Phase 1-Cover.png', 'Loose.png']);
+    expect(names('{section}')).toEqual(['Phase 1.png', 'Loose.png']);
+  });
+  it('fills in the file and the day', () => {
+    expect(names('{file} {date}/{name}')).toEqual(['Acme site 2026-12-23/Cover.png', 'Acme site 2026-12-23/Loose.png']);
+  });
+});
+
+describe('the size limit', () => {
   it('lowers the scale of large layers and says so', () => {
-    const out = planFiles([layer('1', 'Poster', 2000, 3000)], PRESETS.ios.variants, opts({ pattern: '{name}-{w}x{h}' }));
+    const out = planFiles([layer('1', 'Poster', 2000, 3000)], PRESETS.ios.variants, opts({ pattern: '{name}-{w}x{h}' }), PLACE_LIMIT);
     expect(out.files.map((f) => f.capped)).toEqual([false, true, true]);
     expect(out.capped).toBe(2);
     expect(out.files[2].scale).toBeCloseTo(1.3653, 4);
     expect(out.files[2].height).toBeLessThanOrEqual(4096);
     expect(out.files[0].path).toBe('Poster-2000x3000.png');
+  });
+
+  it('leaves a long page at 3x alone', () => {
+    const out = planFiles([layer('1', 'Landing', 1440, 5000)], PRESETS.ios.variants, opts());
+    expect(out.capped).toBe(0);
+    expect(out.files[2]).toMatchObject({ width: 4320, height: 15000 });
   });
 
   it('lowers the scale to a maximum width without calling that a cap', () => {

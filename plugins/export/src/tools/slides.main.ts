@@ -3,8 +3,8 @@
 import { firstSolid } from '@ofp/sandbox';
 import { rgbToHex } from '@ofp/shared';
 import { applyTextCase, boxFromTransform, letterSpacingPx, lineHeightPx, overlaps } from '../lib/slidetext';
-import type { ExportedFile, LayerInfo, LayerList, SlideExport, TextBox, TextRun } from '../lib/types';
-import { exportNode, findLayer, rectOf, selectedLayers, type Exportable } from './common.main';
+import type { ExportedFile, SlideExport, TextBox, TextRun } from '../lib/types';
+import { exportNode, findLayer, rectOf, type Exportable } from './common.main';
 
 const ALIGN: Record<string, TextBox['align']> = { LEFT: 'left', CENTER: 'center', RIGHT: 'right', JUSTIFIED: 'justify' };
 const VALIGN: Record<string, TextBox['valign']> = { TOP: 'top', CENTER: 'middle', BOTTOM: 'bottom' };
@@ -76,7 +76,18 @@ let closeHooked = false;
 interface Hidden {
   node: TextNode;
   opacity: number;
-  variableId: string | null;
+  variable: Variable | null;
+}
+
+/** The variable that sets a layer's opacity. null when there is none, or its library can no longer be reached. */
+async function opacityVariable(node: TextNode): Promise<Variable | null> {
+  const bound = node.boundVariables && node.boundVariables.opacity;
+  if (!bound) return null;
+  try {
+    return await figma.variables.getVariableByIdAsync(bound.id);
+  } catch (_err) {
+    return null;
+  }
 }
 
 /**
@@ -84,11 +95,17 @@ interface Hidden {
  * layer drops out of auto layout and the frame would reflow; a transparent one keeps its place.
  */
 async function exportWithout(frame: Exportable, texts: ReadonlyArray<TextNode>, scale: number): Promise<ExportedFile> {
+  // Read before anything is hidden: when the plugin is closed, restoring has to finish at once.
+  const variables: Array<Variable | null> = [];
+  for (const node of texts) variables.push(await opacityVariable(node));
   const hidden: Hidden[] = [];
   const restore = () => {
-    for (const h of hidden) {
+    for (const { node, opacity, variable } of hidden) {
       try {
-        if (!h.node.removed) h.node.opacity = h.opacity;
+        if (node.removed) continue;
+        node.opacity = opacity;
+        // Setting a value by hand detached the variable.
+        if (variable) node.setBoundVariable('opacity', variable);
       } catch (_err) {
         // Keep going: one layer that cannot be restored must not stop the others.
       }
@@ -100,49 +117,19 @@ async function exportWithout(frame: Exportable, texts: ReadonlyArray<TextNode>, 
   }
   pendingRestores.add(restore);
   try {
-    for (const node of texts) {
-      const bound = node.boundVariables && node.boundVariables.opacity;
-      hidden.push({ node, opacity: node.opacity, variableId: bound ? bound.id : null });
+    texts.forEach((node, i) => {
+      if (node.removed) return;
+      hidden.push({ node, opacity: node.opacity, variable: variables[i] });
       node.opacity = 0;
-    }
+    });
     return await exportNode(frame, { format: 'PNG', scale, bounds: 'box' });
   } finally {
     restore();
     pendingRestores.delete(restore);
-    // Setting a value by hand detaches a variable. Attach it again.
-    for (const h of hidden) {
-      if (!h.variableId) continue;
-      try {
-        const variable = await figma.variables.getVariableByIdAsync(h.variableId);
-        if (variable && !h.node.removed) h.node.setBoundVariable('opacity', variable);
-      } catch (_err) {
-        // The variable is gone or belongs to a library that is no longer reachable. The value itself is restored.
-      }
-    }
   }
 }
 
-/** A frame in the slide list, with how many visible text layers it holds. */
-export interface SlideLayer extends LayerInfo {
-  texts: number;
-}
-
-export interface SlideList extends LayerList {
-  layers: SlideLayer[];
-}
-
 export const slidesHandlers = {
-  'slides.list': (): SlideList => {
-    const list = selectedLayers('box');
-    const byId = new Map<string, SceneNode>();
-    for (const node of figma.currentPage.selection) byId.set(node.id, node);
-    const layers = list.layers.map((layer) => {
-      const node = byId.get(layer.id);
-      return Object.assign({}, layer, { texts: node ? visibleTexts(node).filter((t) => t.characters.length > 0).length : 0 });
-    });
-    return { layers, skipped: list.skipped, p3: list.p3 };
-  },
-
   /** One frame as a slide: its picture, and in text mode the text boxes that go on top of it. */
   'slides.export': async (p: { id: string; mode: 'image' | 'text'; scale: number }): Promise<SlideExport> => {
     const frame = await findLayer(p.id);

@@ -1,7 +1,7 @@
 // Batch export naming: presets, the file-name pattern, folders, collisions and the preview tree.
 // Pure functions only. The panel shows exactly what planFiles returns, and the zip is written from it.
 import { camelCase, kebabCase, pascalCase, snakeCase } from '@ofp/shared';
-import { capScale, exportSize, resolveScale, scaleLabel } from './scale';
+import { EXPORT_LIMIT, capScale, exportSize, resolveScale, scaleLabel, type Limit } from './scale';
 
 export type BatchFormat = 'png' | 'jpg' | 'webp' | 'svg' | 'pdf';
 export type NameCase = 'keep' | 'kebab' | 'snake' | 'camel' | 'pascal';
@@ -58,7 +58,7 @@ export const PRESETS: Record<Exclude<PresetId, 'custom'>, Preset> = {
 
 export const DEFAULT_CUSTOM: Variant[] = [png(1), png(2, '@{scale}')];
 
-export const TOKENS = ['name', 'scale', 'w', 'h', 'page'] as const;
+export const TOKENS = ['name', 'n', 'scale', 'w', 'h', 'page', 'section', 'file', 'date'] as const;
 
 export interface NameOptions {
   /** File name without extension, built from tokens: "{name}", "{page}/{name}-{w}x{h}". A slash makes a folder. */
@@ -68,6 +68,9 @@ export interface NameOptions {
   folders: boolean;
   /** Names must start with a letter (Android resources). Others get "img_" in front. */
   letterFirst?: boolean;
+  /** What {file} and {date} become. */
+  file?: string;
+  date?: string;
 }
 
 export interface SourceLayer {
@@ -76,6 +79,7 @@ export interface SourceLayer {
   width: number;
   height: number;
   page: string;
+  section?: string;
 }
 
 export interface PlannedFile {
@@ -86,7 +90,7 @@ export interface PlannedFile {
   format: BatchFormat;
   /** The scale asked for. */
   requestedScale: number;
-  /** The scale used, after the 4096 px cap. */
+  /** The scale used, after the size limit. */
   scale: number;
   width: number;
   height: number;
@@ -159,7 +163,7 @@ interface Draft {
   stem: string;
   tail: string;
   variant: Variant;
-  /** The scale after the variant's own width limit, before the 4096 px cap. */
+  /** The scale after the variant's own width limit, before the size limit. */
   wanted: number;
   scale: number;
   width: number;
@@ -177,19 +181,25 @@ function nameSegments(layer: SourceLayer, options: NameOptions): string[] {
   return cleaned;
 }
 
-function draft(layer: SourceLayer, variant: Variant, options: NameOptions): Draft {
+function draft(layer: SourceLayer, place: string, variant: Variant, options: NameOptions, limit: Limit): Draft {
   const raster = isRaster(variant.format);
-  const wanted = raster ? resolveScale(layer.width, layer.height, variant.scale, variant.maxWidth || 0, Infinity) : 1;
-  const scale = raster ? capScale(layer.width, layer.height, wanted) : 1;
+  const wanted = raster ? resolveScale(layer.width, layer.height, variant.scale, variant.maxWidth || 0) : 1;
+  const scale = raster ? capScale(layer.width, layer.height, wanted, limit) : 1;
   const size = exportSize(layer.width, layer.height, scale);
   const values: Record<string, string> = {
     name: nameSegments(layer, options).join('/'),
+    n: place,
     scale: scaleLabel(scale),
     w: String(size.width),
     h: String(size.height),
     page: cleanSegment(applyCase(layer.page, options.nameCase) || 'page'),
+    section: cleanSegment(applyCase(layer.section || '', options.nameCase)),
+    file: cleanSegment(applyCase(options.file || 'file', options.nameCase)),
+    date: options.date || '',
   };
-  const pattern = options.pattern.trim() === '' ? '{name}' : options.pattern;
+  let pattern = options.pattern.trim() === '' ? '{name}' : options.pattern;
+  // A layer in no section drops the token together with the dash or slash after it.
+  if (!layer.section) pattern = pattern.replace(/\{section\}[\s_/-]*/g, '') || '{name}';
   const segments = fillPattern(pattern, values)
     .split('/')
     .map((s) => s.trim())
@@ -219,17 +229,24 @@ function joinPath(d: Draft, stem: string, extra = ''): string {
  * When two layers would write the same path, the later layer gets a number after its name on all of its files
  * ("icon-2.png", "icon-2@2x.png"). When one layer's own variants clash, the later file gets the number.
  */
-export function planFiles(layers: ReadonlyArray<SourceLayer>, variants: ReadonlyArray<Variant>, options: NameOptions): Plan {
+export function planFiles(layers: ReadonlyArray<SourceLayer>, variants: ReadonlyArray<Variant>, options: NameOptions, limit: Limit = EXPORT_LIMIT): Plan {
   const taken = new Set<string>();
+  /** The number to try first for layers of one name, so a thousand icons called "Vector" do not each count from 1. */
+  const next = new Map<string, number>();
   const files: PlannedFile[] = [];
   const joiner = options.nameCase === 'snake' ? '_' : '-';
   let renamedLayers = 0;
   let capped = 0;
 
-  for (const layer of layers) {
-    const drafts = variants.map((v) => draft(layer, v, options));
+  // As many digits as the last number has, so a file manager lists them in this order.
+  const digits = Math.max(2, String(layers.length).length);
+
+  for (let at = 0; at < layers.length; at++) {
+    const layer = layers[at];
+    const drafts = variants.map((v) => draft(layer, String(at + 1).padStart(digits, '0'), v, options, limit));
     if (drafts.length === 0) continue;
-    for (let n = 1; ; n++) {
+    const same = drafts.map((d) => `${d.stem}\n${joinPath(d, d.stem)}`).join('\n').toLowerCase();
+    for (let n = next.get(same) || 1; ; n++) {
       const own = new Set<string>();
       const paths: string[] = [];
       const bumped: boolean[] = [];
@@ -246,6 +263,7 @@ export function planFiles(layers: ReadonlyArray<SourceLayer>, variants: Readonly
         bumped.push(dup > 1);
       }
       if (paths.some((p) => taken.has(p.toLowerCase()))) continue;
+      next.set(same, n + 1);
       if (n > 1) renamedLayers++;
       drafts.forEach((d, i) => {
         taken.add(paths[i].toLowerCase());

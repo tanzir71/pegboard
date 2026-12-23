@@ -25,7 +25,7 @@
 <script>
 // Query: plugin=<folder> (required), tool=<id>[,<id>...] (optional, one frame each), theme=light|dark,
 // bare=1 (panel only, for screenshots), press=<label> (press that button once the panel is up),
-// height=<px> (a taller panel, to see all of a long one).
+// height=<px> (a taller panel, to see all of a long one). A tool can carry a start value: tool=combine:gif.
 const q = new URLSearchParams(location.search);
 const plugin = q.get('plugin') || 'tokens';
 const tools = (q.get('tool') || '').split(',');
@@ -36,6 +36,17 @@ document.getElementById('bar').textContent = `plugins/${plugin}/dist/ui.html · 
 
 const storage = {};
 const selection = { count: 2, names: ['Card / Pricing', 'Card / Teams'], types: ['FRAME'], pageName: 'Page 1' };
+
+// An answer can depend on the call: { "$by": ["tool", "params.scope.kind"], "cases": { "combine": … }, "else": … }.
+// The first path whose value names a case wins.
+function answer(fixture, call) {
+  if (!fixture || !fixture.$by) return fixture;
+  for (const path of fixture.$by) {
+    const value = path.split('.').reduce((at, key) => (at === undefined || at === null ? at : at[key]), call);
+    if (value in fixture.cases) return answer(fixture.cases[value], call);
+  }
+  return answer(fixture.else, call);
+}
 
 async function main() {
   let fixtures = {};
@@ -91,7 +102,7 @@ async function main() {
     if (msg.method === 'storage.get') return reply({ ok: true, result: storage[msg.params] });
     if (msg.method === 'storage.set') { storage[msg.params.key] = msg.params.value; return reply({ ok: true }); }
     if (msg.method === 'notify' || msg.method === 'resize' || msg.method === 'close') return reply({ ok: true });
-    if (msg.method in fixtures) return reply({ ok: true, result: fixtures[msg.method] });
+    if (msg.method in fixtures) return reply({ ok: true, result: answer(fixtures[msg.method], { tool: entry.tool, params: msg.params }) });
     reply({ ok: false, error: `Preview has no answer for ${msg.method}` });
   });
 }

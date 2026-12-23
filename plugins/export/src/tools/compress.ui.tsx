@@ -6,7 +6,7 @@ import { formatBytes, pluralize } from '@ofp/shared';
 import { client } from '../client';
 import { fileBase, planFiles, type PlannedFile, type Variant } from '../lib/paths';
 import { crc32 } from '../lib/png';
-import { MAX_SIDE } from '../lib/scale';
+import { WORK_LIMIT } from '../lib/scale';
 import type { LayerList } from '../lib/types';
 import { asBytes } from '../ui/bytes';
 import { nextFrame } from '../ui/canvas';
@@ -78,10 +78,10 @@ export function Compress() {
   const picks = usePicked(layers.map((l) => l.id));
   const thumbs = useThumbs(layers, round);
 
-  // The batch planner gives every layer a unique file name and the scale after the 4096 px cap.
+  // The batch planner gives every layer a unique file name and the scale after the size limit.
   const plan = useMemo(() => {
     const variant: Variant = { format: 'png', scale, suffix: scale === 1 && maxWidth === 0 ? '' : '@{scale}', folder: '', maxWidth };
-    return planFiles(layers, [variant], { pattern: '{name}', nameCase: 'keep', folders: false });
+    return planFiles(layers, [variant], { pattern: '{name}', nameCase: 'keep', folders: false }, WORK_LIMIT);
   }, [list, scale, maxWidth]);
   const fileOf = new Map<string, PlannedFile>();
   for (const file of plan.files) fileOf.set(file.layerId, file);
@@ -267,11 +267,11 @@ export function Compress() {
               <Field
                 type="number"
                 min={0}
-                max={MAX_SIDE}
+                max={WORK_LIMIT.side}
                 value={maxWidth > 0 ? String(maxWidth) : ''}
                 placeholder="No limit"
                 suffix="px"
-                onInput={(raw) => patch({ maxWidth: Math.min(MAX_SIDE, Math.max(0, Math.round(parseFloat(raw) || 0))) })}
+                onInput={(raw) => patch({ maxWidth: Math.min(WORK_LIMIT.side, Math.max(0, Math.round(parseFloat(raw) || 0))) })}
               />
             </div>
           </PropertyRow>
@@ -301,7 +301,7 @@ export function Compress() {
             const inAuto = auto.some((f) => f.layerId === layer.id);
             let sub = file ? `${file.width} \u00d7 ${file.height}` : '';
             let badge = <Badge>{inAuto || exporting ? '\u2014' : 'On export'}</Badge>;
-            let hint = file && file.capped ? 'Scale lowered so no side passes 4096 px.' : undefined;
+            let hint = file && file.capped ? 'Too large to compress at this scale, so the scale is lowered.' : undefined;
             if (r && r.ok) {
               const change = changeBadge(r.file.before, r.file.after);
               sub = sizeArrow(r.file.before, r.file.after) + (options.format === 'auto' ? ` \u00b7 ${KIND_NAME[r.file.kind]}` : '');

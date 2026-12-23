@@ -13,12 +13,26 @@ export interface LayerInfo {
   x: number;
   y: number;
   page: string;
+  /** The page's place in the file, so sets that span pages keep the file's order. */
+  pageAt?: number;
+  /** The section the layer sits in, for bookmarks. */
+  section?: string;
+  /** Two sections can have the same name. */
+  sectionId?: string;
 }
 
 export interface LayerList {
   layers: LayerInfo[];
-  /** Selected layers left out because they have no area or nothing visible. */
+  /** Layers left out because they have no area or nothing visible. */
   skipped: number;
+  /** Ids a saved export asks for that are no longer in the file. */
+  missing?: string[];
+  /** The one selected layer, when it is only a holder of frames: "use the frames inside it" is worth offering. */
+  inside?: { id: string; name: string; count: number };
+  /** Frames a rule passed over because Place made them. */
+  placed?: number;
+  /** The page that is open. */
+  at?: { id: string; name: string };
   /** True when the file's colour profile is Display P3. Raster exports are converted to sRGB. */
   p3: boolean;
 }
@@ -32,7 +46,7 @@ export interface ExportedFile {
   /** Pixel size of the export. For SVG and PDF this is the layer size in px. */
   width: number;
   height: number;
-  /** The scale used after the 4096 px cap. */
+  /** The scale used after the size limit. */
   scale: number;
 }
 

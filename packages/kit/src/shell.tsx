@@ -37,13 +37,15 @@ interface SuiteContext {
   selection: SelectionInfo;
   boot: BootInfo;
   toast: (message: string, error?: boolean) => void;
+  open: (id: string | null, start?: unknown) => void;
+  start: unknown;
 }
 
 const EMPTY_SELECTION: SelectionInfo = { count: 0, names: [], types: [], pageName: '' };
 const EMPTY_BOOT: BootInfo = { command: '', editorType: 'figma', selection: EMPTY_SELECTION, fileName: '' };
 const GROUP_TONES: Tone[] = ['brand', 'component', 'success', 'warning'];
 
-const Ctx = createContext<SuiteContext>({ selection: EMPTY_SELECTION, boot: EMPTY_BOOT, toast: () => undefined });
+const Ctx = createContext<SuiteContext>({ selection: EMPTY_SELECTION, boot: EMPTY_BOOT, toast: () => undefined, open: () => undefined, start: undefined });
 
 export function useSelection(): SelectionInfo {
   return useContext(Ctx).selection;
@@ -56,6 +58,19 @@ export function useBoot(): BootInfo {
 /** toast('Exported 12 frames') or toast('Could not read the file', true). */
 export function useToast(): (message: string, error?: boolean) => void {
   return useContext(Ctx).toast;
+}
+
+/** Opens another tool of the suite and hands it something to start from. null goes back to the list. */
+export function useOpenTool(): (id: string | null, start?: unknown) => void {
+  return useContext(Ctx).open;
+}
+
+/**
+ * What the tool was opened with: the value another tool handed over, or the part after the colon of a menu command
+ * such as "combine:pdf". undefined when it was opened from the list.
+ */
+export function useToolStart(): unknown {
+  return useContext(Ctx).start;
 }
 
 /** "3 layers selected", "Nothing selected", or the single layer name. For the footer readout. */
@@ -134,7 +149,7 @@ function Suite(props: { def: SuiteDef }) {
   const client = useMemo(() => createClient(), []);
   const [boot, setBoot] = useState<BootInfo>(EMPTY_BOOT);
   const [selection, setSelection] = useState<SelectionInfo>(EMPTY_SELECTION);
-  const [toolId, setToolId] = useState<string | null>(null);
+  const [at, setAt] = useState<{ id: string | null; start?: unknown }>({ id: null });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
@@ -142,7 +157,8 @@ function Suite(props: { def: SuiteDef }) {
     client.call('boot').then((info) => {
       setBoot(info);
       setSelection(info.selection);
-      if (info.command && def.tools.some((t) => t.id === info.command)) setToolId(info.command);
+      const [id, start] = info.command.split(':');
+      if (def.tools.some((t) => t.id === id)) setAt({ id, start });
     });
     return off;
   }, []);
@@ -153,8 +169,9 @@ function Suite(props: { def: SuiteDef }) {
     setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), error ? 5000 : 2800);
   }, []);
 
-  const ctx = useMemo(() => ({ selection, boot, toast }), [selection, boot, toast]);
-  const tool = def.tools.find((t) => t.id === toolId) ?? null;
+  const open = useCallback((id: string | null, start?: unknown) => setAt({ id, start }), []);
+  const ctx = useMemo(() => ({ selection, boot, toast, open, start: at.start }), [selection, boot, toast, at]);
+  const tool = def.tools.find((t) => t.id === at.id) ?? null;
 
   return (
     <Ctx.Provider value={ctx}>
@@ -162,15 +179,15 @@ function Suite(props: { def: SuiteDef }) {
         {tool ? (
           <>
             <div class="k-header is-tool">
-              <IconButton icon="chevron-left" label="All tools" onClick={() => setToolId(null)} />
+              <IconButton icon="chevron-left" label="All tools" onClick={() => open(null)} />
               <span class="k-heading">{tool.title}</span>
             </div>
             <tool.view />
           </>
         ) : def.gallery ? (
-          <def.gallery tools={def.tools} onOpen={setToolId} />
+          <def.gallery tools={def.tools} onOpen={open} />
         ) : (
-          <Home def={def} onOpen={setToolId} />
+          <Home def={def} onOpen={open} />
         )}
         <div class="k-toasts" aria-live="polite">
           {toasts.map((t) => (

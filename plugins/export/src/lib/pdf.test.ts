@@ -1,7 +1,7 @@
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { sniff } from './image';
-import { PRODUCER, buildPdf, pdfFileName, startPdf } from './pdf';
+import { PRODUCER, buildPdf, startPdf } from './pdf';
 
 /** A one-page PDF like the one Figma returns for a frame. */
 async function framePdf(width: number, height: number): Promise<Uint8Array> {
@@ -101,16 +101,5 @@ describe('startPdf', () => {
     const pdf = await startPdf({ title: '', author: '' });
     await expect(pdf.add({ kind: 'pdf', bytes: new Uint8Array([1, 2, 3]) })).rejects.toThrow('Figma returned a PDF that could not be read.');
     await expect(pdf.add({ kind: 'jpg', bytes: jpegHeader(10, 10), width: 0, height: 10 })).rejects.toThrow('A page needs a width and a height.');
-  });
-});
-
-describe('pdfFileName', () => {
-  it('uses the title, then the first frame, then a default', () => {
-    expect(pdfFileName('Q3 review', '01 Cover')).toBe('Q3 review.pdf');
-    expect(pdfFileName('  ', '01 Cover')).toBe('01 Cover.pdf');
-    expect(pdfFileName('', '')).toBe('frames.pdf');
-  });
-  it('removes characters a file name cannot hold', () => {
-    expect(pdfFileName('Deck: v2 / final?', '')).toBe('Deck- v2 - final.pdf');
   });
 });

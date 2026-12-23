@@ -1,31 +1,21 @@
 // Batch export, UI side: one row per layer with the files it becomes, sizes and formats as chips you toggle.
 // Every file name is planned first, so the panel shows exactly what the zip will hold.
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Badge, Body, Button, Chip, CodeBlock, Empty, Field, Footer, Icon, IconButton, Notice, Progress, PropertyRow, Row, Segmented, Select, Slider, Thumb, Toggle, useBoot, useStored, useToast, type FileEntry, type Option } from '@ofp/kit';
+import { Badge, Body, Button, Chip, CodeBlock, Field, Footer, Icon, IconButton, Notice, Progress, PropertyRow, Row, Segmented, Select, Slider, Thumb, Toggle, useBoot, useStored, useToast, type Option } from '@ofp/kit';
 import { formatBytes, pluralize } from '@ofp/shared';
-import { client } from '../client';
-import { TOKENS, fileBase, isRaster, planFiles, treeText, unknownTokens, type BatchFormat, type NameCase, type NameOptions, type PlannedFile } from '../lib/paths';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { SaveSheet } from '../components/SaveSheet';
+import { NoFrames, ScopeBar } from '../components/ScopeBar';
+import { TOKENS, fileBase, treeText, unknownTokens, type BatchFormat, type NameCase, type PlannedFile } from '../lib/paths';
+import { nameList } from '../lib/saved';
 import { scaleLabel } from '../lib/scale';
-import type { LayerList } from '../lib/types';
-import { asBytes } from '../ui/bytes';
-import { decode, encode, nextFrame, onWhite } from '../ui/canvas';
-import { useOnSelection, usePicked, useTask } from '../ui/hooks';
-import { BATCH_FORMATS, BATCH_PRESETS, BATCH_SCALES, nameOptionsFor, presetOf, toggled, variantsFor, type BatchChoice, type BatchPreset } from '../ui/logic';
+import { nextFrame } from '../ui/canvas';
+import { useEditing, useFrameSet } from '../ui/frameset';
+import { useTask } from '../ui/hooks';
+import { BATCH_DEFAULTS, batchChoice, batchOptions, planBatch, runBatch, type BatchOptions, type BatchProblem } from '../ui/jobs/batch';
+import { sizeOf } from '../ui/jobs/job';
+import { BATCH_FORMATS, BATCH_SCALES, presetOf, toggled, type BatchChoice, type BatchPreset } from '../ui/logic';
 import { useThumbs } from '../ui/thumbs';
 import { saveAll } from '../ui/zip';
-
-interface Options {
-  preset: BatchPreset;
-  /** The last mix put together by hand. */
-  custom: BatchChoice;
-  pattern: string;
-  nameCase: NameCase;
-  folders: boolean;
-  /** JPG and WebP quality, 1 to 100. */
-  quality: number;
-}
-
-const DEFAULTS: Options = { preset: 'ios', custom: { scales: [1, 2], formats: ['png'], naming: 'suffix' }, pattern: '{name}', nameCase: 'keep', folders: true, quality: 85 };
 
 const PRESET_OPTIONS: ReadonlyArray<Option<BatchPreset>> = [
   { value: 'ios', label: 'iOS' },
@@ -43,34 +33,37 @@ const CASE_OPTIONS: ReadonlyArray<Option<NameCase>> = [
 ];
 const TOKEN_HINT: Record<(typeof TOKENS)[number], string> = {
   name: 'The layer name',
+  n: 'Its place in the list, such as 01',
   scale: 'The scale, such as 2x',
   w: 'Width in px',
   h: 'Height in px',
   page: 'The page name',
+  section: 'The section the layer is in, if any',
+  file: 'The Figma file',
+  date: 'Today, such as 2026-12-23',
 };
-
-const SANDBOX_FORMAT: Record<BatchFormat, 'PNG' | 'SVG' | 'PDF'> = { png: 'PNG', jpg: 'PNG', webp: 'PNG', svg: 'SVG', pdf: 'PDF' };
-
-interface Problem {
-  layerId: string;
-  text: string;
-}
 
 export function Batch() {
   const toast = useToast();
   const boot = useBoot();
-  const [options, setOptions] = useStored<Options>('batch.settings', DEFAULTS);
-  const { value: list, error } = useOnSelection<LayerList>(() => client.call('batch.list'));
-  const [failed, setFailed] = useState<Problem[]>([]);
+  const editing = useEditing();
+  const [stored, setStored] = useStored<Partial<BatchOptions>>('batch.settings', BATCH_DEFAULTS);
+  // A saved export that is being edited keeps its settings to itself.
+  const [edited, setEdited] = useState(() => batchOptions(editing ? editing.options : null));
+  const options = useMemo(() => (editing ? edited : batchOptions(stored)), [edited, stored]);
+  const task = useTask();
+  const { busy } = task.state;
+  const frames = useFrameSet('render', { variants: true, hold: busy });
+  const [failed, setFailed] = useState<BatchProblem[]>([]);
   const [showFiles, setShowFiles] = useState(false);
   const [naming, setNaming] = useState(false);
-  const task = useTask();
+  const [saving, setSaving] = useState(false);
 
-  const layers = list ? list.layers : [];
+  const { list, picked, error } = frames;
+  const layers = frames.pages;
   const thumbs = useThumbs(layers);
-  const picks = usePicked(layers.map((l) => l.id));
-  const patch = (next: Partial<Options>) => setOptions({ ...options, ...next });
-  const choice = options.preset === 'custom' ? options.custom : BATCH_PRESETS[options.preset];
+  const patch = (next: Partial<BatchOptions>) => (editing ? setEdited : setStored)({ ...options, ...next } as BatchOptions);
+  const choice = batchChoice(options);
   /** A changed chip can turn a platform set into a mix of your own, or the other way round. */
   const setChoice = (next: BatchChoice) => {
     const preset = presetOf(next);
@@ -79,14 +72,7 @@ export function Batch() {
   const android = choice.naming === 'android';
   const slashes = layers.some((l) => l.name.indexOf('/') !== -1);
 
-  const plan = useMemo(() => {
-    const names: NameOptions = nameOptionsFor(choice, { pattern: options.pattern, nameCase: options.nameCase, folders: options.folders });
-    return planFiles(
-      layers.filter((l) => picks.isOn(l.id)),
-      variantsFor(choice, options.pattern),
-      names,
-    );
-  }, [list, picks.picked.join(','), choice, options.pattern, options.nameCase, options.folders]);
+  const plan = useMemo(() => planBatch(picked, options, boot.fileName), [picked, options]);
   // Failures belong to the files of the last run. Another plan has other files.
   useEffect(() => setFailed([]), [plan]);
   const filesOf = new Map<string, PlannedFile[]>();
@@ -98,80 +84,55 @@ export function Batch() {
   const example = plan.files[1] && plan.files[1].layerId === plan.files[0].layerId ? plan.files[1] : plan.files[0];
 
   const run = async () => {
-    if (task.state.busy || plan.files.length === 0) return;
-    const files: FileEntry[] = [];
-    const problems: Problem[] = [];
-    let total = 0;
-    // One PNG per layer and scale is enough for PNG, JPG and WebP at that scale.
-    let cacheLayer = '';
-    let cache = new Map<number, Uint8Array>();
-    task.start(plan.files.length);
+    if (busy || plan.files.length === 0) return;
     setFailed([]);
-    for (let i = 0; i < plan.files.length; i++) {
-      if (task.stopped()) break;
-      const file = plan.files[i];
-      task.step(i, file.path);
-      try {
-        if (file.layerId !== cacheLayer) {
-          cacheLayer = file.layerId;
-          cache = new Map();
-        }
-        let bytes: Uint8Array;
-        if (isRaster(file.format)) {
-          let png = cache.get(file.scale);
-          if (!png) {
-            png = asBytes((await client.call('batch.export', { id: file.layerId, format: 'PNG', scale: file.scale })).bytes);
-            cache.set(file.scale, png);
-          }
-          if (file.format === 'png') {
-            bytes = png;
-          } else {
-            await nextFrame();
-            const canvas = await decode(png);
-            bytes = await encode(file.format === 'jpg' ? onWhite(canvas) : canvas, file.format, options.quality / 100);
-          }
-        } else {
-          bytes = asBytes((await client.call('batch.export', { id: file.layerId, format: SANDBOX_FORMAT[file.format], scale: 1 })).bytes);
-        }
-        files.push({ name: file.path, data: bytes });
-        total += bytes.length;
-      } catch (err) {
-        problems.push({ layerId: file.layerId, text: `${file.path}: ${(err as Error).message}` });
+    task.start(plan.files.length, 'Looking at the layers');
+    try {
+      const { layers: now, lost } = await frames.again();
+      const result = await runBatch({ layers: now, options, fileName: boot.fileName, run: 1, steps: task });
+      setFailed(result.problems);
+      if (task.stopped()) return;
+      if (result.files.length === 0) {
+        toast('Nothing could be exported.', true);
+        return;
       }
+      await nextFrame();
+      saveAll(`${fileBase(boot.fileName, 'export')}.zip`, result.files);
+      const missing = lost.length > 0 ? `, without ${nameList(lost)}: deleted or hidden` : '';
+      toast(`Saved ${pluralize(result.files.length, 'file')}, ${formatBytes(sizeOf(result.files))}${missing}`, missing !== '');
+    } catch (err) {
+      toast((err as Error).message, true);
+    } finally {
+      task.finish();
     }
-    const stopped = task.stopped();
-    task.finish();
-    setFailed(problems);
-    if (stopped) return;
-    if (files.length === 0) {
-      toast('Nothing could be exported.', true);
-      return;
-    }
-    await nextFrame();
-    saveAll(`${fileBase(boot.fileName, 'export')}.zip`, files);
-    toast(`Saved ${pluralize(files.length, 'file')}, ${formatBytes(total)}`);
   };
 
-  if (list && layers.length === 0) {
+  const scope = (
+    <div class="export-top">
+      <ScopeBar frames={frames} locked={task.state.busy} />
+    </div>
+  );
+  if (list && layers.length === 0 && !busy) {
     return (
-      <Body>
-        <Empty icon="images" title="Select layers to export" hint="Pick frames, components or groups on the canvas. Each is exported in every size and format you tick." />
-        {list.skipped > 0 && <Notice kind="warn">{pluralize(list.skipped, 'selected layer')} left out: nothing visible to export.</Notice>}
-      </Body>
+      <>
+        {scope}
+        <NoFrames frames={frames} title="Select layers to export" hint="Pick frames, components, icons or a whole section. Each is exported in every size and format you tick." />
+      </>
     );
   }
 
   const count = plan.files.length;
   const meta = task.state.busy
     ? `${task.state.done + 1} of ${task.state.total} · ${task.state.label}`
-    : picks.picked.length === 0
+    : picked.length === 0
       ? 'Nothing ticked'
       : count === 0
         ? 'Pick a size and a format'
-        : `${pluralize(picks.picked.length, 'layer')} · ${pluralize(count / picks.picked.length, 'file')} each`;
+        : `${pluralize(picked.length, 'layer')} · ${pluralize(count / picked.length, 'file')} each`;
 
   return (
     <>
+      {scope}
       <Body>
         <Segmented value={options.preset} options={PRESET_OPTIONS} onChange={(preset) => patch({ preset })} />
         <div class="k-stack">
@@ -231,9 +192,9 @@ export function Batch() {
         <div class="export-list is-ruled">
           <Row
             compact
-            title={`${picks.picked.length} of ${pluralize(layers.length, 'layer')}`}
-            checked={picks.all}
-            onCheck={picks.setAll}
+            title={`${picked.length} of ${pluralize(layers.length, 'layer')}`}
+            checked={picked.length === layers.length}
+            onCheck={(on) => frames.setAllOut(!on)}
             trail={<IconButton icon="list" label={showFiles ? 'Show layers' : 'Show every file in the zip'} active={showFiles} onClick={() => setShowFiles(!showFiles)} />}
           />
           {showFiles ? (
@@ -257,15 +218,15 @@ export function Batch() {
                     problem ? (
                       <Badge kind="fail">Failed</Badge>
                     ) : files.some((f) => f.capped) ? (
-                      <Badge kind="warn">Max 4096 px</Badge>
+                      <Badge kind="warn">Scaled down</Badge>
                     ) : (
                       <span class="k-data">
                         {Math.round(layer.width)} {'\u00d7'} {Math.round(layer.height)}
                       </span>
                     )
                   }
-                  checked={picks.isOn(layer.id)}
-                  onCheck={(on) => picks.set(layer.id, on)}
+                  checked={!frames.isOut(layer.id)}
+                  onCheck={(on) => frames.setOut(layer.id, !on)}
                 />
               );
             })
@@ -276,17 +237,21 @@ export function Batch() {
             {pluralize(failed.length, 'file')} could not be exported and {failed.length === 1 ? 'is' : 'are'} not in the zip.
           </Notice>
         )}
-        {plan.capped > 0 && <Notice kind="warn">{pluralize(plan.capped, 'file')} would pass 4096 px a side, so {plan.capped === 1 ? 'its' : 'their'} scale is lowered.</Notice>}
+        {plan.capped > 0 && <Notice kind="warn">{pluralize(plan.capped, 'file')} would be larger than most apps can open (16,384 px a side or 120 million pixels), so {plan.capped === 1 ? 'its' : 'their'} scale is lowered.</Notice>}
         {plan.renamedLayers > 0 && <Notice>{pluralize(plan.renamedLayers, 'layer')} would write over another, so a number is added to its files.</Notice>}
         {list && list.skipped > 0 && <Notice kind="warn">{pluralize(list.skipped, 'selected layer')} left out: nothing visible to export.</Notice>}
         {list && list.p3 && <Notice>This file uses Display P3. PNG, JPG and WebP files are converted to sRGB.</Notice>}
       </Body>
-      <Footer meta={meta}>
-        {task.state.busy && <Button onClick={task.stop}>Stop</Button>}
-        <Button variant="primary" disabled={task.state.busy || count === 0} onClick={run}>
-          {count === 0 ? 'Export' : `Export ${pluralize(count, 'file')}`}
-        </Button>
-      </Footer>
+      {saving ? (
+        <SaveSheet frames={frames} tool="batch" options={options} suggestion={`${boot.fileName} ${options.preset === 'custom' ? 'files' : { ios: 'iOS', android: 'Android', web: 'web' }[options.preset]}`} onClose={() => setSaving(false)} />
+      ) : (
+        <Footer meta={meta}>
+          {task.state.busy ? <Button onClick={task.stop}>Stop</Button> : <Button icon="save" title="Keeps the layers, sizes, formats and names, to run again from Saved exports" disabled={count === 0} onClick={() => setSaving(true)}>{editing ? 'Update' : 'Save setup'}</Button>}
+          <Button variant="primary" disabled={task.state.busy || count === 0} onClick={run}>
+            {count === 0 ? 'Export' : `Export ${pluralize(count, 'file')}`}
+          </Button>
+        </Footer>
+      )}
     </>
   );
 }

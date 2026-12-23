@@ -11,6 +11,8 @@ const TYPES: Record<string, string | undefined> = {
   webp: 'image/webp',
   svg: 'image/svg+xml',
   pdf: 'application/pdf',
+  gif: 'image/gif',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };
 
 export function zipBytes(files: ReadonlyArray<FileEntry>): Uint8Array {

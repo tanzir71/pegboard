@@ -1,5 +1,6 @@
 // Canvas work for the UI iframe: decode exported bytes, flatten, resize and encode.
 import { bytesToCanvas, canvasToBytes } from '@ofp/kit';
+import { hexToRgb, rgbToHex } from '@ofp/shared';
 import { MIME, sniff, type FileKind } from '../lib/image';
 import { containRect } from '../lib/scale';
 
@@ -30,6 +31,15 @@ export function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   return ctx;
+}
+
+/**
+ * A colour somebody typed, as a canvas takes it. A canvas keeps the colour it had, black at first, when it is given one
+ * it cannot read, such as "F5F5F5" without its hash. Anything that is no colour yet is white.
+ */
+export function solidColor(typed: string): string {
+  const rgb = hexToRgb(typed);
+  return rgb ? rgbToHex({ r: rgb.r, g: rgb.g, b: rgb.b }) : '#FFFFFF';
 }
 
 /** Decode PNG, JPG or WebP bytes. */

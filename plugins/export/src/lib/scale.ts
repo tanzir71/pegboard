@@ -1,27 +1,43 @@
-// Export scale maths. Figma refuses or crawls on very large exports, so every tool caps the long side.
+// Export scale maths. Figma writes pictures of almost any size. What stops at a limit is what happens to them next: a
+// browser canvas, a file format, or Figma itself when the picture is placed on the canvas again.
 import { num } from '@ofp/shared';
 
-/** No exported side may pass this many pixels. Also the limit of figma.createImage. */
+/** The largest side of a picture that figma.createImage takes. */
 export const MAX_SIDE = 4096;
 
+export interface Limit {
+  /** Longest side in px. */
+  side: number;
+  /** Width times height. */
+  pixels: number;
+}
+
+/** What a browser canvas can hold and most apps can open. */
+export const EXPORT_LIMIT: Limit = { side: 16384, pixels: 120000000 };
+/** Pictures that go back on the canvas, and GIFs. */
+export const PLACE_LIMIT: Limit = { side: MAX_SIDE, pixels: Infinity };
+/** Pictures whose pixels are worked through one by one, a few at a time. */
+export const WORK_LIMIT: Limit = { side: 12000, pixels: 40000000 };
+const NO_LIMIT: Limit = { side: Infinity, pixels: Infinity };
+
 /**
- * The largest scale not above `wanted` that keeps both sides within `max` px.
+ * The largest scale not above `wanted` that keeps the picture within `limit`.
  * A capped scale is floored to four decimals so rounding in the exporter cannot push a side past the limit.
  */
-export function capScale(width: number, height: number, wanted: number, max = MAX_SIDE): number {
+export function capScale(width: number, height: number, wanted: number, limit: Limit = EXPORT_LIMIT): number {
   const long = Math.max(width, height);
   if (!(long > 0)) return 1;
   const ask = wanted > 0 ? wanted : 1;
-  const limit = max / long;
-  if (ask <= limit) return ask;
-  return Math.floor(limit * 10000) / 10000;
+  const most = Math.min(limit.side / long, Math.sqrt(limit.pixels / (Math.max(1, width) * Math.max(1, height))));
+  if (ask <= most) return ask;
+  return Math.floor(most * 10000) / 10000;
 }
 
-/** Scale after an optional maximum output width (0 means none) and the side cap. */
-export function resolveScale(width: number, height: number, scale: number, maxWidth = 0, max = MAX_SIDE): number {
+/** The scale asked for, lowered so the width stays within `maxWidth` px. 0 means no maximum. */
+export function resolveScale(width: number, height: number, scale: number, maxWidth = 0, limit: Limit = NO_LIMIT): number {
   let wanted = scale > 0 ? scale : 1;
   if (maxWidth > 0 && width > 0) wanted = Math.min(wanted, maxWidth / width);
-  return capScale(width, height, wanted, max);
+  return capScale(width, height, wanted, limit);
 }
 
 /** Pixel size of an export at a scale. Never below 1 px a side. */

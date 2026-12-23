@@ -5,7 +5,8 @@ import { useRef, useState } from 'preact/hooks';
 import { ICONS, type IconName } from './icons';
 import { useTypedNumber } from './number';
 
-const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
+/** Class names joined, without the falsy ones. */
+export const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
 /** A colour family from the Figma theme, used for tiles and badges. */
 export type Tone = 'brand' | 'component' | 'success' | 'warning' | 'danger' | 'neutral';

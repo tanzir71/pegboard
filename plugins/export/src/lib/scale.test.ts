@@ -1,21 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SIDE, capScale, containRect, exportSize, resolveScale, scaleLabel, scaleSuffix } from './scale';
+import { EXPORT_LIMIT, MAX_SIDE, PLACE_LIMIT, capScale, containRect, exportSize, resolveScale, scaleLabel, scaleSuffix } from './scale';
 
 describe('capScale', () => {
   it('leaves a scale alone when the export fits', () => {
     expect(capScale(1440, 900, 2)).toBe(2);
     expect(capScale(1024, 1024, 4)).toBe(4);
   });
-  it('lowers the scale so the long side stays within 4096 px', () => {
-    const scale = capScale(1920, 1080, 4);
+  it('exports a long page at 3x without shrinking it', () => {
+    expect(capScale(1440, 5000, 3)).toBe(3);
+    expect(capScale(390, 8000, 2)).toBe(2);
+  });
+  it('lowers the scale when a side or the whole picture would be too large to open', () => {
+    const tall = capScale(390, 12000, 2);
+    expect(Math.round(12000 * tall)).toBeLessThanOrEqual(EXPORT_LIMIT.side);
+    expect(12000 * tall).toBeGreaterThan(EXPORT_LIMIT.side - 2);
+    const poster = capScale(6000, 8000, 2);
+    expect(6000 * poster * 8000 * poster).toBeLessThanOrEqual(EXPORT_LIMIT.pixels);
+    expect(poster).toBeGreaterThan(1.5);
+  });
+  it('keeps pictures that go back on the canvas within 4096 px', () => {
+    const scale = capScale(1920, 1080, 4, PLACE_LIMIT);
     expect(scale).toBeCloseTo(2.1333, 4);
     expect(1920 * scale).toBeLessThanOrEqual(MAX_SIDE);
-    const tall = capScale(390, 6000, 2);
-    expect(tall).toBeCloseTo(0.6826, 4);
-    expect(Math.round(6000 * tall)).toBeLessThanOrEqual(MAX_SIDE);
-  });
-  it('goes below 1x for layers larger than the cap', () => {
-    expect(capScale(8192, 100, 1)).toBe(0.5);
+    expect(capScale(8192, 100, 1, PLACE_LIMIT)).toBe(0.5);
   });
   it('falls back to 1x for bad input', () => {
     expect(capScale(0, 0, 3)).toBe(1);
@@ -23,7 +30,7 @@ describe('capScale', () => {
     expect(capScale(100, 100, -2)).toBe(1);
   });
   it('accepts another limit', () => {
-    expect(capScale(1000, 500, 2, 1000)).toBe(1);
+    expect(capScale(1000, 500, 2, { side: 1000, pixels: Infinity })).toBe(1);
   });
 });
 
@@ -35,9 +42,9 @@ describe('resolveScale', () => {
   it('ignores a maximum width of zero', () => {
     expect(resolveScale(1440, 900, 2, 0)).toBe(2);
   });
-  it('still caps the height of a tall layer', () => {
-    const scale = resolveScale(800, 10000, 2, 1600);
-    expect(10000 * scale).toBeLessThanOrEqual(MAX_SIDE);
+  it('caps the height of a tall layer when it is given a limit', () => {
+    expect(resolveScale(800, 10000, 2, 1600)).toBe(2);
+    expect(10000 * resolveScale(800, 10000, 2, 1600, PLACE_LIMIT)).toBeLessThanOrEqual(MAX_SIDE);
   });
 });
 

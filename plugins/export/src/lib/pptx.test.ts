@@ -7,9 +7,7 @@ import {
   alphaAttr,
   buildPptx,
   fontSizeAttr,
-  otherShapes,
   placeFrame,
-  pptxFileName,
   pptxParts,
   pxToCentipoints,
   pxToEmu,
@@ -195,14 +193,6 @@ describe('slide size', () => {
     expect(portrait.x).toBe(6250781);
     expect(portrait.y).toBe(0);
     expect(portrait.emuPerPx).toBeCloseTo(5357.8125, 4);
-  });
-});
-
-describe('otherShapes', () => {
-  it('counts frames whose shape differs from the first', () => {
-    expect(otherShapes([{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1080, height: 1080 }, { width: 1920, height: 1200 }])).toBe(2);
-    expect(otherShapes([{ width: 1920, height: 1080 }, { width: 1921, height: 1080 }])).toBe(0);
-    expect(otherShapes([])).toBe(0);
   });
 });
 
@@ -517,12 +507,6 @@ describe('buildPptx', () => {
     expect(Array.from(files['ppt/media/image2.png'])).toEqual(Array.from(PNG));
     expect(strFromU8(files['ppt/slides/slide1.xml'])).toContain('<p:cSld name="01 Cover">');
     expect(() => parseXml(strFromU8(files['ppt/presentation.xml']))).not.toThrow();
-  });
-
-  it('names the file after the title or the first frame', () => {
-    expect(pptxFileName('Q3 review', '01 Cover')).toBe('Q3 review.pptx');
-    expect(pptxFileName('', '01 Cover')).toBe('01 Cover.pptx');
-    expect(pptxFileName('', '')).toBe('slides.pptx');
   });
 });
 

@@ -3,16 +3,22 @@ import { batchHandlers } from './tools/batch.main';
 import { commonHandlers } from './tools/common.main';
 import { compareHandlers } from './tools/compare.main';
 import { compressHandlers } from './tools/compress.main';
+import { deckHandlers } from './tools/deck.main';
 import { faviconsHandlers } from './tools/favicons.main';
-import { pdfHandlers } from './tools/pdf.main';
+import { framesHandlers } from './tools/frames.main';
+import { savedHandlers } from './tools/saved.main';
+import { shotsHandlers } from './tools/shots.main';
 import { slidesHandlers } from './tools/slides.main';
 
 export const handlers = {
   ...commonHandlers,
   ...compressHandlers,
   ...batchHandlers,
-  ...pdfHandlers,
+  ...framesHandlers,
+  ...savedHandlers,
   ...slidesHandlers,
+  ...shotsHandlers,
+  ...deckHandlers,
   ...faviconsHandlers,
   ...compareHandlers,
 };

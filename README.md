@@ -1,9 +1,9 @@
 # Pegboard
 
-53 open-source Figma tools in nine plugin suites, with no paywall, no trial counter and no account.
+56 open-source Figma tools in nine plugin suites, with no paywall, no trial counter and no account.
 
 Each suite is one Figma plugin for one kind of job. They cover work that popular plugins charge for: image
-tracing and filters, token export, contrast audits, copy round-trips, batch export, email HTML, charts.
+tracing and filters, token export, contrast audits, copy round-trips, PDFs from many frames, email HTML, charts.
 Everything is MIT licensed and built from one shared kit. See it at
 [tanzir71.github.io/pegboard](https://tanzir71.github.io/pegboard/).
 
@@ -28,13 +28,24 @@ opens on the layers, files or colours it works on. The landing page is [`docs/in
 | 04 | **Copy** | Populate, Text sheet, Find and replace, Tables, Translate, Proofread, Pseudo-localize | `api.anthropic.com` (Translate and Proofread only) |
 | 05 | **Tidy** | Rename, Select similar, Instances, Fonts, Clean, Arrange | none |
 | 06 | **Handoff** | Code, Inspect, Specs, Variants, Email, Asset list | none |
-| 07 | **Export** | Compress, Batch export, PDF, Slides, Favicons, Compare | none |
+| 07 | **Export** | One file, Portfolio shots, Saved exports, PowerPoint to frames, Batch export, Resize, Compress, Favicons, Compare | none |
 | 08 | **Assets** | Icons, Avatars, Mockups, Placeholders, Flags and logos | `api.iconify.design`, `picsum.photos` and its image host `fastly.picsum.photos` |
 | 09 | **Draw** | Charts, Flows, Isometric, Blobs and waves, Patterns, QR codes | none |
 
 Image holds 274 presets: 22 trace styles, 96 filter looks, 46 noise textures, 40 mesh gradients and 70 shadows.
 Each one is drawn on the layer you have selected, and its settings stay open to change. They live in
 [`plugins/image/src/presets`](plugins/image/src/presets), one line each, so adding your own takes a minute.
+
+Export is built around two jobs that take the most clicks by hand:
+
+- **Many frames, one file.** Pick frames, a section or whole pages, drag them into order, and get one PDF, PowerPoint
+  file, GIF, long picture or contact sheet, or one file for each section. PDFs keep their text and links, and can have an
+  outline, a password, bleed and a size limit.
+- **The same export again.** Save any setup under a name. The next run finds the frames again, says which are new, and
+  one button runs every saved export into one zip.
+
+It also lays screens out as shots for Dribbble and Behance, fits one design to 115 sizes for social posts, ads and app
+stores, and turns a PowerPoint file into frames with text you can edit.
 
 Figma blocks any request to a host that a plugin's manifest does not list, so the last column is enforced by
 the editor, not by a promise.
@@ -111,8 +122,8 @@ Pegboard uses a model.
 | Background removal and upscaling | These need a 40 to 200 MB model, and the permissively licensed options are thin |
 | Features Figma now ships | Motion, video export and text on a path are built into the editor |
 
-Some limits come from the Plugin API itself: exports are RGB only (no CMYK), images cap at 4,096 px a side, and
-Mockups can tilt a frame but cannot apply true perspective.
+Some limits come from the Plugin API itself: exports are RGB only (no CMYK), a picture placed on
+the canvas can be 4,096 px a side at most, and Mockups can tilt a frame but cannot apply true perspective.
 
 ## Status
 
@@ -121,9 +132,14 @@ Pegboard is new and has not been published to Figma Community.
 <!-- status:start -->
 What has been checked, as of 23 December 2026:
 
-- Type checks, 1,730 unit tests and all nine builds pass.
-- 129 of the 132 actions that read or change a file were run against a real Figma design file. That found four
-  bugs, all fixed. Three small fixes to Draw came after that run and have unit tests.
+- Type checks, 2,215 unit tests and all nine builds pass.
+- 129 of the 132 actions that read or change a file were run against a real Figma design file, before Export was
+  rebuilt. That found four bugs, all fixed. Three small fixes to Draw came after that run and have unit tests.
+- The rebuilt Export suite was checked with unit tests and in a browser. The three actions that put frames on the
+  canvas (portfolio shots, resized designs and imported slides) were also run in a Figma file.
+- PowerPoint import was compared with PowerPoint itself on 46 slides from Microsoft's own templates. Charts come in as
+  empty boxes with a note, and reflections, bevels and other 3D effects are left out.
+- PDFs with a password open with the right one, and not with a wrong one, in MuPDF. Other readers have not been tried.
 - The Image presets, previews and several settings were added after that run. They were checked with unit tests and in
   a browser, and the effects of all 70 shadow presets were applied to layers in a Figma file.
 - Every panel was opened in a browser with sample data, in the light and dark themes.
@@ -149,8 +165,8 @@ and does not match each of them feature for feature.
 | Library | Used by | Licence |
 |---|---|---|
 | [Preact](https://preactjs.com) | every panel | MIT |
-| [fflate](https://github.com/101arrowz/fflate) | zip and PPTX output | MIT |
-| [pdf-lib](https://pdf-lib.js.org) | Export: PDF | MIT |
+| [fflate](https://github.com/101arrowz/fflate) | zip and PowerPoint files | MIT |
+| [pdf-lib](https://pdf-lib.js.org) | Export: One file | MIT |
 | [UPNG.js](https://github.com/photopea/UPNG.js) | Export: Compress, Image | MIT |
 | [pako](https://github.com/nodeca/pako) | Export | MIT and Zlib |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | Draw: QR codes | MIT |

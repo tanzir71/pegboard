@@ -87,13 +87,7 @@ export function moveItem<T>(list: ReadonlyArray<T>, from: number, to: number): T
   return out;
 }
 
-/** Items in the order of a saved id list. Items the list does not know keep their own order at the end. */
-export function byIds<T extends { id: string }>(items: ReadonlyArray<T>, ids: ReadonlyArray<string>): T[] {
-  const rank = new Map<string, number>();
-  ids.forEach((id, i) => rank.set(id, i));
-  const known = items.filter((item) => rank.has(item.id)).sort((a, b) => (rank.get(a.id) as number) - (rank.get(b.id) as number));
-  return known.concat(items.filter((item) => !rank.has(item.id)));
-}
+export { byIds } from '../lib/saved';
 
 // ---------------------------------------------------------------------------------------------
 // Pages
@@ -209,7 +203,7 @@ export function variantsFor(choice: BatchChoice, pattern: string): Variant[] {
 export function nameOptionsFor(choice: BatchChoice, options: NameOptions): NameOptions {
   if (choice.naming !== 'android') return options;
   const android = PRESETS.android;
-  return { pattern: options.pattern, nameCase: android.nameCase || 'snake', folders: false, letterFirst: true };
+  return { ...options, nameCase: android.nameCase || 'snake', folders: false, letterFirst: true };
 }
 
 // ---------------------------------------------------------------------------------------------

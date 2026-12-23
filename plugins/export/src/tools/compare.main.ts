@@ -13,7 +13,7 @@ const GAP = 40;
 export const compareHandlers = {
   'compare.read': (): LayerList => selectedLayers('box'),
 
-  /** A frame as PNG: at an exact width to match a screenshot, or at a scale. Capped at 4096 px a side. */
+  /** A frame as PNG: at an exact width to match a screenshot, or at a scale. */
   'compare.export': (p: { id: string; width?: number; scale?: number }): Promise<ExportedFile> => exportLayer({ id: p.id, format: 'PNG', width: p.width, scale: p.scale, bounds: 'box' }),
 
   /** Two frames ready to compare: the design at 1x, and the build drawn at exactly the design's pixel width. */

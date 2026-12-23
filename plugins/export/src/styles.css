@@ -83,29 +83,250 @@
   padding: 4px 12px 8px;
 }
 
-/* A page or slide in its own shape, with its place in the file. */
-.export-number {
+/* Above the scrolling part: what kind of file, and which frames. */
+.export-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.export-scope {
+  display: flex;
+  gap: 8px;
+}
+.export-scope > .k-field {
+  flex: 1 1 0;
+}
+
+/* Below the scrolling part: the settings, always in view however many frames there are. */
+.export-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.export-dock + .k-footer {
+  padding-top: 0;
+  border-top: 0;
+}
+.export-dock .k-field > .k-label,
+.export-dock .k-prop > .k-label {
+  width: 72px;
+}
+.export-dock .k-prop {
+  min-height: 24px;
+}
+.export-dock .k-prop-control > .k-field {
+  flex: 0 1 84px;
+}
+.export-pair,
+.export-three {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+/* The left one holds three words. */
+.export-pair.is-wide {
+  grid-template-columns: minmax(0, 1fr) 88px;
+}
+.export-pair.is-format {
+  grid-template-columns: minmax(0, 1fr) 118px;
+}
+.export-three {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+.export-dock .export-pair > .k-field > .k-label,
+.export-dock .export-three > .k-field > .k-label {
+  width: auto;
+}
+.export-dock .k-field > .k-input {
+  flex: 1;
+  min-width: 0;
+}
+.export-quality {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.export-quality > .k-prop {
+  flex: 1;
+}
+.export-quality > .k-field {
+  width: 88px;
+}
+.export-start,
+.export-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.export-actions {
+  justify-content: flex-end;
+}
+
+/* Keeping an export: the rules to choose from. */
+.export-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: -4px -8px 0;
+}
+.export-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.export-choice:hover {
+  background: var(--bg-hover);
+}
+.export-dot {
+  display: grid;
+  place-items: center;
   flex: none;
   width: 16px;
-  color: var(--text-secondary);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  height: 16px;
+  border: 1px solid var(--icon-secondary);
+  border-radius: 50%;
 }
-.export-page {
+.export-choice.is-selected > .export-dot {
+  border-color: var(--bg-brand);
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+}
+
+/* The page sorter. */
+.export-sorter {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 12px 8px;
+}
+.export-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.export-tile-box {
   display: grid;
   place-items: center;
-  flex: none;
+  aspect-ratio: var(--shape);
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  padding: 6px;
 }
-.export-page-sheet {
+.export-tile:hover:not(:disabled) .export-tile-box {
+  background: var(--bg-tertiary);
+}
+.export-tile-sheet {
   display: grid;
   place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  background: var(--bg-secondary) center / cover no-repeat;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--bg) center / cover no-repeat;
+  box-shadow: 0 0 0 1px var(--border);
   color: var(--icon-secondary);
 }
-.export-arrows {
+.export-tile-name {
   display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.export-tile-number {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.export-tile.is-out .export-tile-sheet {
+  opacity: 0.25;
+}
+.export-tile.is-out .export-tile-name {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+/* A slide of a PowerPoint file, drawn small. The ones out of sight wait. */
+.export-tile.is-slide {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+.export-slide {
+  position: relative;
+  overflow: hidden;
+  background: white;
+  color: black;
+  text-align: left;
+  pointer-events: none;
+}
+/* Where the dragged page would drop. */
+.export-tile.is-before::before,
+.export-tile.is-after::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  left: -5px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--bg-brand);
+}
+.export-tile.is-after::before {
+  left: auto;
+  right: -5px;
+}
+
+/* A saved export. */
+.export-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.export-saved.is-picked {
+  border-color: var(--bg-brand);
+}
+.export-saved-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.export-saved-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.export-saved-tools {
+  display: flex;
+}
+.export-saved-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  overflow: hidden;
+}
+.export-saved-page {
+  flex: none;
+  height: 100%;
+  background: var(--bg-secondary) top center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* A strip of browser tabs in the browser theme that is picked. It takes that theme's own page and text colours
@@ -215,4 +436,200 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Frames that could not be exported, one a line. */
+.export-failed {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.export-failed > li {
+  overflow-wrap: anywhere;
+}
+
+/* A portfolio shot, large, with its name under it. */
+.export-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: -2px;
+}
+.export-shot-name {
+  height: 26px;
+}
+.export-shot-big {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.export-shot canvas,
+.export-layout canvas {
+  display: block;
+}
+
+/* Every layout the screens can fill, drawn with them. Ticked ones are made. */
+.export-layouts {
+  display: flex;
+  gap: 6px;
+  /* Room for the ring around the one in view, which would be cut off at the edge of a strip that scrolls. */
+  margin: -10px -12px -6px;
+  padding: 4px 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.export-layouts::-webkit-scrollbar {
+  display: none;
+}
+.export-layout {
+  position: relative;
+  flex: none;
+}
+.export-layout-view {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.export-layout.is-seen > .export-layout-view {
+  outline: 2px solid var(--bg-brand);
+  outline-offset: 1px;
+}
+.export-layout-tick {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  /* It lies on a picture, so its edge has the same colour in both themes. */
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+  background: var(--bg);
+  color: transparent;
+}
+.export-layout.is-on > .export-layout-tick {
+  border-color: var(--bg-brand);
+  background: var(--bg-brand);
+  color: var(--text-onbrand);
+}
+
+/* What goes behind the screens. */
+.export-swatches {
+  display: flex;
+  justify-content: space-between;
+}
+.export-swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--icon-secondary);
+}
+.export-swatch.is-selected {
+  outline: 2px solid var(--bg-brand);
+  outline-offset: 1px;
+}
+
+/* One design in many sizes. */
+.export-shot-big.is-movable {
+  cursor: grab;
+  touch-action: none;
+}
+.export-shot-big.is-movable:active {
+  cursor: grabbing;
+}
+.export-layouts.is-sizes {
+  align-items: flex-end;
+}
+.export-size-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-width: 52px;
+  max-width: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+.export-size-tile > .k-clip {
+  max-width: 100%;
+}
+.export-size-view {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.export-size-tile canvas {
+  display: block;
+}
+.export-size-tile.is-seen {
+  color: var(--text);
+}
+.export-size-tile.is-seen > .export-size-view {
+  box-shadow: 0 0 0 2px var(--bg-brand);
+}
+.export-choose {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--text);
+  text-align: left;
+}
+
+/* The list of sizes. */
+.export-sizes {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.export-sizes:last-child {
+  border-bottom: 0;
+}
+.export-sizes h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.export-size {
+  height: 26px;
+}
+.export-outline {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.export-outline > span {
+  border: 1px solid var(--icon-secondary);
+  border-radius: 2px;
+}
+.export-own {
+  display: grid;
+  grid-template-columns: 1fr 1fr 24px;
+  gap: 12px;
+  align-items: center;
+  margin-top: 4px;
+}
+.export-own > .k-field > .k-label {
+  width: auto;
 }

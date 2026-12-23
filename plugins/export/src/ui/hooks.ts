@@ -2,15 +2,14 @@
 import { useSelection } from '@ofp/kit';
 import type { SelectionInfo } from '@ofp/shared';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { sortPages, type PageOrder } from '../lib/order';
-import type { LayerInfo } from '../lib/types';
-import { byIds, moveItem } from './logic';
 
 export interface OnSelectionOptions {
   /** Any number. Change it to ask again after the layers were edited, which does not change the selection. */
   round?: number;
   /** Return true for a selection that should not replace the list, such as one this plugin made itself. */
   skip?: (selection: SelectionInfo) => boolean;
+  /** Keeps the answer it has, during an export for example. What changed meanwhile is asked for afterwards. */
+  hold?: boolean;
 }
 
 /** Ask the sandbox again every time the selection changes. Returns null until the first answer. */
@@ -18,21 +17,28 @@ export function useOnSelection<T>(load: () => Promise<T>, options: OnSelectionOp
   const selection = useSelection();
   const [value, setValue] = useState<T | null>(null);
   const [error, setError] = useState('');
+  const { round, hold } = options;
+  const answered = useRef<{ selection: SelectionInfo; round: number | undefined } | null>(null);
   useEffect(() => {
+    if (hold) return undefined;
+    // The end of a hold is no reason to ask again when nothing changed.
+    if (answered.current && answered.current.selection === selection && answered.current.round === round) return undefined;
     if (options.skip && options.skip(selection)) return undefined;
     let alive = true;
+    const answer = (next: T | null, problem: string) => {
+      if (!alive) return;
+      answered.current = { selection, round };
+      if (next !== null) setValue(next);
+      setError(problem);
+    };
     load().then(
-      (next) => {
-        if (!alive) return;
-        setValue(next);
-        setError('');
-      },
-      (err: Error) => alive && setError(err.message),
+      (next) => answer(next, ''),
+      (err: Error) => answer(null, err.message),
     );
     return () => {
       alive = false;
     };
-  }, [selection, options.round]);
+  }, [selection, round, hold]);
   return { value, error };
 }
 
@@ -46,10 +52,15 @@ export interface TaskState {
 
 const IDLE: TaskState = { busy: false, done: 0, total: 0, label: '' };
 
-/** Progress and a stop flag for a loop of bridge calls. The loop checks `stopped()` between items. */
+/**
+ * Progress and a stop flag for a loop of bridge calls. The loop checks `stopped()` between items.
+ * Everything from the first `start` to `finish` is one task: a job inside it can start again with a count of its own,
+ * and a Stop pressed before that still holds.
+ */
 export function useTask() {
   const [state, setState] = useState<TaskState>(IDLE);
   const stop = useRef(false);
+  const running = useRef(false);
   // Leaving the panel stops the loop at its next item.
   useEffect(
     () => () => {
@@ -61,13 +72,15 @@ export function useTask() {
     state,
     progress: state.total > 0 ? state.done / state.total : 0,
     start(total: number, label = '') {
-      stop.current = false;
+      if (!running.current) stop.current = false;
+      running.current = true;
       setState({ busy: true, done: 0, total, label });
     },
     step(done: number, label: string) {
       setState((s) => ({ busy: true, done, total: s.total, label }));
     },
     finish() {
+      running.current = false;
       setState(IDLE);
     },
     stop() {
@@ -106,27 +119,5 @@ export function usePicked(ids: ReadonlyArray<string>) {
     setAll(on: boolean) {
       setOff(on ? [] : ids.slice());
     },
-  };
-}
-
-export interface PageOrdering<T> {
-  pages: T[];
-  /** True when the arrows have changed the order from the sorted one. */
-  own: boolean;
-  move: (from: number, to: number) => void;
-  /** Go back to the sorted order. */
-  reset: () => void;
-}
-
-/** Pages sorted by canvas position or name, with the moves a person made on top. Pages selected later join at the end. */
-export function usePageOrder<T extends LayerInfo>(layers: ReadonlyArray<T>, order: PageOrder): PageOrdering<T> {
-  const [moved, setMoved] = useState<ReadonlyArray<string>>([]);
-  const sorted = sortPages(layers, order);
-  const pages = moved.length > 0 ? byIds(sorted, moved) : sorted;
-  return {
-    pages,
-    own: pages.some((page, i) => page.id !== sorted[i].id),
-    move: (from, to) => setMoved(moveItem(pages, from, to).map((page) => page.id)),
-    reset: () => setMoved([]),
   };
 }

@@ -7,6 +7,9 @@ import type { Bounds, ExportedFile, LayerInfo, LayerList } from '../lib/types';
 
 export type Exportable = SceneNode & ExportMixin;
 
+/** Marks the frames that Place in Portfolio shots and Resize makes. */
+export const PLACED = 'placed';
+
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The box an export covers. `render` includes shadows and outside strokes, as Figma's own export does. */
@@ -51,7 +54,7 @@ export async function findLayer(id: string): Promise<Exportable> {
 export interface ExportRequest {
   id: string;
   format: 'PNG' | 'SVG' | 'PDF';
-  /** For PNG. Capped so neither side passes 4096 px. */
+  /** For PNG. Lowered when the picture would be larger than most apps can open. */
   scale?: number;
   /** For PNG: an exact output width in px instead of a scale. */
   width?: number;
@@ -64,23 +67,46 @@ export async function exportLayer(req: ExportRequest): Promise<ExportedFile> {
   return exportNode(node, req);
 }
 
+/** Seconds one layer may take. A layer Figma never finishes would otherwise hold up the whole set. */
+const PATIENCE = 90;
+
+/** The answer, or an error when it takes longer than PATIENCE. The export itself cannot be stopped, only left behind. */
+function inTime(work: Promise<Uint8Array>, name: string): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new SlowError(`"${name}" was still exporting after ${PATIENCE} seconds, so it was left out. Large blurs and pictures are the usual cause.`)), PATIENCE * 1000);
+    work.then(
+      (bytes) => {
+        clearTimeout(timer);
+        resolve(bytes);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+class SlowError extends Error {}
+
 export async function exportNode(node: Exportable, req: Omit<ExportRequest, 'id'>): Promise<ExportedFile> {
   const rect = rectOf(node, req.bounds);
   if (!node.visible || !rect || !(rect.width > 0) || !(rect.height > 0)) throw new Error(`"${node.name}" has nothing visible to export.`);
   const useAbsoluteBounds = req.bounds === 'box';
   try {
     if (req.format !== 'PNG') {
-      const bytes = await node.exportAsync({ format: req.format, useAbsoluteBounds });
+      const bytes = await inTime(node.exportAsync({ format: req.format, useAbsoluteBounds }), node.name);
       return { bytes, name: node.name, size: bytes.length, width: round2(rect.width), height: round2(rect.height), scale: 1 };
     }
     const wanted = req.width && req.width > 0 ? req.width / rect.width : req.scale && req.scale > 0 ? req.scale : 1;
     const scale = capScale(rect.width, rect.height, wanted);
     // An exact width keeps icons pixel-true. A capped export falls back to a scale.
     const constraint: ExportSettingsConstraints = req.width && req.width > 0 && scale === wanted ? { type: 'WIDTH', value: Math.round(req.width) } : { type: 'SCALE', value: scale };
-    const bytes = await node.exportAsync({ format: 'PNG', useAbsoluteBounds, constraint, colorProfile: 'SRGB' });
+    const bytes = await inTime(node.exportAsync({ format: 'PNG', useAbsoluteBounds, constraint, colorProfile: 'SRGB' }), node.name);
     const real = pngSize(bytes) || exportSize(rect.width, rect.height, scale);
     return { bytes, name: node.name, size: bytes.length, width: real.width, height: real.height, scale };
-  } catch (_err) {
+  } catch (err) {
+    if (err instanceof SlowError) throw err;
     throw new Error(`Figma could not export "${node.name}". Check that it has something visible in it.`);
   }
 }
@@ -96,6 +122,9 @@ export interface Thumbnail {
 export const commonHandlers = {
   /** Select listed layers on the canvas when their row is clicked. */
   'layers.focus': (p: { ids: string[] }): Promise<number> => focusNodes(p.ids),
+
+  /** One layer as a PNG of an exact width. */
+  'layers.picture': (p: { id: string; width: number }): Promise<ExportedFile> => exportLayer({ id: p.id, format: 'PNG', width: p.width, bounds: 'box' }),
 
   /**
    * Small PNGs of the listed layers, the longer side `size` px. A layer that cannot be drawn is left out:
